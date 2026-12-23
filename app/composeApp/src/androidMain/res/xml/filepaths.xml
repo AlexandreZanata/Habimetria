@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The only folders other apps can be given a file from: the photo being
+     taken, finished reports and exported packages. -->
 <paths>
-    <files-path name="vault" path="." />
-    <cache-path name="vault-cache" path="." />
+    <files-path name="photo" path="vault/vault/pending/" />
+    <files-path name="report" path="vault/vault/reports/" />
+    <files-path name="package" path="vault/vault/packages/" />
 </paths>

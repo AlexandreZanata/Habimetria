@@ -3,10 +3,9 @@ package vault.ui
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 
-// Base brand colors and their Material roles, including the fixed roles
-// used by components in both appearance modes.
+// Material roles for both themes. `primary` is ink: links, focus, progress.
+// Filled buttons, header and panels come from HabimetriaColors.
 private val Pine = Color(0xFF123D35)
-internal val BrandWhite = Color.White
 private val LightOnPrimary = Color(0xFFF4F3EE)
 private val LightPrimaryContainer = Color(0xFFA7B8A7)
 private val LightOnSecondary = Color(0xFF28332F)
@@ -28,28 +27,30 @@ private val LightOutlineVariant = Color(0xFFC9D2CA)
 private val LightError = Color(0xFF9C3B2E)
 private val LightErrorContainer = Color(0xFFF7E4DF)
 
-private val DarkPrimary = Color(0xFFBFD3C4)
-private val DarkPrimaryContainer = Color(0xFF1E3A32)
+private val DarkPrimary = Color(0xFF8FCBB8)
+private val DarkPrimaryContainer = Color(0xFF1F4F44)
 private val DarkOnPrimaryContainer = Color(0xFFE8EFE9)
 private val DarkSecondary = Color(0xFFA7B8A7)
 private val DarkOnSecondary = Color(0xFF28332F)
-private val DarkBackground = Color(0xFF0E1512)
+private val DarkBackground = Color(0xFF111413)
 private val DarkOnBackground = Color(0xFFF4F3EE)
-private val DarkSurface = Color(0xFF15201C)
+private val DarkSurface = Color(0xFF212624)
 private val DarkOnSurface = Color(0xFFF4F3EE)
-private val DarkSurfaceVariant = Color(0xFF1E2C27)
-private val DarkOnSurfaceVariant = Color(0xFFC2CEC5)
-private val DarkSurfaceDim = Color(0xFF0E1512)
-private val DarkSurfaceBright = Color(0xFF1E2C27)
-private val DarkSurfaceLowest = Color(0xFF0E1512)
-private val DarkSurfaceLow = Color(0xFF0E1512)
-private val DarkSurfaceContainer = Color(0xFF15201C)
-private val DarkSurfaceHigh = Color(0xFF1E2C27)
-private val DarkSurfaceHighest = Color(0xFF1E2C27)
-private val DarkOutline = Color(0xFF7C8C83)
-private val DarkOutlineVariant = Color(0xFF2C3C35)
-private val DarkError = Color(0xFFE8A79D)
-private val DarkErrorContainer = Color(0xFF572821)
+private val DarkSurfaceVariant = Color(0xFF303735)
+private val DarkOnSurfaceVariant = Color(0xFFBCC4C0)
+private val DarkSurfaceDim = Color(0xFF111413)
+private val DarkSurfaceBright = Color(0xFF3A4240)
+private val DarkSurfaceLowest = Color(0xFF0C0E0D)
+private val DarkSurfaceLow = Color(0xFF1A1E1D)
+private val DarkSurfaceContainer = Color(0xFF2A302E)
+private val DarkSurfaceHigh = Color(0xFF303735)
+private val DarkSurfaceHighest = Color(0xFF3A4240)
+private val DarkOutline = Color(0xFF8E9994)
+private val DarkOutlineVariant = Color(0xFF46504C)
+private val DarkError = Color(0xFFF2A89C)
+private val DarkErrorContainer = Color(0xFF5A2A23)
+private val DarkOnErrorContainer = Color(0xFFFFDAD3)
+private val DarkSelected = Color(0xFF2F7F68)
 
 internal val LightColors = ColorScheme(
     primary = Pine,
@@ -59,7 +60,7 @@ internal val LightColors = ColorScheme(
     secondary = LightPrimaryContainer,
     onSecondary = LightOnSecondary,
     secondaryContainer = Pine,
-    onSecondaryContainer = BrandWhite,
+    onSecondaryContainer = Color.White,
     tertiary = Pine,
     onTertiary = LightOnPrimary,
     tertiaryContainer = LightSurfaceVariant,
@@ -109,8 +110,8 @@ internal val DarkColors = ColorScheme(
     onPrimaryContainer = DarkOnPrimaryContainer,
     secondary = DarkSecondary,
     onSecondary = DarkOnSecondary,
-    secondaryContainer = Pine,
-    onSecondaryContainer = BrandWhite,
+    secondaryContainer = DarkSelected,
+    onSecondaryContainer = Color.White,
     tertiary = DarkPrimary,
     onTertiary = Pine,
     tertiaryContainer = DarkSurfaceVariant,
@@ -122,9 +123,9 @@ internal val DarkColors = ColorScheme(
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
     surfaceTint = DarkPrimary,
-    inverseSurface = Pine,
-    inverseOnSurface = LightOnPrimary,
-    inversePrimary = LightPrimaryContainer,
+    inverseSurface = DarkOnSurface,
+    inverseOnSurface = DarkOnSecondary,
+    inversePrimary = Pine,
     surfaceDim = DarkSurfaceDim,
     surfaceBright = DarkSurfaceBright,
     surfaceContainerLowest = DarkSurfaceLowest,
@@ -137,7 +138,7 @@ internal val DarkColors = ColorScheme(
     error = DarkError,
     onError = DarkOnSecondary,
     errorContainer = DarkErrorContainer,
-    onErrorContainer = DarkError,
+    onErrorContainer = DarkOnErrorContainer,
     scrim = Color.Black,
     primaryFixed = LightSurfaceVariant,
     primaryFixedDim = LightPrimaryContainer,

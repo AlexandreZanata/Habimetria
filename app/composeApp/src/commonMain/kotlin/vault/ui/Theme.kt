@@ -1,18 +1,19 @@
 package vault.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import vault.ui.brand.DarkHabimetriaColors
+import vault.ui.brand.LightHabimetriaColors
+import vault.ui.brand.LocalHabimetriaColors
 import org.jetbrains.compose.resources.Font
 import vault.composeapp.generated.resources.Res
 import vault.composeapp.generated.resources.manrope_bold
@@ -61,15 +62,16 @@ private val HabimetriaShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-internal val LocalHabimetriaDarkTheme = staticCompositionLocalOf { false }
-
 @Composable
-fun HabimetriaTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (dark) DarkColors else LightColors,
-        typography = habimetriaTypography(),
-        shapes = HabimetriaShapes,
+fun HabimetriaTheme(dark: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalHabimetriaColors provides if (dark) DarkHabimetriaColors else LightHabimetriaColors,
     ) {
-        CompositionLocalProvider(LocalHabimetriaDarkTheme provides dark, content = content)
+        MaterialTheme(
+            colorScheme = if (dark) DarkColors else LightColors,
+            typography = habimetriaTypography(),
+            shapes = HabimetriaShapes,
+            content = content,
+        )
     }
 }

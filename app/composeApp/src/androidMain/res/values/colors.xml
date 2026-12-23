@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#123D35</color>
+    <!-- Same as the Compose background, so opening the app never flashes. -->
+    <color name="window_background">#F4F3EE</color>
 </resources>
