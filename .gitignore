@@ -4,6 +4,12 @@ build/
 .idea/
 *.local
 .gradle/
+.kotlin/
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
 local.properties
 *.hprof
 audit-pack-*.txt

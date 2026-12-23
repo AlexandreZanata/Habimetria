@@ -12,6 +12,7 @@ LocalVaultRepository delegates feature operations to:
 - [LocalEvidences.kt](LocalEvidences.kt)
 
 - [ReportDetails.kt](ReportDetails.kt): reviewed report metadata and validation.
+- [ReportIssues.kt](ReportIssues.kt): every missing or invalid report field, in form order, in parity with sealing validation.
 - [RoomPresets.kt](RoomPresets.kt): Settings-managed preset room names copied into DRAFT inspections on demand.
 - [PropertyCovers.kt](PropertyCovers.kt): durable per-property cover photo files.
 - [LocalWriteLock.kt](LocalWriteLock.kt): draft writes serialized with seal.
@@ -37,6 +38,8 @@ Tests: [ReportProfilesTest.kt](../../../../commonTest/kotlin/vault/local/ReportP
 - [PdfCover.kt](PdfCover.kt): cover composition and architectural illustration.
 - [PdfPageChrome.kt](PdfPageChrome.kt): shared logo, masthead and final page numbering.
 - [PdfSummary.kt](PdfSummary.kt): physical Room index, observations and category coverage.
+- [PdfPhotoEmbed.kt](PdfPhotoEmbed.kt): puts prepared JPEG bytes in place of drawn placeholders.
+- [JpegFrame.kt](JpegFrame.kt): JPEG size and channels without decoding.
 - [PdfRoomPages.kt](PdfRoomPages.kt): photo pages and linked Finding panels.
 - [PdfIntegrity.kt](PdfIntegrity.kt): QR identity, digests and receipt instructions.
 - [PersonalCertificate.kt](PersonalCertificate.kt): certificate identity/proof and platform signing capability.

@@ -43,8 +43,17 @@ internal fun drawPdfText(canvas: Canvas, item: PageItem.Text, fonts: AndroidPdfF
 
 private val PdfTone.argb: Int get() = rgb or (0xFF shl 24)
 
-internal fun drawPdfPhoto(canvas: Canvas, item: PageItem.Photo, bytes: ByteArray?, fonts: AndroidPdfFonts) {
-    val bitmap = decodeOrientedAndroid(requireNotNull(bytes) { "missing photo: ${item.entry.evidenceId}" }, PREVIEW_MAX_EDGE)
+// Reserves the photo rectangle; embedPdfPhotos puts the JPEG in its place.
+internal fun drawPdfPhotoPlaceholder(canvas: Canvas, item: PageItem.Photo, index: Int, fonts: AndroidPdfFonts) {
+    val bitmap = Bitmap.createBitmap(PDF_PLACEHOLDER_WIDTH, pdfPlaceholderHeight(index), Bitmap.Config.RGB_565)
+    try {
+        canvas.drawBitmap(bitmap, null, item.rect.androidRect(), null)
+    } finally { bitmap.recycle() }
+    drawPhotoStamp(canvas, item, fonts)
+}
+
+internal fun drawPdfPhoto(canvas: Canvas, item: PageItem.Photo, bytes: ByteArray, fonts: AndroidPdfFonts) {
+    val bitmap = decodeOrientedAndroid(bytes, PREVIEW_MAX_EDGE)
     try {
         canvas.drawBitmap(bitmap, null, item.rect.androidRect(), Paint(Paint.FILTER_BITMAP_FLAG))
     } finally { bitmap.recycle() }

@@ -4,6 +4,9 @@
   in an isolated synthetic directory; never opens user data.
 - [DevicePhotoFixture.kt](DevicePhotoFixture.kt): asymmetric images and native
   assertions for all eight EXIF orientations and mirror transforms.
+- [PdfSizeRunner.kt](PdfSizeRunner.kt): size, time and memory of a Report with
+  camera-like textured photos (`-e photos 25`); build the test APK with
+  `-Pvault.testRunner=vault.pdf.PdfSizeRunner`.
 - [DeviceQrFixture.kt](DeviceQrFixture.kt): 100 varied native QR identities
   decoded with normal detection; shares the production bitmap function.
 - [DevicePdfFixture.kt](DevicePdfFixture.kt): rental (100 photos), technical

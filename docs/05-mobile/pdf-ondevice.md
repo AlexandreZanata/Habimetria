@@ -117,8 +117,15 @@ to avoid Indeterminate at VALIDAR.
 
 ## Budgets and qualification
 
-PDF output cap: 50 MiB; package: 512 MiB. Target: <10 MiB for 100 photos,
-subject to readable evidence. Work runs off the UI thread with progress,
+PDF output cap: 50 MiB; package: 512 MiB. Target: about 0.1–0.3 MiB per photo,
+subject to readable evidence. Android's PdfDocument stores drawn bitmaps
+without photographic compression (about 3 MiB for a real 1600 px photo), so
+the Android adapter draws a placeholder and `embedPdfPhotos` writes the
+prepared JPEG bytes in its place, with no second lossy pass. An unrecognized
+writer output falls back to drawing the photos. When the prepared photos
+exceed 44 MiB together, their printed copies shrink in steps down to 960 px
+(about 200 dpi at standard height); originals never change.
+Measured on an Android 16 emulator: 25 camera-like photos, 49 pages, 2.4 MiB. Work runs off the UI thread with progress,
 cancel and retry. Total native PDF memory can grow with retained pages;
 large reports and low-memory hardware need separate qualification.
 
