@@ -23,6 +23,10 @@ Menu names were read on 2026-12-23 and may differ a little.
 
 ## 1. Create the app — owner
 
+Done on 2026-12-23, as below. The form also asked for the package name,
+`br.app.comerc.habimetria`, and Google turned on its automatic protection: a copy
+installed outside Google Play asks the person to download it from there.
+
 Check that the page says `Organization account` and the company name.
 `All apps` > `Create app`: name from [title.txt](pt-BR/title.txt), default
 language `Português (Brasil)`, `App`, `Free`. The form asks to accept the
