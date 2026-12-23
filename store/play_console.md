@@ -9,7 +9,8 @@ Menu names were read on 2026-12-23 and may differ a little.
 
 ## Before opening the Console
 
-- [ ] [Public pages](site/README.md) on the air, or no `Privacidade` link.
+- [x] [Public pages](site/README.md) on the air. Their legal review comes before
+      the app is open to the public.
 - [x] [Google Drive](README.md#decision-google-drive-in-the-first-version) goes in the first version. Its
       [setup](google_drive_setup.md) is ready before users receive the app.
 - [ ] **owner** Upload key created: [toolchain](../docs/05-mobile/toolchain.md#upload-key).

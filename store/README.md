@@ -26,12 +26,14 @@ signed build in [toolchain](../docs/05-mobile/toolchain.md).
 The texts below describe the version [with Google Drive](#decision-google-drive-in-the-first-version).
 
 1. **Legal review is required.** The privacy policy and the terms are drafts
-   written with the code, not legal advice. A lawyer must review them for LGPD
-   and consumer law before they are published.
+   written with the code, not legal advice. The owner put them on the air on
+   2026-12-23, while the app has no users; a lawyer must review them for LGPD
+   and consumer law before the app is open to the public.
 2. Fill every `[PREENCHER: ...]` field. Those of the policy and the terms go
    into `site/owner.json`, which Git ignores because this repository is public;
    the marks stay in the texts and `make site` lists what is missing.
-3. Publish the [pages](site/README.md). Play requires the policy link in the
+3. The [pages](site/README.md) are on the air; publish them again when a text
+   changes. Play requires the policy link in the
    listing **and** inside the app: build with
    `-Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/` and
    `Ajustes > Privacidade` opens it.

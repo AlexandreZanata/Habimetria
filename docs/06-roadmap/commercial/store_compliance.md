@@ -33,7 +33,7 @@ Open, and owned by the owner:
 | Last check of the application id `br.app.comerc.habimetria`, and free or paid | Permanent, or not reversible, after the first release |
 | App created in the existing account of the [publisher](../../../store/README.md#who-publishes) | Required to publish. Checked on 2026-12-23: organization account, without the tester period |
 | Upload key created and stored | Required to upload |
-| Legal review of policy and terms, contact, and publishing the [public pages](../../../store/site/README.md) | Google requires the policy in the listing **and** inside the app |
+| Legal review of policy and terms | The [public pages](../../../store/site/README.md) are on the air since 2026-12-23 without it; it comes before the app is open to the public. Google requires the policy in the listing **and** inside the app |
 | Store images from the final interface | Ready in [images](../../../store/pt-BR/images/README.md); redo a capture when its screen changes |
 | Full journey of the signed build on real phones | No capture-to-PDF journey of the shrunk build is recorded yet |
 | Google's rule against backups to the Drive | The API terms ask for written consent and Google has not said whether this function counts; the owner publishes with it, see the [decision](../../../store/google_drive_setup.md#decision-googles-rule-on-backups) |

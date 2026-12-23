@@ -3,7 +3,7 @@
 Three static pages, without scripts, cookies or files from other sites. Google
 asks for the home page before it checks the brand of the
 [Google Drive connection](../google_drive_setup.md); Play asks for the policy.
-Nothing here is published automatically.
+On the air since 2026-12-23. Nothing here is published automatically.
 
 | Address | Content |
 |---|---|
@@ -20,8 +20,9 @@ Nothing here is published automatically.
   [style.css](style.css): what every page shares. Colors follow the
   [design system](../../docs/05-mobile/design-system.md); icon and fonts are
   copied from the app when building.
-- `images/concluida.webp`: capture of the release build with a fictitious
-  address. Take it again when that screen changes.
+- `images/concluida.webp`: the listing capture
+  [phone_6.png](../pt-BR/images/README.md), 648 px wide. Make it again when that
+  screen changes.
 - [server.sh](server.sh) and [habimetria.caddy](habimetria.caddy): put the pages
   on the owner's server, with the security headers, and take them away.
 - [site_test.py](site_test.py): runs with `make verify-store`.
@@ -61,8 +62,11 @@ A later change is step 4 again. `server.sh back HOST` shows the release before
 the current one and `server.sh disable HOST` takes the address off the air.
 
 That server holds other live sites, so the script touches only the files of
-Habimetria and one line of the Caddyfile. On 2026-12-23 every command ran against
-an isolated Caddy on a development computer; nothing was published yet.
+Habimetria and one line of the Caddyfile. In the first minute after `enable` the
+address answers `525`, until the certificate arrives. On 2026-12-23 the pages went
+on the air this way, before the legal review, by the owner's decision, and the
+other sites of the server answered as before. `back` and `disable` ran only
+against an isolated Caddy on a development computer.
 
 The site of the company in `comerc.app.br` is another project. Only the name
 `habimetria` below it is used here.
