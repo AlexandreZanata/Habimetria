@@ -10,8 +10,10 @@ import (
 // infra/.env.example must match FromEnv defaults so a host run with
 // `cp infra/.env.example infra/.env` behaves like unset env.
 // Compose may override service addresses via ${VAR:-container-default};
-// this test pins the host-run contract only.
+// this test pins the host-run contract only. The two addresses that differ
+// inside compose stay commented, still with the value a host run gets.
 func TestEnvExampleMatchesFromEnv(t *testing.T) {
+	commented := map[string]bool{"DATABASE_URL": true, "S3_ENDPOINT": true}
 	keys := []string{
 		"APP_ENV", "PORT", "DATABASE_URL", "VERIFY_BASE_URL", "PANEL_ORIGIN", "LEGACY_API_MODE",
 		"STORAGE_BACKEND", "S3_ENDPOINT", "S3_REGION", "S3_BUCKET",
@@ -49,12 +51,15 @@ func TestEnvExampleMatchesFromEnv(t *testing.T) {
 	}
 	file := map[string]string{}
 	for _, line := range strings.Split(string(raw), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") || !strings.Contains(line, "=") {
+		k, v, assigned := strings.Cut(strings.TrimSpace(line), "=")
+		name, isComment := strings.CutPrefix(k, "#")
+		if !assigned || isComment && !commented[name] {
 			continue
 		}
-		k, v, _ := strings.Cut(line, "=")
-		file[strings.TrimSpace(k)] = strings.TrimSpace(v)
+		if !isComment && commented[name] {
+			t.Errorf(".env.example sets %s, which would reach compose with a host address", name)
+		}
+		file[strings.TrimSpace(name)] = strings.TrimSpace(v)
 	}
 
 	got := FromEnv()
