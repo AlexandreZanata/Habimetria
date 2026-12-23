@@ -22,8 +22,8 @@ Nothing here is published automatically.
   copied from the app when building.
 - `images/concluida.webp`: capture of the release build with a fictitious
   address. Take it again when that screen changes.
-- [_headers](_headers): security headers, and keeps the `pages.dev` copy out of
-  search results.
+- [server.sh](server.sh) and [habimetria.caddy](habimetria.caddy): put the pages
+  on the owner's server, with the security headers, and take them away.
 - [site_test.py](site_test.py): runs with `make verify-store`.
 - `owner.json`: data of the publisher, ignored by Git because this repository
   is public. [owner.example.json](owner.example.json) is the model.
@@ -35,29 +35,34 @@ page. To open it: `python3 -m http.server 8911 --directory store/site/build/rasc
 
 ## Publish
 
-1. Settle the two open decisions and have the policy and the terms reviewed by
-   a lawyer: [before publishing](../README.md#before-publishing).
-2. Copy `owner.example.json` to `owner.json` and fill it. `play_url` stays empty
+1. Settle the open decision on Google Drive and have the policy and the terms
+   reviewed by a lawyer: [before publishing](../README.md#before-publishing).
+2. Copy `owner.example.json` to `owner.json` and fill it with the data of the
+   [publisher](../README.md#who-publishes). `privacy_email` appears only in the
+   policy; `effective_date` is the day of the upload. `play_url` stays empty
    until the app is on Google Play; then it shows the download button.
 3. `make site-publish` writes `store/site/build/publicar`. While a field is
    missing it stops and leaves no folder to upload.
-4. In Cloudflare, the account that holds `comerc.app.br`: `Workers & Pages` >
-   `Create application` > `Get started` > `Drag and drop your files`. Name the
-   project, drop the folder `publicar` and choose `Deploy site`.
-5. In the project: `Custom domains` > `Set up a custom domain` >
-   `habimetria.comerc.app.br`. Cloudflare creates the DNS record. Creating the
-   record by hand first gives error 522.
-6. Open the three addresses without being signed in anywhere, on a phone too.
-7. Build the app with
+4. Commit, then `store/site/server.sh publish HOST`. `HOST` is the SSH name of
+   the server that already holds `comerc.app.br`; it is not written here because
+   this repository is public. The script builds the pages again and keeps every
+   earlier release.
+5. In Cloudflare, `comerc.app.br` > `DNS`: an `A` record `habimetria` with the
+   address of that server, proxied like the record of `comerc.app.br`.
+6. `store/site/server.sh enable HOST` adds the site to Caddy, which asks for the
+   certificate by itself. It refuses to start before the DNS record exists, and
+   an invalid configuration is undone without being loaded.
+7. Open the three addresses without being signed in anywhere, on a phone too,
+   and check that `https://comerc.app.br/` still answers.
+8. Build the app with
    `-Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/`.
 
-A later change means building again and uploading the whole folder.
+A later change is step 4 again. `server.sh back HOST` shows the release before
+the current one and `server.sh disable HOST` takes the address off the air.
 
-Read on 2026-12-23: [upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
-and [domains](https://developers.cloudflare.com/pages/configuration/custom-domains/).
-For new sites Cloudflare now recommends Workers, but documents it only through
-the command line or its API; the same folder works there. The upload itself was
-not tried.
+That server holds other live sites, so the script touches only the files of
+Habimetria and one line of the Caddyfile. On 2026-12-23 every command ran against
+an isolated Caddy on a development computer; nothing was published yet.
 
 The site of the company in `comerc.app.br` is another project. Only the name
 `habimetria` below it is used here.

@@ -15,6 +15,7 @@ from render import document
 from verify_listing import FORBIDDEN
 
 OWNER = {"publisher": "Pessoa <Fictícia> & Cia", "email": "contato@example.test",
+         "privacy_email": "privacidade@example.test",
          "effective_date": "1/1/2027", "jurisdiction": "foro fictício"}
 
 
@@ -53,6 +54,9 @@ class PagesTest(unittest.TestCase):
             self.assertIn("Pessoa &lt;Fictícia&gt; &amp; Cia", page)
             self.assertIn('<!--email_off--><a href="mailto:contato@example.test">', page)
             self.assertEqual(name == "404.html", "noindex" in page)
+        # Only the policy sends people to the privacy address.
+        for name, page in pages.items():
+            self.assertEqual(name == "privacidade/index.html", 'href="mailto:privacidade@example.test"' in page)
 
     def test_every_link_and_file_exists(self):
         folder, pages, _ = written(self, OWNER, True)
@@ -81,9 +85,10 @@ class PagesTest(unittest.TestCase):
 
     def test_headers_addresses_and_download_button(self):
         link = "https://play.google.com/store/apps/details?id=br.app.comerc.habimetria"
-        folder, pages, _ = written(self, {**OWNER, "play_url": link}, True)
-        rules = (folder / "_headers").read_text(encoding="utf-8")
-        for rule in ("default-src 'none'", "style-src 'self'", "font-src 'self'", "img-src 'self'"):
+        _, pages, _ = written(self, {**OWNER, "play_url": link}, True)
+        rules = (HERE / "habimetria.caddy").read_text(encoding="utf-8")
+        self.assertIn(build.ADDRESS.removeprefix("https://") + " {", rules)
+        for rule in ("default-src 'none'", "style-src 'self'", "font-src 'self'", "img-src 'self'", "no-transform"):
             self.assertIn(rule, rules)
         self.assertIn(f'<a class="button" href="{link}">', pages["index.html"])
         for file, path in (("index.html", "/"), ("privacidade/index.html", "/privacidade/"), ("termos/index.html", "/termos/")):
@@ -122,7 +127,7 @@ class PagesTest(unittest.TestCase):
 
     def test_owner_file_is_checked(self):
         file = scratch(self) / "owner.json"
-        for content in ('{"e-mail": "a@example.test"}', '{"email": "a"}', '{"email": "mailto:a@example.test"}', "[]", "{",
+        for content in ('{"e-mail": "a@example.test"}', '{"email": "a"}', '{"email": "mailto:a@example.test"}', '{"privacy_email": "a"}', "[]", "{",
                         '{"play_url": "https://example.test"}', '{"publisher": null}', '{"publisher": "a\\nb"}'):
             file.write_text(content, encoding="utf-8")
             with self.assertRaises(ValueError):

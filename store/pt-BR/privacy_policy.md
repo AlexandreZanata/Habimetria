@@ -2,7 +2,7 @@
 
 Aplicativo: Habimetria para Android
 Responsável pela publicação: [PREENCHER: nome ou razão social e CPF ou CNPJ]
-Contato sobre privacidade: [PREENCHER: e-mail de contato]
+Contato sobre privacidade: [PREENCHER: e-mail de privacidade]
 Em vigor desde: [PREENCHER: data]
 
 ## Resumo
