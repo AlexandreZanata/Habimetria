@@ -58,7 +58,8 @@ page. To open it: `python3 -m http.server 8911 --directory store/site/build/rasc
 8. Build the app with
    `-Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/`.
 
-A later change is step 4 again. `server.sh back HOST` shows the release before
+A later change is step 4 again. Cloudflare may show the former image, style or font
+for up to four hours. `server.sh back HOST` shows the release before
 the current one and `server.sh disable HOST` takes the address off the air.
 
 That server holds other live sites, so the script touches only the files of

@@ -13,8 +13,11 @@ Menu names were read on 2026-12-23 and may differ a little.
       the app is open to the public.
 - [x] [Google Drive](README.md#decision-google-drive-in-the-first-version) goes in the first version. Its
       [setup](google_drive_setup.md) is ready before users receive the app.
-- [ ] **owner** Upload key created: [toolchain](../docs/05-mobile/toolchain.md#upload-key).
-- [ ] Signed bundle, with the policy address:
+- [x] **owner** Upload key created on 2026-12-23:
+      [toolchain](../docs/05-mobile/toolchain.md#upload-key).
+- [ ] **owner** Copies of the key and of its password kept off that computer.
+- [x] Signed bundle, with the policy address, built on 2026-12-23 as `1.0.0 (3)`;
+      build it again if the code changes before the upload:
       `make release-aab ARGS="-Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/"`.
 - [x] [Images](pt-BR/asset_checklist.md) ready.
 
