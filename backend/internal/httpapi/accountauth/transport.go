@@ -10,15 +10,27 @@ import (
 
 // Source trusts only the connection peer, never client-controlled proxy headers.
 func Source(r *http.Request) string {
+	return text(peer(r))
+}
+
+func peer(r *http.Request) netip.Addr {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		host = r.RemoteAddr
 	}
 	ip, err := netip.ParseAddr(host)
 	if err != nil {
+		return netip.Addr{}
+	}
+	return ip.Unmap()
+}
+
+// text is empty for a source that is not an address.
+func text(ip netip.Addr) string {
+	if !ip.IsValid() {
 		return ""
 	}
-	return ip.Unmap().String()
+	return ip.String()
 }
 
 func Native(r *http.Request) bool {
