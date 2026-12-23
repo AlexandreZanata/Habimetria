@@ -25,8 +25,9 @@ Do not reuse a mobile refresh credential as a browser session.
 Staff MFA is required for production administrative access, with challenge
 attempt limits, secret protection, one-time recovery codes and audited reset.
 Retain primary-owner/last-owner invariants during concurrent role changes.
-If third-party primary login is added, review Apple guideline 4.8 for an
-equivalent qualifying login option; social login is not required by this plan.
+The first public version enters only with [Google](google_sign_in.md), on Android.
+Before iOS offers it, review Apple guideline 4.8 for an equivalent qualifying
+login option.
 
 ## Purchase binding and account change
 
@@ -38,6 +39,10 @@ private caches safely. It never deletes local originals or auto-enrolls them
 into the next account. Show the selected owner before cloud transfer.
 
 ## Deletion
+
+Delivered for the account that holds only identity:
+[account deletion](account_deletion.md). The rest of this section also covers
+subscriptions and hosted data.
 
 Offer a clear request inside the app and on the public website. Reauthenticate
 without unreasonable barriers, explain active subscriptions and supply the

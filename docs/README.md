@@ -10,6 +10,7 @@ All product, architecture, and execution docs. Small files, one topic each.
 
 - `02-product/capture-flow.md` — four-step Inspection journey: Imóvel, Fotos, Revisão, Relatório
 - [02-product/concluded_inspection.md](02-product/concluded_inspection.md) — single page for a SEALED Inspection and its Report
+- [02-product/optional_account.md](02-product/optional_account.md) — entering with a Google Account, only for who wants it
 - [02-product/google_drive.md](02-product/google_drive.md) — saving a concluded Report in the user's own Google Drive, one tap at a time
 - [02-product/report_data.md](02-product/report_data.md) — report fields by kind, autosave, missing-field guidance and `Meus dados`
 - [02-product/interface_vocabulary.md](02-product/interface_vocabulary.md) — one pt-BR word per idea in the app and the PDF
@@ -28,6 +29,8 @@ All product, architecture, and execution docs. Small files, one topic each.
 - `03-architecture/client-processing.md` — app does the work, server keeps trust
 - `03-architecture/payments.md` — legacy payment seam and target store-subscription boundary
 - `03-architecture/local_validation_architecture.md` — planned local authority, immutable snapshots and offline verification
+- [03-architecture/google_sign_in.md](03-architecture/google_sign_in.md) — how a Google Account becomes a User: token check, identity, first deployed surface
+- [03-architecture/account_deletion.md](03-architecture/account_deletion.md) — what an account deletion erases, what stays and for how long
 - [03-architecture/drive_export.md](03-architecture/drive_export.md) — one-way copy to the user's Google Drive: permission, state, sending and proof
 - `03-architecture/offline-package.md` — L7 published package/verify format
 - `03-architecture/local_property_removal.md` — removal of Properties, Inspections and Occurrences, reversible archive and the full erase
