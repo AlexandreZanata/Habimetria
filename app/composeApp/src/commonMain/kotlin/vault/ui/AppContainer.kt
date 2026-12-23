@@ -2,77 +2,57 @@ package vault.ui
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import okio.FileSystem
-import vault.api.VaultApi
-import vault.api.platformEngine
 import vault.account.AccountSessions
-import vault.local.HomeBannerPreference
+import vault.local.FinishJobs
 import vault.local.LocalSession
 import vault.local.PlanRenderer
-import vault.local.SyncMode
-import vault.queue.CaptureStore
-import vault.queue.UploadPump
-import vault.sync.DbMirrorStore
-import vault.sync.MirrorStore
-import vault.sync.ServerMirror
+import vault.local.ThemeMode
+import vault.local.ThemePreference
+import vault.local.platformLocationTracker
+import vault.nav.VaultNavigator
+import vault.documents.PlatformDocuments
+import vault.ui.capture.CaptureController
+import vault.ui.capture.LocationAccess
+import vault.ui.capture.LocationPrompt
+import vault.ui.capture.PhotoCapture
+import vault.ui.files.LocalFilePicker
 
-import vault.pdf.PlatformPdf
-
-// AppContainer wires shared backend access for the UI.
-// Created once per process; baseUrl points at staging/local API.
-// syncMode selects the production path: LOCAL_ONLY disables network
-// workers (L1 gate); WITH_SERVER_SYNC keeps the optional API integration.
-// Per-screen injection of LocalSession completes with the L2/L3 rewiring.
+// Everything that must outlive a screen: the database session, where the
+// user is, the photo being taken and the PDF being written. One instance
+// per process; `scope` lives as long as the process and runs on the main
+// thread, where navigation state belongs.
 class AppContainer(
-    val api: VaultApi,
-    val store: CaptureStore,
-    val pump: UploadPump,
-    val filesDir: String,
-    val photoCapture: PhotoCapture,
-    val platformPdf: PlatformPdf,
-    val onQueued: () -> Unit = {},
-    val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-    val syncMode: SyncMode = SyncMode.WITH_SERVER_SYNC,
-    val local: LocalSession? = null,
-    val planRenderer: PlanRenderer? = null,
-    val filePicker: LocalFilePicker? = null,
-    val homeBannerPreference: HomeBannerPreference = HomeBannerPreference(FileSystem.SYSTEM, filesDir),
-    val account: AccountSessions? = null,
+    val session: LocalSession,
+    val scope: CoroutineScope,
+    val camera: PhotoCapture,
+    val location: LocationAccess,
+    val files: LocalFilePicker,
+    val documents: PlatformDocuments,
+    renderer: PlanRenderer,
+    val versionName: String,
+    // Null until the page is published; the entry in Privacidade is hidden.
+    val privacyPolicyUrl: String? = null,
     val accountFactory: ((String) -> AccountSessions)? = null,
 ) {
-    // serverMirror is the only path from UI layers to VaultApi: screens
-    // ask the container for a mirror instead of calling the API
-    // directly. Null when the local core is absent; LOCAL_ONLY mirrors
-    // report SkippedLocalOnly without network traffic.
-    fun serverMirror(store: MirrorStore? = null): ServerMirror? {
-        val session = local ?: return null
-        return ServerMirror(session.db, api, session.syncMode, store ?: DbMirrorStore(session.db))
+    val navigator = VaultNavigator()
+    private val tracker by lazy { platformLocationTracker() }
+    val capture = CaptureController(scope, camera, session.intake.pending, location) { record, bytes ->
+        session.intake.store(record, bytes, tracker.lastClaim())
     }
+    val finishing = FinishJobs(CoroutineScope(scope.coroutineContext + Dispatchers.Default), session.finisher, renderer)
+    val locationPrompt = LocationPrompt(session.filesDir)
+    val startup = AppStartup(session, navigator, scope)
+    val theme = ThemeChoice(ThemePreference(FileSystem.SYSTEM, session.filesDir))
 }
 
-fun createContainer(
-    baseUrl: String,
-    filesDir: String,
-    photoCapture: PhotoCapture,
-    platformPdf: PlatformPdf,
-    onQueued: () -> Unit = {},
-    fs: FileSystem = FileSystem.SYSTEM,
-    syncMode: SyncMode = SyncMode.WITH_SERVER_SYNC,
-    local: LocalSession? = null,
-    planRenderer: PlanRenderer? = null,
-    filePicker: LocalFilePicker? = null,
-    accountSessions: AccountSessions? = null,
-    accountFactory: ((String) -> AccountSessions)? = null,
-): AppContainer {
-    val api = VaultApi(baseUrl, platformEngine())
-    val store = CaptureStore(fs, "$filesDir/queue")
-    val pump = UploadPump(store, api, fs)
-    return AppContainer(
-        api, store, pump, filesDir, photoCapture, platformPdf, onQueued,
-        syncMode = syncMode, local = local, planRenderer = planRenderer, filePicker = filePicker,
-        homeBannerPreference = HomeBannerPreference(fs, filesDir),
-        account = accountSessions,
-        accountFactory = accountFactory,
-    )
+// The saved appearance, readable before the database is open.
+class ThemeChoice(private val store: ThemePreference) {
+    val mode = MutableStateFlow(store.load())
+
+    fun select(mode: ThemeMode) {
+        store.save(mode)
+        this.mode.value = mode
+    }
 }
