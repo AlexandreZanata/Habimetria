@@ -1,0 +1,72 @@
+# Play Console — First Release
+
+How Habimetria enters the Google Play account of the
+[publisher](README.md#who-publishes). That account holds other published apps:
+**read the app name at the top of the page before every click**. Whoever does
+the steps, the owner says yes to each one marked **owner**.
+
+Menu names were read on 2026-12-23 and may differ a little.
+
+## Before opening the Console
+
+- [ ] [Public pages](site/README.md) on the air, or no `Privacidade` link.
+- [ ] [Open decision on Google Drive](google_drive_setup.md#open-decision-googles-rule-on-backups) settled.
+- [ ] **owner** Upload key created: [toolchain](../docs/05-mobile/toolchain.md#upload-key).
+- [ ] Signed bundle, with the policy address:
+      `make release-aab ARGS="-Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/"`.
+- [ ] [Images](pt-BR/asset_checklist.md) ready.
+
+## 1. Create the app — owner
+
+`All apps` > `Create app`: name from [title.txt](pt-BR/title.txt), default
+language `Português (Brasil)`, `App`, `Free`. The form asks to accept the
+developer policies and the United States export laws; the owner accepts them. A
+free app can never become a paid one, but it can sell something inside later.
+
+## 2. Internal test
+
+`Test and release` > `Testing` > `Internal testing`: up to 100 people by e-mail,
+no long review. The first bundle fixes `br.app.comerc.habimetria` forever.
+
+1. Upload the `.aab` and accept Google Play App Signing.
+2. Copy the notes from [release_notes](pt-BR/release_notes/1.0.0.txt).
+3. `App integrity` > `App signing`: copy **every** SHA-1 shown there. Google may
+   sign with more than one key, and each one needs its own Android client in the
+   [Google Drive setup](google_drive_setup.md); a missing one breaks the
+   connection only for some phones.
+4. Install from the test link on a real phone and do the whole journey, with
+   the Google Drive connection too.
+
+## 3. Forms
+
+| Place | Source |
+|---|---|
+| `App content`, `Data safety`, content rating | [data_safety.md](pt-BR/data_safety.md) — **owner** answers |
+| `Sign-in details` | [reviewer_access.md](reviewer_access.md) |
+| `Store settings`: category, contact e-mail, website | `https://habimetria.comerc.app.br/` and the e-mail of `site/owner.json` |
+| `Main store listing` | [title](pt-BR/title.txt), [short](pt-BR/short_description.txt) and [full](pt-BR/full_description.txt) description, images and their alternative text |
+
+The contact details of `Store settings` go public at once, without a review.
+
+## 4. Production — owner
+
+1. `Production` > `Countries`: Brazil. The texts and the law cited are Brazilian.
+2. Reuse the bundle that passed the internal test, never a new build.
+3. `Publishing overview`: turn `Managed publishing` on, so that an approved
+   version waits for the owner's click. Read the list of pending changes; it
+   must hold only Habimetria.
+4. Send for review. Sending anything else meanwhile starts the review again.
+5. After the publication, open the public page, install from it, and set
+   `play_url` in `site/owner.json` to show the download button.
+
+A later version needs a higher `vault.versionCode`, even after a rejected upload.
+
+## Doing it through a browser extension
+
+Lessons from the other apps of the same account, December 2026:
+
+- The extension accepts files of up to about 10 MB and the bundle has 11 MB: the
+  owner picks that file.
+- Read a checkbox back after setting it: a click may land on the row above.
+- Wait for each image to appear before adding the next one; the order of the
+  screenshots is the order of arrival.

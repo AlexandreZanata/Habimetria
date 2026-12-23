@@ -16,6 +16,7 @@ signed build in [toolchain](../docs/05-mobile/toolchain.md).
 | [data_safety.md](pt-BR/data_safety.md) | Answers for the Data safety and App content forms |
 | [asset_checklist.md](pt-BR/asset_checklist.md) | Images still to be made, with sizes |
 | [reviewer_access.md](reviewer_access.md) | English instructions for the people who review the app at Google Play |
+| [play_console.md](play_console.md) | Order of the first release in Play Console |
 | [google_drive_setup.md](google_drive_setup.md) | What the owner prepares at Google before the connection works |
 | [site/](site/README.md) | Public pages: home, policy and terms, built from the texts above |
 | [verify_listing.py](verify_listing.py) | `make verify-store`: character limits and forbidden claims |
@@ -38,9 +39,8 @@ terms and the home page, so it comes before the legal review.
 4. Confirm the application id, `br.app.comerc.habimetria`, and whether the app
    stays free. Both are hard to undo after the first release; see the toolchain
    document.
-5. Create the app in the Play Console account of the
-   [publisher](#who-publishes): the Google Drive connection needs its signing
-   certificates.
+5. Follow [play_console.md](play_console.md) up to the internal test: the Google
+   Drive connection needs the signing certificates it shows.
 6. Prepare the Google Drive connection with
    [google_drive_setup.md](google_drive_setup.md). The home page, the policy
    and the terms must be public before Google checks the brand.
@@ -52,7 +52,7 @@ terms and the home page, so it comes before the legal review.
 Decided by the owner on 2026-12-23: the company that `comerc.app.br` names. It
 already publishes other apps at Google Play, and their public pages show its
 legal name, address, phone and e-mail (read on 2026-12-23). Habimetria enters
-that same account, so there is no new registration, fee or D-U-N-S number.
+that same account, so there is no new registration or fee.
 
 - Sign in to Play Console with a user of that account who may create apps.
 - `Developer account` > `Account details` must say `Organization`. The public
@@ -62,8 +62,10 @@ that same account, so there is no new registration, fee or D-U-N-S number.
 - The legal name, address and phone shown to everyone are those of the account.
   The contact e-mail of the listing is set for each app.
 - The publisher in the pages must be the legal name shown there. If the company
-  changes its name or number, update the account, `site/owner.json` and the
-  pages together.
+  changes its name or address, the order is
+  [Dun & Bradstreet first](https://support.google.com/googleplay/android-developer/answer/13634888),
+  then the payments profile, `site/owner.json` and the pages. Google may remove
+  the apps of an account whose data it can no longer verify.
 
 ## Open decision: Google's rule on backups
 
