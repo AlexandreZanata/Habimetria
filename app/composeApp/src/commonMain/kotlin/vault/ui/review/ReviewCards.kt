@@ -66,7 +66,7 @@ internal fun ReviewReportData(report: ReportCheck, kind: String, enabled: Boolea
         SectionTitle(ReviewStrings.reportData)
         RowsCard {
             ActionRow(
-                ReviewStrings.reportData, { onOpen(null) }, icon = Icons.Outlined.Description, enabled = enabled,
+                ReviewStrings.openReportData, { onOpen(null) }, icon = Icons.Outlined.Description, enabled = enabled,
                 supporting = when {
                     report.details == null -> ReviewStrings.reportBroken
                     listed.isNotEmpty() -> ReviewStrings.fieldsToCheck(listed.size)

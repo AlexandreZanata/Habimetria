@@ -22,6 +22,7 @@ internal object ReviewStrings {
     const val compare = "Comparar com a entrada"
 
     const val reportData = "Dados do relatório"
+    const val openReportData = "Conferir os dados"
     const val reportOptional = "Opcional. Aparecem no PDF."
     const val reportComplete = "Completo"
     const val reportBroken = "Não foi possível abrir"

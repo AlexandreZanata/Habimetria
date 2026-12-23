@@ -40,12 +40,12 @@ class FindingProblemRepository(private val db: VaultDatabase) {
 
     suspend fun listAll(): List<ProblemOption> {
         ensureSeeded()
-        return db.findingProblemDao().listAll().map { it.toOption() }
+        return db.findingProblemDao().listAll().inChoiceOrder()
     }
 
     suspend fun listActive(): List<ProblemOption> {
         ensureSeeded()
-        return db.findingProblemDao().listActive().map { it.toOption() }
+        return db.findingProblemDao().listActive().inChoiceOrder()
     }
 
     // Check and write share the lock: two types hidden at the same moment
@@ -87,6 +87,10 @@ class FindingProblemRepository(private val db: VaultDatabase) {
         ensureSeeded()
         return db.findingProblemDao().get(code)?.toOption()
     }
+
+    // "Outro" closes the list: it is what is left when nothing else fits.
+    private fun List<LocalFindingProblem>.inChoiceOrder(): List<ProblemOption> =
+        sortedBy { it.code == FindingPreset.OTHER.name }.map { it.toOption() }
 
     private fun LocalFindingProblem.toOption() =
         ProblemOption(code = code, label = label, active = active, builtin = builtin)
