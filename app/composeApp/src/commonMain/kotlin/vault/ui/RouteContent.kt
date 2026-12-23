@@ -8,6 +8,8 @@ import vault.ui.concluded.ConcludedPhotosScreen
 import vault.ui.concluded.ConcludedScreen
 import vault.ui.data.MyDataScreen
 import vault.ui.data.ReportDataScreen
+import vault.ui.drive.DriveStrings
+import vault.ui.drive.GoogleDriveScreen
 import vault.ui.home.HomeScreen
 import vault.ui.photos.RoomScreen
 import vault.ui.photos.RoomsScreen
@@ -45,7 +47,8 @@ internal fun RouteContent(container: AppContainer, route: Route) = when (route) 
     Route.MyData -> MyDataScreen(container)
     Route.RoomPresets -> RoomPresetsScreen(container)
     Route.FindingProblems -> FindingProblemsScreen(container)
-    Route.Help -> HelpScreen()
+    Route.GoogleDrive -> GoogleDriveScreen(container)
+    Route.Help -> HelpScreen(container)
     Route.Privacy -> PrivacyScreen(container)
     Route.About -> AboutScreen(container)
     Route.Licenses -> LicensesScreen()
@@ -66,6 +69,7 @@ internal fun routeTitle(route: Route): String = when (route) {
     Route.MyData -> "Meus dados"
     Route.RoomPresets -> "Cômodos sugeridos"
     Route.FindingProblems -> "Tipos de problema"
+    Route.GoogleDrive -> DriveStrings.name
     Route.Help -> "Ajuda"
     Route.Privacy -> "Privacidade"
     Route.About -> "Sobre"

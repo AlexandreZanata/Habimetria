@@ -26,6 +26,9 @@ class MainActivity : ComponentActivity() {
     private val askLocation = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         app.location.onResult()
     }
+    private val askGoogle = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+        app.driveScreen.onResult(it)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,8 +37,10 @@ class MainActivity : ComponentActivity() {
         app.camera.attach(takePicture)
         app.files.attach(openDocument)
         app.location.attach(askLocation)
+        app.driveScreen.attach(askGoogle)
         val container = app.container
         container.startup.start(keepWizard = savedInstanceState != null)
+        if (savedInstanceState == null) app.resumeDrive()
         wireSystemBack(container.navigator)
         setContent { App(container, ::applySystemBars) }
     }
@@ -44,6 +49,7 @@ class MainActivity : ComponentActivity() {
         app.camera.detach(takePicture)
         app.files.detach(openDocument)
         app.location.detach(askLocation)
+        app.driveScreen.detach(askGoogle, closing = isFinishing)
         super.onDestroy()
     }
 

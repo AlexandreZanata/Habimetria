@@ -27,6 +27,7 @@ sealed interface Route {
     data object MyData : Route
     data object RoomPresets : Route
     data object FindingProblems : Route
+    data object GoogleDrive : Route
     data object Help : Route
     data object Privacy : Route
     data object About : Route

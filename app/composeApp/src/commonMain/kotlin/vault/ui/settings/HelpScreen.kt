@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import vault.ui.AppContainer
 import vault.ui.components.BodyText
 import vault.ui.components.RowDivider
 import vault.ui.components.RowsCard
@@ -17,8 +18,8 @@ import vault.ui.verify.DisclosureRow
 
 // Questions first; tapping one shows its answer in place.
 @Composable
-fun HelpScreen() = ScrollScreen {
-    HelpStrings.sections.forEach { section ->
+fun HelpScreen(container: AppContainer) = ScrollScreen {
+    HelpStrings.sections(withDrive = container.drive != null).forEach { section ->
         SectionTitle(section.title)
         RowsCard {
             section.topics.forEachIndexed { index, topic ->

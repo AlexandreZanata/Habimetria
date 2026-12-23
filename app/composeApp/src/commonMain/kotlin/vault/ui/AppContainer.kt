@@ -5,6 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import okio.FileSystem
 import vault.account.AccountSessions
+import vault.documents.PlatformDocuments
+import vault.drive.DriveExport
 import vault.local.FinishJobs
 import vault.local.LocalSession
 import vault.local.PlanRenderer
@@ -12,7 +14,6 @@ import vault.local.ThemeMode
 import vault.local.ThemePreference
 import vault.local.platformLocationTracker
 import vault.nav.VaultNavigator
-import vault.documents.PlatformDocuments
 import vault.ui.capture.CaptureController
 import vault.ui.capture.LocationAccess
 import vault.ui.capture.LocationPrompt
@@ -35,6 +36,9 @@ class AppContainer(
     // Null until the page is published; the entry in Privacidade is hidden.
     val privacyPolicyUrl: String? = null,
     val accountFactory: ((String) -> AccountSessions)? = null,
+    // Null where it is not offered: iOS, phones without Google services and
+    // builds with the feature off.
+    val drive: DriveExport? = null,
 ) {
     val navigator = VaultNavigator()
     private val tracker by lazy { platformLocationTracker() }

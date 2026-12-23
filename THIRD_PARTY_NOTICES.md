@@ -15,6 +15,14 @@ A `*` covers every artifact of that group on the classpath; `-android` and
 `-jvm` variants belong to the same project. Compose Multiplatform is listed by
 its release; the artifacts it brings have their own versions.
 
+Google Play services is the only component that is not open source. Its license
+is given by address, not by text. Each of its libraries carries a
+`third_party_licenses.txt` with every part Google used; in the release build of
+2026-12-23 the classes R8 kept show only Guava and Google's own SafeParcelable
+library among them, both under the Apache License 2.0, and nothing of
+`auth-base` or `fido`. Repeat that check in `mapping.txt` when the version
+changes.
+
 | Component | Version | Maven artifacts | Copyright | License |
 |---|---|---|---|---|
 | [AndroidX Activity](https://developer.android.com/jetpack/androidx/releases/activity) | 1.10.1 | `androidx.activity:*` | The Android Open Source Project | Apache License 2.0 |
@@ -25,9 +33,10 @@ its release; the artifacts it brings have their own versions.
 | [AndroidX Concurrent Futures](https://developer.android.com/jetpack/androidx/releases/concurrent) | 1.1.0 | `androidx.concurrent:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Core](https://developer.android.com/jetpack/androidx/releases/core) | 1.16.0 | `androidx.core:core`, `androidx.core:core-ktx` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Core ViewTree](https://developer.android.com/jetpack/androidx/releases/core) | 1.0.0 | `androidx.core:core-viewtree` | The Android Open Source Project | Apache License 2.0 |
-| [AndroidX Custom View Pooling Container](https://developer.android.com/jetpack/androidx/releases/customview) | 1.0.0 | `androidx.customview:*` | The Android Open Source Project | Apache License 2.0 |
+| [AndroidX Custom View and Pooling Container](https://developer.android.com/jetpack/androidx/releases/customview) | 1.0.0 | `androidx.customview:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Dynamic Animation](https://developer.android.com/jetpack/androidx/releases/dynamicanimation) | 1.0.0 | `androidx.dynamicanimation:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Emoji2](https://developer.android.com/jetpack/androidx/releases/emoji2) | 1.4.0 | `androidx.emoji2:*` | The Android Open Source Project | Apache License 2.0 |
+| [AndroidX Fragment](https://developer.android.com/jetpack/androidx/releases/fragment) | 1.5.7 | `androidx.fragment:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Graphics Path](https://developer.android.com/jetpack/androidx/releases/graphics) | 1.0.1 | `androidx.graphics:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Lifecycle](https://developer.android.com/jetpack/androidx/releases/lifecycle) | 2.9.4 | `androidx.lifecycle:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Profile Installer](https://developer.android.com/jetpack/androidx/releases/profileinstaller) | 1.4.0 | `androidx.profileinstaller:*` | The Android Open Source Project | Apache License 2.0 |
@@ -35,12 +44,14 @@ its release; the artifacts it brings have their own versions.
 | [AndroidX Saved State](https://developer.android.com/jetpack/androidx/releases/savedstate) | 1.4.0 | `androidx.savedstate:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX SQLite](https://developer.android.com/jetpack/androidx/releases/sqlite) | 2.6.2 | `androidx.sqlite:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Startup](https://developer.android.com/jetpack/androidx/releases/startup) | 1.1.1 | `androidx.startup:*` | The Android Open Source Project | Apache License 2.0 |
-| [AndroidX Support Libraries (document file, interpolator, legacy utilities, loader, local broadcast manager, print)](https://developer.android.com/jetpack/androidx/releases/legacy) | 1.0.0 | `androidx.documentfile:*`, `androidx.interpolator:*`, `androidx.legacy:*`, `androidx.loader:*`, `androidx.localbroadcastmanager:*`, `androidx.print:*` | The Android Open Source Project | Apache License 2.0 |
+| [AndroidX Support Libraries (document file, interpolator, legacy utilities, loader, local broadcast manager, print, view pager)](https://developer.android.com/jetpack/androidx/releases/legacy) | 1.1.0, 1.0.0 | `androidx.documentfile:*`, `androidx.interpolator:*`, `androidx.legacy:*`, `androidx.loader:*`, `androidx.localbroadcastmanager:*`, `androidx.print:*`, `androidx.viewpager:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Tracing](https://developer.android.com/jetpack/androidx/releases/tracing) | 1.2.0 | `androidx.tracing:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Transition](https://developer.android.com/jetpack/androidx/releases/transition) | 1.6.0 | `androidx.transition:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Versioned Parcelable](https://developer.android.com/jetpack/androidx/releases/versionedparcelable) | 1.1.1 | `androidx.versionedparcelable:*` | The Android Open Source Project | Apache License 2.0 |
 | [AndroidX Window](https://developer.android.com/jetpack/androidx/releases/window) | 1.5.0 | `androidx.window:*` | The Android Open Source Project | Apache License 2.0 |
 | [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) | 1.11.1 | `org.jetbrains.compose.*:*`, `org.jetbrains.androidx.*:*` | JetBrains s.r.o. and contributors | Apache License 2.0 |
+| [Google Play services (auth, auth-api-phone, auth-base, base, basement, fido, tasks)](https://developers.google.com/android/guides/setup) | 22.0.0, 20.0.1, 18.9.0, 18.5.0, 18.2.0, 18.0.10, 18.0.2 | `com.google.android.gms:*` | Google LLC | [Android Software Development Kit License](https://developer.android.com/studio/terms.html) |
+| [Guava (part inside Google Play services)](https://github.com/google/guava) | not informed | inside `com.google.android.gms:*` | The Guava Authors | Apache License 2.0 |
 | [Guava ListenableFuture](https://github.com/google/guava) | 1.0 | `com.google.guava:listenablefuture` | The Guava Authors | Apache License 2.0 |
 | [JetBrains Java Annotations](https://github.com/JetBrains/java-annotations) | 23.0.0 | `org.jetbrains:annotations` | JetBrains s.r.o. and contributors | Apache License 2.0 |
 | [Jetpack Compose (animation, foundation, runtime, UI)](https://developer.android.com/jetpack/androidx/releases/compose) | 1.11.2 | `androidx.compose.animation:*`, `androidx.compose.foundation:*`, `androidx.compose.runtime:*`, `androidx.compose.ui:*` | The Android Open Source Project | Apache License 2.0 |

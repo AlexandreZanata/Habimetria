@@ -68,6 +68,8 @@ class ColorContrastTest {
         Pair("button on background", b.action, m.background, INDICATOR),
         Pair("button on surface", b.action, m.surface, INDICATOR),
         Pair("danger on surface", b.danger, m.surface, INDICATOR),
+        Pair("success icon on surface", b.success, m.surface, INDICATOR),
+        Pair("warning icon on surface", b.warning, m.surface, INDICATOR),
         Pair("selected chip on surface", m.secondaryContainer, m.surface, INDICATOR),
     )
 

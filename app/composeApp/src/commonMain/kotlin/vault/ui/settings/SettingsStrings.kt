@@ -26,6 +26,8 @@ object SettingsStrings {
     const val verify = "Conferir um relatório recebido"
     const val verifySupporting = "Veja se os arquivos foram alterados depois de concluídos."
 
+    const val yourReports = "Seus relatórios"
+
     const val account = "Conta"
     const val accountSupporting = "Entrar, criar conta e ver os aparelhos conectados."
 

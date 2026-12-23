@@ -30,6 +30,10 @@ require(privacyPolicyUrl.isEmpty() || Regex("https://[A-Za-z0-9._~:/?#@!$()*+,;=
     "vault.privacyPolicyUrl must be an https address"
 }
 
+// Saving Reports in the user's Google Drive. Off, the app asks for no network
+// permission: docs/05-mobile/toolchain.md, "Google Drive".
+val googleDrive = buildValue("vault.googleDrive", "true").toBooleanStrict()
+
 kotlin {
     androidTarget()
     iosArm64()
@@ -50,9 +54,16 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.activity.compose)
             implementation(libs.zxing.core)
+            implementation(libs.play.services.auth)
+            implementation(libs.coroutines.play.services)
+            implementation(libs.ktor.client.android)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+        }
+        androidUnitTest.dependencies {
+            implementation(libs.coroutines.test)
+            implementation(libs.ktor.client.mock)
         }
     }
 }
@@ -70,6 +81,7 @@ android {
         // Resources, not BuildConfig: that class would bring a Java step and
         // a second bytecode level into a Kotlin-only module.
         resValue("string", "privacy_policy_url", privacyPolicyUrl)
+        resValue("bool", "google_drive", googleDrive.toString())
     }
     // Library texts in other languages would only add download size.
     androidResources { localeFilters += listOf("en", "pt", "pt-rBR") }
@@ -93,9 +105,19 @@ android {
         }
     }
     lint { lintConfig = file("lint.xml") }
+    // Tests on the computer have no Android: the log and the text checks of
+    // Google's library answer with empty values there.
+    testOptions { unitTests.isReturnDefaultValues = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// The permissions and the upload job exist only in builds with the feature.
+androidComponents {
+    onVariants { variant ->
+        if (googleDrive) variant.sources.manifests.addStaticManifestFile("src/androidDrive/AndroidManifest.xml")
     }
 }
 
@@ -106,5 +128,7 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
     val task = name
     val policy = if (privacyPolicyUrl.isNotEmpty()) "privacy policy: $privacyPolicyUrl" else
         "NO PRIVACY POLICY ADDRESS: set vault.privacyPolicyUrl before a store upload"
-    doLast { println("$task: release build is $state.\n$task: $policy.") }
+    val drive = if (googleDrive) "ON: the OAuth client of this application id and signature must exist, see store/google_drive_setup.md" else
+        "OFF: built without it and without network permissions"
+    doLast { println("$task: release build is $state.\n$task: $policy.\n$task: Google Drive is $drive.") }
 }

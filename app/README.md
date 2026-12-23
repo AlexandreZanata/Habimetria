@@ -1,7 +1,9 @@
 # KMP App — Habimetria
 
 Local-first property inspections in Compose Multiplatform. The current build
-works without account, server or network permission.
+works without Habimetria account or server. Only one optional function uses
+the network: saving a concluded Report in the user's own
+[Google Drive](../docs/02-product/google_drive.md), on Android.
 
 ## Modules
 
@@ -24,6 +26,7 @@ the release build are in [toolchain](../docs/05-mobile/toolchain.md).
 |---|---|
 | Local core: vault, journey, seal, PDF, packages, removal | [vault/local](shared/src/commonMain/kotlin/vault/local/README.md) |
 | Room database, DAOs and migrations | [vault/local/db](shared/src/commonMain/kotlin/vault/local/db/README.md) |
+| Saving a Report in the user's Google Drive | [vault/drive](shared/src/commonMain/kotlin/vault/drive/README.md), [its screens](composeApp/src/commonMain/kotlin/vault/ui/drive/README.md) |
 | Routes, navigator and restore after restart | [vault/nav](shared/src/commonMain/kotlin/vault/nav/README.md) |
 | Screens, shell and components | [vault/ui](composeApp/src/commonMain/kotlin/vault/ui/README.md) |
 | Android app and its adapters | [androidMain](composeApp/src/androidMain/kotlin/vault/README.md) |
@@ -35,6 +38,7 @@ the release build are in [toolchain](../docs/05-mobile/toolchain.md).
 
 Behavior is specified in [capture flow](../docs/02-product/capture-flow.md),
 [concluded inspection](../docs/02-product/concluded_inspection.md),
+[Google Drive](../docs/02-product/google_drive.md),
 [local PDF contract](../docs/05-mobile/local_pdf_contract.md) and
 [local store](../docs/05-mobile/local-store.md).
 
@@ -45,6 +49,9 @@ Behavior is specified in [capture flow](../docs/02-product/capture-flow.md),
   lends it launchers, so rotation or the camera app never loses state.
 - Screens call `LocalSession` repositories. They never call `VaultApi`, and
   `HostedService.ORIGIN` is null, so no account entry point is rendered.
+- Screens reach the Google Drive only through `DriveExport`, which queues a
+  Report and returns; a system job sends it. It is null where the feature is
+  not offered. See [Drive export](../docs/03-architecture/drive_export.md).
 - The Android renderer draws the platform-neutral page plan from `vault/pdf`
   and embeds the photos as JPEG; the stored originals never change.
 
@@ -65,6 +72,8 @@ for iOS needs Xcode on macOS.
 - [Common tests](shared/src/commonTest/kotlin/vault/local/README.md) run on
   the JVM; [JVM tests](shared/src/jvmTest/kotlin/vault/local/README.md) cover
   migrations of populated databases and historical signed bytes.
+- [Google Drive adapter tests](composeApp/src/androidUnitTest/kotlin/vault/drive/README.md)
+  run with the UI logic tests, without a phone.
 - [Native PDF probes](composeApp/src/androidInstrumentedTest/kotlin/vault/pdf/README.md)
   and [PDF artifact checks](tools/README.md) need a device or emulator.
 - `BulkPerformanceTest.kt` compares timings between runs on one machine;

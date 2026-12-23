@@ -2,6 +2,8 @@
 
 Behavior: [local_navigation_ux.md](../../../../../../../../docs/02-product/local_navigation_ux.md).
 
+The `Google Drive` page is in [../drive/](../drive/README.md).
+
 - [AboutScreen.kt](AboutScreen.kt): Version, and what the app does and does
   not do.
 - [AboutStrings.kt](AboutStrings.kt): Text of `Sobre`.
@@ -17,6 +19,8 @@ Behavior: [local_navigation_ux.md](../../../../../../../../docs/02-product/local
 - [LicenseStrings.kt](LicenseStrings.kt): Text of `Licenças`.
 - [LicensesScreen.kt](LicensesScreen.kt): Notices of the open source software
   inside the app.
+- [PolicyLink.kt](PolicyLink.kt): Opens the published privacy policy in the
+  browser.
 - [PrivacyScreen.kt](PrivacyScreen.kt): What is stored, what leaves the phone
   and how to erase it.
 - [PrivacyStrings.kt](PrivacyStrings.kt): What this build does with personal

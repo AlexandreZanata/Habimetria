@@ -94,6 +94,18 @@ class NavigatorTest {
     }
 
     @Test
+    fun aSettingsPageReturnsToSettingsAndIsNotReopenedByARestart() {
+        val nav = VaultNavigator()
+        nav.selectDestination(Route.Settings)
+        nav.navigate(Route.GoogleDrive)
+        assertEquals(Route.Settings, nav.stack.value.destination())
+        assertFalse(Route.GoogleDrive.isDestinationRoot() || Route.GoogleDrive.inJourney())
+        assertEquals(Destinations.SETTINGS, progressOf(nav.stack.value).destination)
+        nav.back()
+        assertEquals(Route.Settings, nav.current)
+    }
+
+    @Test
     fun aRouteNeverAppearsTwice() {
         val nav = VaultNavigator()
         nav.navigate(Route.Concluded("i1"))

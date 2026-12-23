@@ -5,9 +5,10 @@ internal class HelpTopic(val question: String, val answer: String)
 internal class HelpSection(val title: String, val topics: List<HelpTopic>)
 
 // Short answers to what people really ask. They describe the app as it is
-// and never promise legal effect.
+// and never promise legal effect. `withDrive`: this phone offers saving in
+// the user's own Google Drive.
 internal object HelpStrings {
-    val sections = listOf(
+    fun sections(withDrive: Boolean) = listOf(
         HelpSection(
             "Fazer a vistoria",
             listOf(
@@ -73,16 +74,23 @@ internal object HelpStrings {
         ),
         HelpSection(
             "Seus arquivos",
-            listOf(
+            listOfNotNull(
                 HelpTopic(
                     "Onde ficam minhas vistorias?",
-                    "Só neste celular, dentro do aplicativo, que não as coloca na galeria nem na internet. " +
-                        "Depois de finalizar, guarde o PDF também no e-mail ou na nuvem.",
+                    if (withDrive) {
+                        "Neste celular, dentro do aplicativo, que não as coloca na galeria e não envia nada sozinho. " +
+                            "Depois de finalizar, guarde o relatório também no seu Google Drive ou no e-mail."
+                    } else {
+                        "Só neste celular, dentro do aplicativo, que não as coloca na galeria nem na internet. " +
+                            "Depois de finalizar, guarde o PDF também no e-mail ou na nuvem."
+                    },
                 ),
+                googleDrive.takeIf { withDrive },
                 HelpTopic(
                     "Vou trocar de celular. O que faço?",
-                    "As vistorias não vão junto. Antes de trocar, compartilhe o PDF de cada vistoria concluída e guarde fora do celular. " +
-                        "Desinstalar o aplicativo apaga tudo. Para fazer a saída com as fotos antigas ao lado, " +
+                    "As vistorias não vão junto. Antes de trocar, compartilhe o PDF de cada vistoria concluída e guarde fora do celular" +
+                        (if (withDrive) ", ou salve no seu Google Drive. " else ". ") +
+                        "Desinstalar o aplicativo apaga tudo o que está neste celular. Para fazer a saída com as fotos antigas ao lado, " +
                         "você precisa do celular em que fez a entrada.",
                 ),
                 HelpTopic(
@@ -92,5 +100,16 @@ internal object HelpStrings {
                 ),
             ),
         ),
+    )
+
+    // Also says how to stop it and how to delete what is there.
+    private val googleDrive = HelpTopic(
+        "Como funciona o Google Drive no aplicativo?",
+        "É opcional e nada é enviado sem você pedir. Abra a vistoria concluída, toque em Salvar no Google Drive e escolha " +
+            "só o PDF ou o PDF e as fotos originais. Os arquivos vão direto deste celular para a sua conta, na pasta Habimetria. " +
+            "O Habimetria não recebe nada e o aplicativo não vê seus outros arquivos. " +
+            "Os arquivos servem para guardar e abrir em outro lugar: o aplicativo não traz a vistoria de volta a partir deles. " +
+            "Para parar, abra Ajustes, toque em Google Drive e em Desconectar. " +
+            "Para apagar o que já foi salvo, use o próprio Google Drive.",
     )
 }

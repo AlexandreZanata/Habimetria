@@ -2,7 +2,8 @@ package vault.ui.data
 
 internal object MyDataStrings {
     const val title = "Seus dados nos relatórios"
-    const val body = "Vale para as próximas vistorias. As que já começaram não mudam. Tudo fica só neste celular."
+    const val body = "Vale para as próximas vistorias. As que já começaram não mudam. " +
+        "Estes dados ficam neste celular e só saem dele nos relatórios que você enviar."
 
     const val identification = "Identificação"
     const val contact = "Contato"

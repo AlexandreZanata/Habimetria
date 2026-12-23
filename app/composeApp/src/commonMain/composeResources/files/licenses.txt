@@ -38,7 +38,7 @@ The Android Open Source Project
 Apache License 2.0
 https://developer.android.com/jetpack/androidx/releases/core
 ---
-AndroidX Custom View Pooling Container 1.0.0
+AndroidX Custom View and Pooling Container 1.0.0
 The Android Open Source Project
 Apache License 2.0
 https://developer.android.com/jetpack/androidx/releases/customview
@@ -52,6 +52,11 @@ AndroidX Emoji2 1.4.0
 The Android Open Source Project
 Apache License 2.0
 https://developer.android.com/jetpack/androidx/releases/emoji2
+---
+AndroidX Fragment 1.5.7
+The Android Open Source Project
+Apache License 2.0
+https://developer.android.com/jetpack/androidx/releases/fragment
 ---
 AndroidX Graphics Path 1.0.1
 The Android Open Source Project
@@ -88,7 +93,7 @@ The Android Open Source Project
 Apache License 2.0
 https://developer.android.com/jetpack/androidx/releases/startup
 ---
-AndroidX Support Libraries (document file, interpolator, legacy utilities, loader, local broadcast manager, print) 1.0.0
+AndroidX Support Libraries (document file, interpolator, legacy utilities, loader, local broadcast manager, print, view pager) 1.1.0, 1.0.0
 The Android Open Source Project
 Apache License 2.0
 https://developer.android.com/jetpack/androidx/releases/legacy
@@ -117,6 +122,16 @@ Compose Multiplatform 1.11.1
 JetBrains s.r.o. and contributors
 Apache License 2.0
 https://github.com/JetBrains/compose-multiplatform
+---
+Google Play services (auth, auth-api-phone, auth-base, base, basement, fido, tasks) 22.0.0, 20.0.1, 18.9.0, 18.5.0, 18.2.0, 18.0.10, 18.0.2
+Google LLC
+Android Software Development Kit License
+https://developer.android.com/studio/terms.html
+---
+Guava (part inside Google Play services)
+The Guava Authors
+Apache License 2.0
+https://github.com/google/guava
 ---
 Guava ListenableFuture 1.0
 The Guava Authors

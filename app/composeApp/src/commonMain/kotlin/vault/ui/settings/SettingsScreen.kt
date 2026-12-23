@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MeetingRoom
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import vault.drive.DriveExport
 import vault.local.ThemeMode
 import vault.nav.Route
 import vault.ui.AppContainer
@@ -31,6 +33,8 @@ import vault.ui.components.ScrollScreen
 import vault.ui.components.SectionTitle
 import vault.ui.components.SupportingText
 import vault.ui.components.rememberActionRunner
+import vault.ui.drive.DriveSettingsStrings
+import vault.ui.drive.DriveStrings
 
 private class Entry(val title: String, val icon: ImageVector, val route: Route, val supporting: String? = null)
 
@@ -48,6 +52,7 @@ fun SettingsScreen(container: AppContainer) {
             Entry(SettingsStrings.rooms, Icons.Outlined.MeetingRoom, Route.RoomPresets, SettingsStrings.roomsSupporting),
             Entry(SettingsStrings.problems, Icons.Outlined.ReportProblem, Route.FindingProblems, SettingsStrings.problemsSupporting),
         )
+        container.drive?.let { DriveEntry(it, open) }
         SectionTitle(SettingsStrings.received)
         Entries(open, Entry(SettingsStrings.verify, Icons.AutoMirrored.Outlined.FactCheck, Route.VerifyReport(), SettingsStrings.verifySupporting))
         if (HostedService.ORIGIN != null) {
@@ -63,6 +68,14 @@ fun SettingsScreen(container: AppContainer) {
             Entry(SettingsStrings.licenses, Icons.Outlined.Description, Route.Licenses),
         )
     }
+}
+
+@Composable
+private fun DriveEntry(drive: DriveExport, open: (Route) -> Unit) {
+    val settings by drive.settings.collectAsState()
+    val state = DriveSettingsStrings.state(settings)
+    SectionTitle(SettingsStrings.yourReports)
+    Entries(open, Entry(DriveStrings.name, Icons.Outlined.CloudUpload, Route.GoogleDrive, state))
 }
 
 @Composable

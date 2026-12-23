@@ -17,6 +17,8 @@ import vault.ui.components.ErrorNotice
 import vault.ui.components.SupportingText
 import vault.ui.components.rememberActionRunner
 import vault.ui.components.rememberLoader
+import vault.ui.drive.DriveSettingsStrings
+import vault.ui.drive.holdsCopyOf
 import vault.ui.shell.LocalMessenger
 
 // Removes one Inspection after saying exactly what goes with it. The
@@ -30,6 +32,7 @@ fun DeleteInspectionDialog(
 ) {
     val id = card.inspection.id
     val plan = rememberLoader(id) { container.session.inspectionRemoval.eligibility(id) }
+    val inDrive = rememberLoader(id) { container.drive.holdsCopyOf(id) }
     val action = rememberActionRunner()
     val messenger = LocalMessenger.current
     val finishing by remember(id) { container.finishing.state(id) }.collectAsState()
@@ -61,6 +64,7 @@ fun DeleteInspectionDialog(
                 else -> InspectionStrings.deleteDraft
             },
         )
+        if (inDrive.value == true && !blocked) SupportingText(DriveSettingsStrings.staysThere)
         if (writingPdf && !blocked) SupportingText(InspectionStrings.deleteAfterPdf)
         DeletingStatus(action.busy)
         ErrorNotice(plan.error ?: action.error)

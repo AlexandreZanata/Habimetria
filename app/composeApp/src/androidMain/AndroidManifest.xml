@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Photos are taken by the system camera app, so there is no CAMERA
-         permission. This build works without network: no INTERNET either. -->
+         permission. All work is done without network. The only use of the
+         internet, saving in the user's Google Drive, has its permissions in
+         src/androidDrive/AndroidManifest.xml. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
@@ -37,5 +40,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/filepaths" />
         </provider>
+        <!-- Google Sign-In, which this app does not use, brings these two; the
+             second one is open to other apps. Permission for the Drive goes
+             through AuthorizationClient and needs neither. -->
+        <activity
+            android:name="com.google.android.gms.auth.api.signin.internal.SignInHubActivity"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.gms.auth.api.signin.RevocationBoundService"
+            tools:node="remove" />
     </application>
 </manifest>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged only when vault.googleDrive is true (build.gradle.kts). Without it
+     the app has no network permission and nothing that runs by itself. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sends a Report to the user's own Google Drive, only after a tap. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- JobScheduler asks for it to run a job that waits for a network. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Keeps the job that is waiting when the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <application>
+        <service
+            android:name="vault.drive.DriveUploadJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+</manifest>

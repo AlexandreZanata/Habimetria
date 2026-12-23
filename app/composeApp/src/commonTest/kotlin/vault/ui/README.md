@@ -21,6 +21,13 @@ Pure logic only: no screen is drawn here. Run
   [ReportDraftTest](data/ReportDraftTest.kt),
   [ReportFixture](data/ReportFixture.kt),
   [ReportSectionTest](data/ReportSectionTest.kt)
+- `drive/`: [DriveDeletionTest](drive/DriveDeletionTest.kt),
+  [DriveFlowTest](drive/DriveFlowTest.kt),
+  [DriveLeavingTest](drive/DriveLeavingTest.kt),
+  [DrivePanelStateTest](drive/DrivePanelStateTest.kt),
+  [DriveRequestsTest](drive/DriveRequestsTest.kt),
+  [DriveWordsTest](drive/DriveWordsTest.kt),
+  [FakeDriveExport](drive/FakeDriveExport.kt)
 - `home/`: [RecoveredPhotosTextTest](home/RecoveredPhotosTextTest.kt),
   [StillMissingTest](home/StillMissingTest.kt)
 - `inspection/`: [InspectionStringsTest](inspection/InspectionStringsTest.kt)

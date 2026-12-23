@@ -4,11 +4,13 @@ object AboutStrings {
     const val summary = "O Habimetria organiza e protege o registro da vistoria de um imóvel."
 
     const val doesTitle = "O que ele faz"
-    val does = listOf(
+    fun does(withDrive: Boolean) = listOfNotNull(
         "Guia as fotos por cômodo, na entrada, na saída e na vistoria técnica.",
         "Mostra a entrada e a saída lado a lado.",
         "Gera um relatório em PDF para guardar e enviar.",
         "Bloqueia a vistoria concluída e permite conferir se os arquivos foram alterados.",
+        "Funciona sem internet e sem conta.",
+        "Salva o relatório no seu Google Drive, só quando você pedir. Isso usa a internet.".takeIf { withDrive },
     )
 
     const val doesNotTitle = "O que ele não faz"
@@ -18,6 +20,8 @@ object AboutStrings {
         "Não certifica data, hora e localização: elas são informadas pelo celular.",
         "Não confirma quem participou nem se a outra pessoa concorda.",
     )
+
+    const val trademark = "Google Drive é uma marca da Google LLC."
 
     fun version(name: String) = "Versão $name"
 }

@@ -21,16 +21,19 @@ import vault.ui.components.PanelCard
 import vault.ui.components.ScreenHeading
 import vault.ui.components.ScrollScreen
 import vault.ui.components.SectionTitle
+import vault.ui.components.SupportingText
 
 // Version, and what the app does and does not do.
 @Composable
 fun AboutScreen(container: AppContainer) = ScrollScreen {
+    val withDrive = container.drive != null
     ScreenHeading(Strings.appName, AboutStrings.version(container.versionName))
     BodyText(AboutStrings.summary)
     SectionTitle(AboutStrings.doesTitle)
-    Statements(AboutStrings.does, Icons.Filled.Check)
+    Statements(AboutStrings.does(withDrive), Icons.Filled.Check)
     SectionTitle(AboutStrings.doesNotTitle)
     Statements(AboutStrings.doesNot, Icons.Outlined.Block)
+    if (withDrive) SupportingText(AboutStrings.trademark)
 }
 
 @Composable

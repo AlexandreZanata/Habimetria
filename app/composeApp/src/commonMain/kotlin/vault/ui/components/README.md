@@ -13,6 +13,8 @@ Use these before writing another one: [design system](../../../../../../../../do
 - [Fields.kt](Fields.kt): Text fields and rows with a tick or a switch.
 - [FooterSpace.kt](FooterSpace.kt): Pixels taken by the pinned footer on
   screen, so a short message never covers the button the user needs next.
+- [LinkOpener.kt](LinkOpener.kt): Opens an address in another app, or says
+  that no app can.
 - [Loader.kt](Loader.kt): Loads what a screen reads and runs what a tap asks
   for, with busy and error states.
 - [Notices.kt](Notices.kt): Inline message with an icon, so meaning never

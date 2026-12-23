@@ -28,6 +28,7 @@ import vault.ui.components.RowsCard
 import vault.ui.components.ScreenHeading
 import vault.ui.components.ScrollScreen
 import vault.ui.components.SupportingText
+import vault.ui.drive.DrivePanel
 import vault.ui.inspection.DeleteInspectionDialog
 import vault.ui.inspection.InspectionStrings
 
@@ -54,7 +55,12 @@ internal fun ResultPage(
         FeaturedPanel(ConcludedStrings.title, statusSentence(status), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         ReportPanel(status, sharing, generate, onCancel = { container.finishing.cancel(id) }, onRetryReading = reload)
         if (status is ReportStatus.Ready) {
-            Notice(ConcludedStrings.keepCopy, NoticeKind.INFO)
+            val drive = container.drive
+            if (drive == null) {
+                Notice(ConcludedStrings.keepCopy, NoticeKind.INFO)
+            } else {
+                DrivePanel(container, drive, status.report, card.photoCount, onSharePdf = { sharing.share(status.report.id) })
+            }
             SupportingText(ConcludedStrings.sharingIsNotAgreement)
         }
         NextSteps(container, data)

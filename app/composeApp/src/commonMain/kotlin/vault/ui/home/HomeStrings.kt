@@ -10,7 +10,7 @@ object HomeStrings {
     const val howProperty = "Diga qual é o imóvel"
     const val howPhotos = "Fotografe cômodo por cômodo"
     const val howReport = "Finalize e compartilhe o PDF"
-    const val noAccount = "Não precisa de cadastro nem de internet. Tudo fica neste celular."
+    const val noAccount = "Não precisa de cadastro nem de internet. Suas vistorias ficam neste celular."
 
     const val drafts = "Em andamento"
     const val concluded = "Concluídas"
