@@ -31,6 +31,12 @@ fun measuredPdfLines(text: String, maxWidth: Double, widthOf: (String) -> Double
 internal data class PdfColumn(val x: Double, val width: Double, val align: PdfAlign = PdfAlign.LEFT)
 internal val pdfBody = PdfColumn(PDF_MARGIN_LEFT_PT, contentWidthPt())
 internal val pdfRight = PDF_PAGE_WIDTH_PT - PDF_MARGIN_RIGHT_PT
+private const val PHOTO_CAPTION_GAP = 6.0
+private const val PHOTO_TEXT_GAP = 10.0
+private const val SMALL_BLOCK_GAP = 8.0
+private const val MIN_PHOTO_HEIGHT = 200.0
+// First free line of a continuation page, below its label.
+private const val CONTENT_TOP = 130.0
 
 internal class PdfLayoutBuilder(private val renderer: PdfTextMetrics, private val reportId: String) {
     val pages = mutableListOf<RenderPage>()
@@ -93,6 +99,12 @@ internal class PdfLayoutBuilder(private val renderer: PdfTextMetrics, private va
         marker(PageItem.Path(listOf(PdfPoint(pdfBody.x, top), PdfPoint(pdfRight, top)), tone, 0.6))
     }
 
+    fun panelHeight(label: String, content: String): Double {
+        val column = PdfColumn(pdfBody.x + 16, pdfBody.width - 32)
+        return 40.0 + lines(label, TextKind.LABEL, column).size * height(TextKind.LABEL) +
+            lines(content, TextKind.CAPTION, column).size * height(TextKind.CAPTION)
+    }
+
     fun panel(label: String, content: String, tone: PdfTone = PdfTone.SAGE, accent: Boolean = true) {
         val column = PdfColumn(pdfBody.x + 16, pdfBody.width - 32)
         val body = lines(content, TextKind.CAPTION, column)
@@ -118,25 +130,38 @@ internal class PdfLayoutBuilder(private val renderer: PdfTextMetrics, private va
         }
     }
 
-    fun photo(entry: PdfPhotoEntry, dims: ImageDims, maxHeight: Double) {
+    // The photo gives up height before it leaves the heading above it, and
+    // always takes its caption along. An enlarged photo also shrinks, never
+    // below the standard height, when that keeps its text on the same page.
+    fun photo(entry: PdfPhotoEntry, dims: ImageDims, maxHeight: Double, textHeight: Double) {
         require(dims.width > 0 && dims.height > 0) { "invalid image dimensions" }
         val aspect = dims.width.toDouble() / dims.height
-        val height = minOf(pdfBody.width / aspect, maxHeight)
+        val caption = PHOTO_CAPTION_GAP + lines(entry.caption, TextKind.CAPTION).size * height(TextKind.CAPTION)
+        val room = maxOf(bottomLimitPt() - y - caption, MIN_PHOTO_HEIGHT)
+        val shared = (room - PHOTO_TEXT_GAP - textHeight).takeIf { it >= PDF_MAX_PHOTO_HEIGHT_PT }
+        val height = minOf(pdfBody.width / aspect, maxHeight, shared ?: room)
         val width = height * aspect
-        ensure(height + 6 + lines(entry.caption, TextKind.CAPTION).size * height(TextKind.CAPTION))
+        ensure(height + caption)
         // For extreme panoramas or narrow photos, full metadata still appears below the image.
         val stamp = if (width >= 24) wrapStampLines(entry.stampLines, width - 8, renderer::measureText) else emptyList()
         val fits = stamp.size * (height(TextKind.SMALL) + 2) + 8 <= height
         val slot = PdfRect(pdfBody.x + (pdfBody.width - width) / 2, y, width, height)
         marker(PageItem.Photo(entry.copy(stampLines = if (fits) stamp else emptyList()), slot))
-        y += height + 6
-        text(entry.caption, TextKind.CAPTION, 2.0)
-        entry.claimLine?.let {
-            ensure(35.0)
-            text("DADOS DO REGISTRO", TextKind.LABEL, 2.0)
-            text(it, TextKind.SMALL, 12.0)
-        }
+        y += height + PHOTO_CAPTION_GAP
+        text(entry.caption, TextKind.CAPTION, PHOTO_TEXT_GAP)
     }
+
+    // Small print under a label. It moves to the next page as a whole when a
+    // page can hold it, so the label never stays behind alone.
+    fun smallBlock(label: String, content: String) {
+        val entire = smallBlockHeight(content) - SMALL_BLOCK_GAP
+        ensure(if (entire <= bottomLimitPt() - CONTENT_TOP) entire else height(TextKind.LABEL) + 2 + 3 * height(TextKind.SMALL))
+        text(label, TextKind.LABEL, 2.0)
+        text(content, TextKind.SMALL, SMALL_BLOCK_GAP)
+    }
+
+    fun smallBlockHeight(content: String): Double =
+        height(TextKind.LABEL) + 2 + lines(content, TextKind.SMALL).size * height(TextKind.SMALL) + SMALL_BLOCK_GAP
 
     fun flush() {
         if (items.isNotEmpty()) pages.add(RenderPage(currentNumber, reportId, items.toList(), outlineTitle))

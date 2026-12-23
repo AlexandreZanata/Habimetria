@@ -81,6 +81,9 @@ class ReportDetailsRepository(private val db: VaultDatabase) {
     internal suspend fun saveLocked(inspectionId: String, details: ReportDetails) {
         val inspection = LocalWriteGuard(db).requireDraft(inspectionId)
         details.validate(inspection.kind, forSeal = false)
-        db.inspectionReportDetailsDao().save(InspectionReportDetails(inspectionId, reportDetailsJson.encodeToString(details)))
+        // Text cut inside an emoji leaves half a character, and the database
+        // would merge it with the closing quote: the record becomes unreadable.
+        val json = reportDetailsJson.encodeToString(details).encodeToByteArray().decodeToString()
+        db.inspectionReportDetailsDao().save(InspectionReportDetails(inspectionId, json))
     }
 }

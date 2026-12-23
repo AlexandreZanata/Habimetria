@@ -3,9 +3,8 @@ package vault.local
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSDate
 import platform.Foundation.localTimeZone
-import platform.Foundation.NSDateFormatter
+import platform.Foundation.NSISO8601DateFormatter
 import platform.Foundation.NSTimeZone
-import platform.Foundation.timeZoneWithName
 import platform.Foundation.NSUUID
 
 @OptIn(ExperimentalForeignApi::class)
@@ -14,10 +13,9 @@ actual fun newLocalId(prefix: String): String =
 
 @OptIn(ExperimentalForeignApi::class)
 actual fun deviceNowIso(): String {
-    val formatter = NSDateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
-    formatter.timeZone = requireNotNull(NSTimeZone.timeZoneWithName("UTC")) { "UTC time zone missing" }
-    return formatter.stringFromDate(NSDate())
+    // Always UTC and Gregorian: NSDateFormatter would follow the 12-hour
+    // clock and the calendar chosen in the phone settings.
+    return NSISO8601DateFormatter().stringFromDate(NSDate())
 }
 
 @OptIn(ExperimentalForeignApi::class)

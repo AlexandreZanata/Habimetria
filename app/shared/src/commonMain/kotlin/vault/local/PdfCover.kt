@@ -2,6 +2,14 @@ package vault.local
 
 import vault.local.PdfTone.*
 
+private const val ADDRESS_TOP = 410.0
+private const val ADDRESS_HEIGHT = 118.0
+private const val FACT_TOP = 680.0
+private const val FACT_HEIGHT = 60.0
+// Section 01 prints these fields in full and may take more than one page, each
+// one under its own section label.
+private const val FULL_TEXT_PLACE = "seção 01"
+
 internal fun reportCover(model: PdfModel, renderer: PdfTextMetrics): RenderPage {
     val cover = PdfLayoutBuilder(renderer, model.reportId)
     cover.marker(PageItem.Fill(PdfRect(0.0, 0.0, PDF_PAGE_WIDTH_PT, PDF_PAGE_HEIGHT_PT), PAPER))
@@ -9,46 +17,64 @@ internal fun reportCover(model: PdfModel, renderer: PdfTextMetrics): RenderPage 
     val title = if (model.details.profile == "technical") "Relatório técnico" else "Relatório"
     cover.put(title, TextKind.COVER_TITLE, 190.0)
     cover.put("de vistoria", TextKind.COVER_TITLE, 239.0)
-    cover.put(model.inspectionLabel, TextKind.BODY, 315.0)
+    cover.put(model.inspectionLabel, TextKind.VALUE, 312.0)
 
     val property = PdfColumn(pdfBody.x, 196.0)
     cover.put("IMÓVEL", TextKind.LABEL, 390.0, property, MUTED)
-    val addressLines = cover.lines(model.address, TextKind.ADDRESS, property)
-    if (addressLines.size * cover.height(TextKind.ADDRESS) <= 90) {
-        cover.cell(model.address, TextKind.ADDRESS, 410.0, property, INK)
-    } else {
-        cover.cell("Endereço completo na identificação", TextKind.ADDRESS, 410.0, property, INK)
-    }
-    cover.fill(504.0, 21.0, PINE, property.copy(width = 168.0))
-    cover.put("VISTORIA LACRADA NO DISPOSITIVO", TextKind.LABEL, 508.0,
+    val size = listOf(TextKind.ADDRESS, TextKind.BODY, TextKind.CAPTION)
+        .firstOrNull { cover.fits(model.fullAddress, it, property, ADDRESS_HEIGHT) }
+    cover.cell(if (size == null) "Endereço completo na $FULL_TEXT_PLACE" else model.fullAddress,
+        size ?: TextKind.ADDRESS, ADDRESS_TOP, property, INK)
+    cover.fill(533.0, 21.0, PINE, property.copy(width = 168.0))
+    cover.put("VISTORIA LACRADA NO DISPOSITIVO", TextKind.LABEL, 537.0,
         property.copy(x = property.x + 9, width = 152.0), WHITE)
     cover.markerAll(coverBuilding())
 
-    cover.rule(592.0, PINE)
-    val counts = listOf(
-        model.rooms.size to "ambientes",
-        model.rooms.sumOf { it.photos.size } to "registros visuais",
-        model.rooms.sumOf { it.findings.size } to "observações",
-    )
-    counts.forEachIndexed { index, (count, label) ->
-        val x = pdfBody.x + index * 151
-        val column = PdfColumn(x, 135.0)
-        if (index != 0) cover.marker(pdfLine(x - 20, 613.0, x - 20, 661.0, RULE))
-        cover.put(count.pdfNumber(), TextKind.COUNTER, 607.0, column)
-        cover.put(label, TextKind.CAPTION, 645.0, column, MUTED)
+    cover.rule(578.0, PINE)
+    cover.drawTotals(model)
+    model.coverFacts().forEachIndexed { index, (label, values) ->
+        val column = PdfColumn(pdfBody.x + index * 151, 135.0)
+        cover.put(label, TextKind.LABEL, 663.0, column, MUTED)
+        val value = values.firstOrNull { cover.fits(it, TextKind.CAPTION, column, FACT_HEIGHT) } ?: "Texto completo na $FULL_TEXT_PLACE"
+        cover.cell(value, TextKind.CAPTION, FACT_TOP, column)
     }
-
-    cover.put("IDENTIFICAÇÃO", TextKind.LABEL, 686.0, property, MUTED)
-    cover.cell(model.reportId, TextKind.CAPTION, 706.0, PdfColumn(pdfBody.x, 225.0))
-    val date = PdfColumn(320.0, pdfRight - 320)
-    cover.put("DATA DA VISTORIA DECLARADA", TextKind.LABEL, 686.0, date, MUTED)
-    val declaredDate = model.details.context.inspectionDate
-    cover.put(if (declaredDate.isBlank()) "Não informada" else declaredDate.split('-').asReversed().joinToString("/"),
-        TextKind.CAPTION, 706.0, date)
-    cover.cell("Hora e localização são informações do dispositivo.\nO compartilhamento não registra concordância.",
-        TextKind.CAPTION, 741.0)
+    cover.cell("Data, hora e localização são informadas pelo dispositivo ou pelo responsável.\nO compartilhamento não registra concordância.",
+        TextKind.CAPTION, 746.0)
     cover.flush()
     return cover.pages.single().copy(outlineTitle = "$title de vistoria", isCover = true)
+}
+
+private fun PdfLayoutBuilder.fits(text: String, kind: TextKind, column: PdfColumn, available: Double): Boolean =
+    lines(text, kind, column).size * height(kind) <= available
+
+private fun PdfLayoutBuilder.drawTotals(model: PdfModel) {
+    val photos = model.rooms.sumOf { it.photos.size }
+    val findings = model.rooms.sumOf { it.findings.size }
+    val totals = listOf(
+        model.rooms.size to pdfPlural(model.rooms.size, "ambiente", "ambientes"),
+        photos to pdfPlural(photos, "foto", "fotos"),
+        findings to pdfPlural(findings, "observação", "observações"),
+    )
+    totals.forEachIndexed { index, (count, label) ->
+        val column = PdfColumn(pdfBody.x + index * 151, 135.0)
+        if (index != 0) marker(pdfLine(column.x - 20, 596.0, column.x - 20, 643.0, RULE))
+        put(count.pdfNumber(), TextKind.COUNTER, 590.0, column)
+        put(label, TextKind.CAPTION, 630.0, column, MUTED)
+    }
+}
+
+// Label and its values from the most to the least complete. When, by whom and
+// for whom; only what was informed. Without a declared date, the seal date.
+private fun PdfModel.coverFacts(): List<Pair<String, List<String>>> = buildList {
+    val declared = details.context.inspectionDate
+    if (declared.isBlank()) add("LACRE NO DISPOSITIVO" to listOf(formatSealedAtDevice(sealedAtDevice)))
+    else add("DATA DA VISTORIA" to listOf(formatIsoDate(declared) ?: declared))
+    // An exit inherits the organization, not the person: alone, it is no author.
+    val author = listOf(details.authorName, details.authorTitle).filter { it.isNotBlank() }
+    val organization = listOf(details.context.organization).filter { it.isNotBlank() }
+    if (author.isNotEmpty()) add("RESPONSÁVEL DECLARADO" to listOf((author + organization).joinToString("\n"), author.first()))
+    else if (organization.isNotEmpty()) add("ORGANIZAÇÃO" to organization)
+    if (details.participants.isNotBlank()) add("PARTICIPANTES" to listOf(details.participants))
 }
 
 private fun coverBuilding(): List<PageItem> = buildList {

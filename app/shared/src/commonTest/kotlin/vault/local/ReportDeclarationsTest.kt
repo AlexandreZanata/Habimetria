@@ -39,6 +39,8 @@ class ReportDeclarationsTest {
             val updated = importPackageZip(generator.exportZip(report.id), session.filesDir)
             assertEquals(2, PackageVerifier(signer).verify(updated).declarations.size)
             fs.deleteRecursively(historical.toPath()); fs.deleteRecursively(updated.toPath())
+            // The ZIP replaced the folder; write it again to damage it.
+            assertEquals(exported, generator.exportPackage(report.id))
             val files = fs.list("$exported/declarations".toPath())
             fs.delete(files.first())
             assertFalse(PackageVerifier(signer).verify(exported).accepted())

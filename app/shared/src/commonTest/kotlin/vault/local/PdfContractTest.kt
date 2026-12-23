@@ -47,7 +47,7 @@ class PdfContractTest {
         assertEquals((0 until 100).map { "e$it" }.toSet(), photoIds.toSet())
         val findings = pages.flatMap { it.items }.filterIsInstance<PageItem.Finding>()
         assertEquals(1, findings.size)
-        assertEquals("CRACK", findings.single().entry.preset)
+        assertEquals("Trinca", findings.single().entry.preset)
         // Sequential pages starting at 1 with no empties.
         assertEquals((1..pages.size).toList(), pages.map { it.number })
         assertTrue(pages.all { it.items.isNotEmpty() })

@@ -27,6 +27,8 @@ data class PdfPhotoEntry(
     // drawn over the photo rect by renderers. Snapshot presentation only.
     val stampLines: List<String> = emptyList(),
     val category: String? = null,
+    // Technical facts of the original file, printed with its digest.
+    val fileLine: String? = null,
 )
 
 data class PdfFindingEntry(
@@ -78,6 +80,7 @@ fun buildPdfModel(
     val byId = evidences.associateBy { it.id }
     val byRoom = evidences.groupBy { it.roomId }
     val findingsByRoom = input.findings.groupBy { it.roomId }
+    val withFindings = input.findings.map { it.evidenceId }.toSet()
     var findingNumber = 0
     val sections = rooms.map { room ->
         val roomEvidence = byRoom[room.id].orEmpty()
@@ -86,29 +89,27 @@ fun buildPdfModel(
                 evidenceId = e.id,
                 roomLabel = room.label,
                 sequence = e.sequence,
-                caption = "${room.label} — nº ${e.sequence}",
-                claimLine = buildString {
-                    append(e.reportClaimLines())
-                    input.photoDisplays[e.id]?.let {
-                        append("\nImagem codificada ${it.encodedWidth}×${it.encodedHeight} px · exibida ")
-                        append("${it.displayWidth}×${it.displayHeight} px · orientação EXIF ${it.orientation}")
-                    }
-                },
+                caption = "${evidenceReference(e.sequence)} · ${room.label} · ${reportShotLabel(e.shotCategory, e.id in withFindings)}",
+                claimLine = e.reportClaimLines(e.id in withFindings),
                 displayRotation = e.displayRotation,
                 stampLines = photoStampLines(e, address),
                 category = e.shotCategory,
+                fileLine = input.photoDisplays[e.id]?.let {
+                    "Imagem codificada ${it.encodedWidth}×${it.encodedHeight} px · exibida " +
+                        "${it.displayWidth}×${it.displayHeight} px · orientação EXIF ${it.orientation}"
+                },
             )
         }
         val findings = findingsByRoom[room.id].orEmpty()
             .sortedWith(compareBy({ byId.getValue(it.evidenceId).sequence }, { it.id }))
             .map { f ->
                 PdfFindingEntry(evidenceReference(byId.getValue(f.evidenceId).sequence), room.label,
-                    input.findingLabels[f.preset] ?: f.preset, f.note, f.evidenceId, ++findingNumber)
+                    reportProblemLabel(f.preset, input.findingLabels[f.preset]), f.note, f.evidenceId, ++findingNumber)
             }
         val captured = roomEvidence.mapNotNull { it.shotCategory }.toSet()
         PdfRoomSection(room.label, coverageOf(room.id), photos, findings,
-            applicableCategories(room.naCategories).filter { it.name !in captured }.map { reportShotLabel(it.name) },
-            parseNaCategories(room.naCategories).map { reportShotLabel(it.name) })
+            applicableCategories(room.naCategories).filter { it.name !in captured }.map(::shotCategoryLabel),
+            parseNaCategories(room.naCategories).map(::shotCategoryLabel))
     }
     val appendix = buildList {
         add("manifest" to manifestSha256)
@@ -131,18 +132,23 @@ fun buildPdfModel(
 }
 
 private fun methodologyLines(): List<String> = listOf(
-    "Originais preservados. Cobertura por categorias distintas. Correções usam ocorrência/aditamento.",
-    "Hora e GPS são declarações do dispositivo. Coordenadas EXIF são apresentadas separadamente.",
+    "As fotos originais são preservadas. O que for notado depois da vistoria é registrado à parte, sem alterar este relatório.",
+    "Data, hora e localização são informadas pelo dispositivo. A localização gravada no arquivo da foto (EXIF) aparece separada.",
 )
 
 internal fun Int.pdfNumber(): String = toString().padStart(2, '0')
 internal fun evidenceReference(sequence: Int): String = "E${sequence.pdfNumber()}"
+internal fun pdfPlural(count: Int, one: String, many: String): String = if (count == 1) one else many
 
 internal val PdfModel.inspectionLabel: String get() = when {
     details.profile == "technical" -> "Vistoria técnica"
-    inspectionKind == "exit" -> "Vistoria de saída"
+    inspectionKind == KIND_EXIT -> "Vistoria de saída"
     else -> "Vistoria de entrada"
 }
 
 internal val PdfModel.municipality: String get() =
     listOf(details.propertyMunicipality, details.propertyState).filter { it.isNotBlank() }.joinToString(" / ")
+
+// Address as people write it, with the city on its own line when known.
+internal val PdfModel.fullAddress: String get() =
+    listOf(address, municipality).filter { it.isNotBlank() }.joinToString("\n")

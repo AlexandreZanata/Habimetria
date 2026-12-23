@@ -16,6 +16,8 @@ class PackageZipTest {
         }
         val report = generator.generate(db.inspectionDao().listAll().single().id, renderer)
         val zip = generator.exportZip(report.id)
+        // Only the ZIP stays: the folder would repeat every original.
+        assertEquals(listOf(zip.toPath()), FileSystem.SYSTEM.list(zip.toPath().parent!!))
         session.close()
         val imported = importPackageZip(zip, session.filesDir)
         val verdict = PackageVerifier(signer).verify(imported)

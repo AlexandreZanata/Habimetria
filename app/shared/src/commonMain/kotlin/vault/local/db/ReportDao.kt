@@ -18,6 +18,14 @@ interface ReportDao {
     @Query("SELECT * FROM reports WHERE manifestId = :manifestId ORDER BY versionNumber DESC, createdAtDevice DESC, id DESC LIMIT 1")
     suspend fun getByManifest(manifestId: String): LocalReport?
 
+    // The Report to open and share: a failed or cancelled newer version
+    // never hides a finished one.
+    @Query(
+        "SELECT * FROM reports WHERE inspectionId = :inspectionId AND status = 'READY' " +
+            "ORDER BY versionNumber DESC, createdAtDevice DESC, id DESC LIMIT 1",
+    )
+    suspend fun latestReady(inspectionId: String): LocalReport?
+
     @Query("SELECT * FROM reports WHERE id = :id")
     suspend fun get(id: String): LocalReport?
 

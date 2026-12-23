@@ -12,13 +12,16 @@ fun paginateModel(model: PdfModel, renderer: PdfTextMetrics, dimsOf: (String) ->
 
     val body = PdfLayoutBuilder(renderer, model.reportId)
     val maxPhotoHeight = if (model.details.photoLayout == "detail") 520.0 else PDF_MAX_PHOTO_HEIGHT_PT
-    val roomStarts = model.rooms.mapIndexed { index, room ->
+    val photographed = model.rooms.filter { it.photos.isNotEmpty() }
+    val roomStarts = photographed.mapIndexed { index, room ->
         val start = body.currentNumber
-        body.drawRoom(room, index, model.rooms.size, maxPhotoHeight, dimsOf)
+        body.drawRoom(room, index, maxPhotoHeight, dimsOf)
         start
     }
-    model.details.drawReportConclusions(body)
-    model.drawIntegrity(body)
+    // 01 identification, 02 summary, 03 Rooms; what follows takes the next number.
+    var section = if (photographed.isEmpty()) 3 else 4
+    if (model.details.drawReportConclusions(body, section)) section++
+    model.drawIntegrity(body, section)
 
     // Index page cells have fixed dimensions regardless of the printed page number.
     val prefix = listOf(cover) + identity.pages

@@ -136,7 +136,9 @@ private fun readGpsIfd(r: TiffReader, gpsIfd: Int): ExifGps? {
     var longitude = dmsToDecimal(lon)
     if (latRef.startsWith("S")) latitude = -latitude
     if (lonRef.startsWith("W")) longitude = -longitude
-    if (latitude.isNaN() || longitude.isNaN()) return null
+    // Damaged tags give impossible positions. No claim is the honest answer,
+    // and the Manifest would refuse the photo at sealing.
+    if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
     return ExifGps(latitude, longitude)
 }
 

@@ -3,16 +3,17 @@ package vault.local.db
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
+import vault.local.KIND_EXIT
 import vault.local.STATUS_SEALED
 
 // Inspection deletion: DRAFT and SEALED both removable with explicit
 // confirmation. Rows delete in FK order inside one transaction; files
-// (originals, derivatives, PDF, receipt) clean up after the commit and
-// never gate it — startup reconcile sweeps orphans. Comparisons and
-// visual diffs pin both sides' rooms, so an inspection referenced by
-// them is blocked instead of corrupting the other side's review state.
+// clean up after the commit and never gate it: OrphanSweep retries.
+// Comparison tags belong to the exit and go with it. An entry that an
+// exit still points to is kept, so the exit never loses its other half.
 enum class InspectionBlockReason {
     HAS_COMPARISONS,
+    HAS_EXIT,
 }
 
 sealed interface InspectionDeleteOutcome {
@@ -54,6 +55,32 @@ interface InspectionRemovalDao {
     @Query("SELECT COUNT(*) FROM visual_diffs WHERE entryRoomId IN (:roomIds) OR exitRoomId IN (:roomIds)")
     suspend fun visualDiffCount(roomIds: List<String>): Int
 
+    @Query("SELECT COUNT(*) FROM inspections WHERE tenancyId = :tenancyId AND kind = 'exit'")
+    suspend fun exitCount(tenancyId: String): Int
+
+    // The attachment is one file shared by id: a later Inspection or a
+    // frozen Manifest may still bind the same document.
+    @Query(
+        "SELECT (SELECT COUNT(*) FROM inspection_report_details WHERE instr(json, :documentId) > 0) + " +
+            "(SELECT COUNT(*) FROM manifests WHERE instr(canonicalJson, :documentId) > 0)",
+    )
+    suspend fun documentUses(documentId: String): Int
+
+    // Earlier versions kept the tags of a Room deleted from the draft exit.
+    // Nothing else could remove them, and they would block the entry forever.
+    @Query(
+        "DELETE FROM comparisons WHERE exitRoomId IN (SELECT id FROM rooms WHERE inspectionId = :exitInspectionId) " +
+            "OR (tenancyId = (SELECT tenancyId FROM inspections WHERE id = :exitInspectionId) " +
+            "AND exitRoomId NOT IN (SELECT id FROM rooms))",
+    )
+    suspend fun deleteExitComparisons(exitInspectionId: String)
+
+    @Query(
+        "DELETE FROM visual_diffs WHERE exitInspectionId = :exitInspectionId " +
+            "OR exitRoomId IN (SELECT id FROM rooms WHERE inspectionId = :exitInspectionId)",
+    )
+    suspend fun deleteExitDiffs(exitInspectionId: String)
+
     @Query("DELETE FROM findings WHERE roomId IN (SELECT id FROM rooms WHERE inspectionId = :inspectionId)")
     suspend fun deleteFindings(inspectionId: String)
 
@@ -78,18 +105,30 @@ interface InspectionRemovalDao {
     @Query("DELETE FROM inspections WHERE id = :inspectionId")
     suspend fun deleteInspection(inspectionId: String): Int
 
-    private suspend fun linkedReviewCount(inspectionId: String): Int {
-        val rooms = roomIds(inspectionId)
-        if (rooms.isEmpty()) return 0
-        return comparisonCount(rooms) + visualDiffCount(rooms)
+    // inspections is the only FK to tenancies; comparisons, visual diffs
+    // and the optional server mirror reference it by id without one.
+    @Query(
+        "DELETE FROM tenancies WHERE id = :tenancyId " +
+            "AND NOT EXISTS (SELECT 1 FROM inspections WHERE tenancyId = :tenancyId) " +
+            "AND NOT EXISTS (SELECT 1 FROM comparisons WHERE tenancyId = :tenancyId) " +
+            "AND NOT EXISTS (SELECT 1 FROM visual_diffs WHERE tenancyId = :tenancyId) " +
+            "AND NOT EXISTS (SELECT 1 FROM mirror_links WHERE localId = :tenancyId)",
+    )
+    suspend fun deleteUnusedTenancy(tenancyId: String)
+
+    private suspend fun blockReason(inspection: LocalInspection): InspectionBlockReason? {
+        if (inspection.kind == KIND_EXIT) return null
+        val tenancyId = inspection.tenancyId
+        if (tenancyId != null && exitCount(tenancyId) > 0) return InspectionBlockReason.HAS_EXIT
+        val rooms = roomIds(inspection.id)
+        val linked = rooms.isNotEmpty() && comparisonCount(rooms) + visualDiffCount(rooms) > 0
+        return if (linked) InspectionBlockReason.HAS_COMPARISONS else null
     }
 
     @Transaction
     suspend fun planFor(inspectionId: String): InspectionRemovalPlan {
         val inspection = getInspection(inspectionId) ?: return InspectionRemovalPlan.Missing
-        if (linkedReviewCount(inspectionId) > 0) {
-            return InspectionRemovalPlan.Blocked(InspectionBlockReason.HAS_COMPARISONS)
-        }
+        blockReason(inspection)?.let { return InspectionRemovalPlan.Blocked(it) }
         val manifest = manifest(inspectionId)
         return InspectionRemovalPlan.Ready(
             sealed = inspection.status == STATUS_SEALED,
@@ -99,13 +138,15 @@ interface InspectionRemovalDao {
     }
 
     // Eligibility rechecks inside the same transaction as the deletes,
-    // so a stale dialog snapshot cannot authorize after a comparison
-    // or visual diff appears.
+    // so a stale dialog snapshot cannot authorize after an exit, a
+    // comparison or a visual diff appears.
     @Transaction
     suspend fun commitRemoval(inspectionId: String): InspectionDeleteOutcome {
-        if (getInspection(inspectionId) == null) return InspectionDeleteOutcome.Missing
-        if (linkedReviewCount(inspectionId) > 0) {
-            return InspectionDeleteOutcome.Blocked(InspectionBlockReason.HAS_COMPARISONS)
+        val inspection = getInspection(inspectionId) ?: return InspectionDeleteOutcome.Missing
+        blockReason(inspection)?.let { return InspectionDeleteOutcome.Blocked(it) }
+        if (inspection.kind == KIND_EXIT) {
+            deleteExitDiffs(inspectionId)
+            deleteExitComparisons(inspectionId)
         }
         val manifest = manifest(inspectionId)
         if (manifest != null) deleteReports(manifest.id)
@@ -116,6 +157,9 @@ interface InspectionRemovalDao {
         if (manifest != null) deleteManifest(inspectionId)
         deleteDetails(inspectionId)
         deleteInspection(inspectionId)
+        // A Tenancy without Inspections is invisible in the app and would
+        // keep its Property undeletable forever.
+        inspection.tenancyId?.let { deleteUnusedTenancy(it) }
         return InspectionDeleteOutcome.Deleted
     }
 }

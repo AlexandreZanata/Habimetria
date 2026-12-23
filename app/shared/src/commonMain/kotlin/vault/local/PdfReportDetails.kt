@@ -8,13 +8,12 @@ internal fun PdfModel.drawReportDetails(layout: PdfLayoutBuilder) = with(layout)
     gap(17.0)
     field("ENDEREÇO DO IMÓVEL", address)
     fields("MUNICÍPIO / UF" to municipality, "REFERÊNCIA DO CONTRATO" to details.context.contractReference)
-    field("IDENTIFICAÇÃO DA VISTORIA", inspectionId)
 
     gap(10.0)
-    ensure(75.0)
+    ensure(155.0)
     rule()
     gap(15.0)
-    text("Autoria declarada", TextKind.HEADING)
+    subheading("Autoria declarada")
     val author = listOf(details.authorName, details.authorTitle, details.authorRole)
         .filter { it.isNotBlank() }.joinToString("\n")
     fields("RESPONSÁVEL DECLARADO" to author, "PARTICIPANTES / CONTRATANTE" to details.participants)
@@ -23,25 +22,28 @@ internal fun PdfModel.drawReportDetails(layout: PdfLayoutBuilder) = with(layout)
         if (it.cpf.isNotBlank()) field("CPF DECLARADO", it.displayedCpf())
         fields("E-MAIL DECLARADO" to it.email, "TELEFONE DECLARADO" to it.phone)
     }
-    text(if (details.authorAcknowledged) "Autor confirmou a autoria e revisou os dados antes do lacre local."
-        else "Sem confirmação de autoria pessoal registrada.", TextKind.SMALL)
+    text(when {
+        details.authorName.isBlank() -> "O nome do responsável não foi informado."
+        // The rental form asks only for the review of the data.
+        details.authorAcknowledged && details.profile != "technical" ->
+            "O responsável confirmou que revisou os dados antes do lacre no dispositivo."
+        details.authorAcknowledged -> "O responsável confirmou a autoria e revisou os dados antes do lacre no dispositivo."
+        else -> "O responsável foi informado, sem confirmação de autoria."
+    }, TextKind.SMALL, 12.0)
     if (details.profile == "technical") details.drawProfessionalIdentity(this)
 
     gap(14.0)
-    ensure(65.0)
-    text("Finalidade e método", TextKind.HEADING)
-    text("Registro visual organizado por ambientes, com observações vinculadas às imagens.")
+    subheading("Finalidade e método")
+    text("Fotos organizadas por ambiente, com as observações ligadas a cada foto.", gapAfter = 12.0)
     field("FINALIDADE DECLARADA", details.purpose)
     field("OBJETO E ESCOPO", details.scope)
     field("MÉTODOS E PROCEDIMENTOS", details.methods)
     field("DOCUMENTOS EXAMINADOS", details.context.documentsReviewed)
     gap(10.0)
     panel("LIMITES DO REGISTRO", details.limitations.ifBlank {
-        "O relatório documenta condições aparentes. A cobertura indica as categorias fotografadas."
+        "O relatório mostra condições aparentes, visíveis nas fotos feitas em cada ambiente."
     }, PdfTone.PAPER, accent = false)
     methodology.forEach { text(it, TextKind.SMALL, 2.0) }
-    field("RESUMO", details.context.summary)
-    field("PALAVRAS-CHAVE", details.context.keywords)
     flush()
 }
 
@@ -50,53 +52,29 @@ private fun ReportDetails.drawProfessionalIdentity(layout: PdfLayoutBuilder) = w
         "RESPONSABILIDADE DECLARADA" to "$responsibilityType · $responsibilityReference")
     val reviewed = professionalReview.attributionsAcknowledged && professionalReview.registeredResponsibilityAcknowledged &&
         professionalReview.standardsApplicabilityAcknowledged
-    text(if (reviewed)
-        "Atribuições, registro da responsabilidade e referências foram reconhecidos pelo autor. O aplicativo não consultou conselho ou certificou conformidade ABNT."
-        else "Sem confirmações específicas de atribuições, registro e aplicabilidade neste manifesto histórico. O aplicativo não consultou conselho ou certificou conformidade ABNT.",
-        TextKind.SMALL)
+    text((if (reviewed) "O responsável declarou suas atribuições, o registro da responsabilidade e as referências usadas."
+        else "Esta vistoria não traz declarações específicas sobre atribuições, registro e referências.") +
+        " O aplicativo não consulta conselhos nem certifica conformidade com normas.", TextKind.SMALL, 12.0)
     if (professionalReview.consultationSource.isNotBlank()) {
-        field("CONSULTA DECLARADA", "${professionalReview.consultationSource} · ${professionalReview.consultationDate}")
+        val date = professionalReview.consultationDate
+        field("CONSULTA DECLARADA", "${professionalReview.consultationSource} · ${formatIsoDate(date) ?: date}")
     }
     responsibilityDocument?.let {
         field("DOCUMENTO DE RESPONSABILIDADE ANEXADO", it.name)
-        text("SHA-256: ${it.sha256}", TextKind.SMALL)
-        text("O original acompanha o ZIP. Assinatura externa, registro e quitação não foram verificados pelo aplicativo.", TextKind.SMALL)
+        text("O original acompanha os arquivos para conferência (ZIP). O aplicativo não verifica assinatura externa, registro nem quitação.",
+            TextKind.SMALL)
     }
 }
 
-internal fun ReportDetails.drawReportConclusions(layout: PdfLayoutBuilder) {
+// Returns false when nothing was declared, so the next section takes the number.
+internal fun ReportDetails.drawReportConclusions(layout: PdfLayoutBuilder, section: Int): Boolean {
     val sections = listOf("ANÁLISE" to analysis, "CONCLUSÕES" to conclusions, "RECOMENDAÇÕES" to recommendations,
         "REFERÊNCIAS" to context.references, "NORMAS E REFERÊNCIAS DECLARADAS" to standards)
         .filter { it.second.isNotBlank() }
-    if (sections.isEmpty()) return
-    layout.heading("03 / DECLARAÇÕES", "Análise e conclusões")
+    if (sections.isEmpty()) return false
+    layout.heading("${section.pdfNumber()} / DECLARAÇÕES", "Análise e conclusões")
+    layout.gap(12.0)
     sections.forEach { (title, content) -> layout.field(title, content) }
     layout.flush()
-}
-
-private fun PdfLayoutBuilder.field(label: String, value: String) {
-    if (value.isBlank()) return
-    ensure(40.0)
-    text(label, TextKind.LABEL, 5.0)
-    text(value, gapAfter = 15.0)
-}
-
-private fun PdfLayoutBuilder.fields(left: Pair<String, String>, right: Pair<String, String>) {
-    val first = PdfColumn(pdfBody.x, 217.0)
-    val second = PdfColumn(322.0, pdfRight - 322)
-    val leftLines = lines(left.second, TextKind.BODY, first)
-    val rightLines = lines(right.second, TextKind.BODY, second)
-    val lineCount = maxOf(leftLines.size, rightLines.size)
-    if (left.second.isBlank() || right.second.isBlank() || lineCount > 4) {
-        field(left.first, left.second)
-        field(right.first, right.second)
-        return
-    }
-    val block = 19.0 + height(TextKind.BODY) * lineCount + 15
-    ensure(block)
-    put(left.first, TextKind.LABEL, y, first, PdfTone.MUTED)
-    put(right.first, TextKind.LABEL, y, second, PdfTone.MUTED)
-    cell(left.second, TextKind.BODY, y + 19, first)
-    cell(right.second, TextKind.BODY, y + 19, second)
-    gap(block)
+    return true
 }

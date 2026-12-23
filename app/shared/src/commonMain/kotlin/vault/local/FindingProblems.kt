@@ -19,6 +19,10 @@ data class ProblemOption(
     val builtin: Boolean,
 )
 
+// HIDDEN keeps the name for records that already use the type and only
+// takes it out of new choices.
+enum class ProblemRemoval { DELETED, HIDDEN }
+
 class FindingProblemRepository(private val db: VaultDatabase) {
     suspend fun ensureSeeded() {
         val dao = db.findingProblemDao()
@@ -44,13 +48,17 @@ class FindingProblemRepository(private val db: VaultDatabase) {
         return db.findingProblemDao().listActive().map { it.toOption() }
     }
 
+    // Check and write share the lock: two types hidden at the same moment
+    // must not leave none active.
     suspend fun setActive(code: String, active: Boolean) {
         ensureSeeded()
-        if (!active && db.findingProblemDao().listActive().none { it.code != code }) {
-            throw LocalValidationException("at least one problem stays active")
-        }
-        if (db.findingProblemDao().setActive(code, active) == 0) {
-            throw LocalValidationException("problem not found")
+        localWrite {
+            if (!active && db.findingProblemDao().countOtherActive(code) == 0) {
+                throw LocalValidationException("at least one problem stays active")
+            }
+            if (db.findingProblemDao().setActive(code, active) == 0) {
+                throw LocalValidationException("problem not found")
+            }
         }
     }
 
@@ -68,11 +76,11 @@ class FindingProblemRepository(private val db: VaultDatabase) {
         return row.toOption()
     }
 
-    suspend fun deleteCustom(code: String) {
+    // Any use, draft or sealed, turns the deletion into hiding. Runs under
+    // the write lock because addFindingWithCode checks and inserts there.
+    suspend fun deleteCustom(code: String): ProblemRemoval {
         ensureSeeded()
-        if (db.findingProblemDao().deleteCustom(code) == 0) {
-            throw LocalValidationException("custom problem not found")
-        }
+        return localWrite { db.findingProblemDao().removeCustom(code) }
     }
 
     suspend fun resolveCode(code: String): ProblemOption? {

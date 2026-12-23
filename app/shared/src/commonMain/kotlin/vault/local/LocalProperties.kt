@@ -62,23 +62,7 @@ internal class LocalProperties(private val db: VaultDatabase) : PropertiesOperat
         neighborhood: String,
         nickname: String,
     ): LocalProperty = localWrite {
-        val cleanStreet = street.trim()
-        val cleanNumber = number.trim()
-        val cleanComplement = complement?.trim().orEmpty()
-        val cleanNeighborhood = neighborhood.trim()
-        if (cleanStreet.length < 3) throw LocalValidationException("street too short")
-        if (cleanNumber.isEmpty()) throw LocalValidationException("number required")
-        if (cleanNeighborhood.length < 2) throw LocalValidationException("neighborhood too short")
-        val row = LocalProperty(
-            id = newLocalId("prop"),
-            address = formatAddress(cleanStreet, cleanNumber, cleanComplement, cleanNeighborhood),
-            street = cleanStreet,
-            number = cleanNumber,
-            complement = cleanComplement.ifEmpty { null },
-            neighborhood = cleanNeighborhood,
-            nickname = nickname.trim().take(MAX_NICKNAME),
-            createdAtDevice = deviceNowIso(),
-        )
+        val row = newProperty(AddressParts(street, number, complement.orEmpty(), neighborhood), nickname)
         db.propertyDao().insert(row)
         return@localWrite row
     }
@@ -98,21 +82,8 @@ internal class LocalProperties(private val db: VaultDatabase) : PropertiesOperat
     ): LocalProperty = localWrite {
         val property = db.propertyDao().get(propertyId)
             ?: throw LocalValidationException("property not found")
-        val cleanStreet = street.trim()
-        val cleanNumber = number.trim()
-        val cleanComplement = complement?.trim().orEmpty()
-        val cleanNeighborhood = neighborhood.trim()
-        if (cleanStreet.length < 3) throw LocalValidationException("street too short")
-        if (cleanNumber.isEmpty()) throw LocalValidationException("number required")
-        if (cleanNeighborhood.length < 2) throw LocalValidationException("neighborhood too short")
-        val updated = property.copy(
-            nickname = nickname.trim().take(MAX_NICKNAME),
-            address = formatAddress(cleanStreet, cleanNumber, cleanComplement, cleanNeighborhood),
-            street = cleanStreet,
-            number = cleanNumber,
-            complement = cleanComplement.ifEmpty { null },
-            neighborhood = cleanNeighborhood,
-        )
+        val clean = validAddress(AddressParts(street, number, complement.orEmpty(), neighborhood))
+        val updated = property.withAddress(clean).copy(nickname = nickname.trim().take(MAX_NICKNAME))
         db.propertyDao().update(updated)
         return@localWrite updated
     }
@@ -174,7 +145,25 @@ internal class LocalProperties(private val db: VaultDatabase) : PropertiesOperat
 
     override suspend fun inspectionsForProperty(propertyId: String, limit: Int): List<LocalInspection> =
         db.inspectionDao().listForProperty(propertyId, limit.coerceIn(1, 200))
-
-    // New Inspections require an active Property (U09): restore an
-    // archived Property first. Resuming existing drafts never passes here.
 }
+
+// One address rule for every way of creating or editing a Property.
+internal fun validAddress(raw: AddressParts): AddressParts {
+    val clean = AddressParts(raw.street.trim(), raw.number.trim(), raw.complement.trim(), raw.neighborhood.trim())
+    if (clean.street.length < 3) throw LocalValidationException("street too short")
+    if (clean.number.isEmpty()) throw LocalValidationException("number required")
+    if (clean.neighborhood.length < 2) throw LocalValidationException("neighborhood too short")
+    return clean
+}
+
+internal fun newProperty(address: AddressParts, nickname: String): LocalProperty =
+    LocalProperty(id = newLocalId("prop"), address = "", nickname = nickname.trim().take(MAX_NICKNAME), createdAtDevice = deviceNowIso())
+        .withAddress(validAddress(address))
+
+private fun LocalProperty.withAddress(clean: AddressParts): LocalProperty = copy(
+    address = formatAddress(clean.street, clean.number, clean.complement, clean.neighborhood),
+    street = clean.street,
+    number = clean.number,
+    complement = clean.complement.ifEmpty { null },
+    neighborhood = clean.neighborhood,
+)

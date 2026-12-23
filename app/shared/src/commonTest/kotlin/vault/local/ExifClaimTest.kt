@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 // Builds a minimal JPEG: SOI + APP1 Exif (little-endian TIFF with a GPS
 // IFD: 23°30'00"S, 46°30'00"W) + EOI.
-private fun syntheticGpsJpeg(latRef: String = "S", lonRef: String = "W"): ByteArray {
+private fun syntheticGpsJpeg(latRef: String = "S", lonRef: String = "W", degrees: Long = 23): ByteArray {
     val out = mutableListOf<Byte>()
     fun u16(v: Int) {
         out.add((v and 0xFF).toByte())
@@ -45,7 +45,7 @@ private fun syntheticGpsJpeg(latRef: String = "S", lonRef: String = "W"): ByteAr
     tU16(4); tU16(5); tU32(3); tU32(104)
     tU32(0)
     // lat data at 80: 23/1, 30/1, 0/1
-    tU32(23); tU32(1); tU32(30); tU32(1); tU32(0); tU32(1)
+    tU32(degrees); tU32(1); tU32(30); tU32(1); tU32(0); tU32(1)
     // lon data at 104: 46/1, 30/1, 0/1
     tU32(46); tU32(1); tU32(30); tU32(1); tU32(0); tU32(1)
     out.add(0xFF.toByte()); out.add(0xE1.toByte())
@@ -67,6 +67,14 @@ class ExifClaimTest {
         val north = readExifGps(syntheticGpsJpeg("N", "E"))!!
         assertEquals(23.5, north.latitude, 1e-6)
         assertEquals(46.5, north.longitude, 1e-6)
+    }
+
+    // Kept, it would only be refused by the Manifest at sealing, for good.
+    @Test
+    fun impossiblePositionIsNotAClaim() {
+        assertNull(readExifGps(syntheticGpsJpeg(degrees = 4_000)))
+        assertNull(readExifGps(syntheticGpsJpeg(degrees = 90)))
+        assertEquals(-89.5, readExifGps(syntheticGpsJpeg(degrees = 89))!!.latitude, 1e-6)
     }
 
     @Test

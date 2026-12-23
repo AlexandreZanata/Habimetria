@@ -26,7 +26,12 @@ data class PositionPair(
     val tag: CompareTag?,
 )
 
+// pairs counts every applicable position of a linked Room, with or
+// without photos. tagged includes NO_CHANGE.
+data class CompareSummary(val pairs: Int, val tagged: Int, val changed: Int, val wear: Int)
+
 class CompareRepository(private val db: VaultDatabase) {
+    private val guard = LocalWriteGuard(db)
 
     // Pairs every applicable exit position with its entry counterpart.
     // Latest photo per side wins; N/A positions are excluded on the
@@ -34,25 +39,42 @@ class CompareRepository(private val db: VaultDatabase) {
     suspend fun pairsForExit(exitInspectionId: String): List<PositionPair> {
         val exit = db.inspectionDao().get(exitInspectionId)
             ?: throw LocalValidationException("inspection not found")
-        val entryId = entryInspectionOf(exit)
-        val exitRooms = db.roomDao().listForInspection(exit.id)
-        return exitRooms.flatMap { exitRoom ->
+        val entryPhotos = latestByRoom(entryInspectionOf(exit))
+        val exitPhotos = latestByRoom(exit.id)
+        val tags = db.comparisonDao().listForExit(exit.id)
+            .associate { (it.exitRoomId to it.shotCategory) to CompareTag.parse(it.tag) }
+        return db.roomDao().listForInspection(exit.id).flatMap { exitRoom ->
             val entryRoomId = exitRoom.sourceRoomId ?: return@flatMap emptyList()
-            val applicable = applicableCategories(exitRoom.naCategories)
-            val entryLatest = latestByCategory(entryId, entryRoomId)
-            val exitLatest = latestByCategory(exit.id, exitRoom.id)
-            applicable.map { category ->
+            applicableCategories(exitRoom.naCategories).map { category ->
                 PositionPair(
                     entryRoomId = entryRoomId,
                     exitRoomId = exitRoom.id,
                     roomLabel = exitRoom.label,
                     category = category,
-                    entryEvidence = entryLatest[category],
-                    exitEvidence = exitLatest[category],
-                    tag = db.comparisonDao().get(exitRoom.id, category.name)?.let { CompareTag.parse(it.tag) },
+                    entryEvidence = entryPhotos[entryRoomId]?.get(category),
+                    exitEvidence = exitPhotos[exitRoom.id]?.get(category),
+                    tag = tags[exitRoom.id to category.name],
                 )
             }
         }
+    }
+
+    // A standalone exit, or one whose entry is gone, has nothing to
+    // compare. Callers hide the comparison instead of showing an error.
+    suspend fun hasLinkedEntry(exitInspectionId: String): Boolean =
+        db.comparisonDao().hasLinkedEntry(exitInspectionId)
+
+    // Counts over the same pairs the comparison shows, so a tag left on a
+    // category that became not applicable is not counted.
+    suspend fun summaryForExit(exitInspectionId: String): CompareSummary {
+        if (!hasLinkedEntry(exitInspectionId)) return CompareSummary(0, 0, 0, 0)
+        val tags = pairsForExit(exitInspectionId).map { it.tag }
+        return CompareSummary(
+            pairs = tags.size,
+            tagged = tags.count { it != null },
+            changed = tags.count { it == CompareTag.CHANGED },
+            wear = tags.count { it == CompareTag.WEAR },
+        )
     }
 
     private suspend fun entryInspectionOf(exit: vault.local.db.LocalInspection): String {
@@ -61,20 +83,15 @@ class CompareRepository(private val db: VaultDatabase) {
             ?: throw LocalValidationException("entry inspection not found")
     }
 
-    private suspend fun latestByCategory(
-        inspectionId: String,
-        roomId: String,
-    ): Map<ShotCategory, LocalEvidence> {
-        val result = mutableMapOf<ShotCategory, LocalEvidence>()
-        for (evidence in db.evidenceDao().listForRoom(roomId)) {
-            if (evidence.inspectionId != inspectionId) continue
-            val category = ShotCategory.parse(evidence.shotCategory) ?: continue
-            val current = result[category]
-            if (current == null || evidence.sequence > current.sequence) result[category] = evidence
-        }
-        return result
-    }
+    private suspend fun latestByRoom(inspectionId: String): Map<String?, Map<ShotCategory, LocalEvidence>> =
+        db.evidenceDao().listForInspection(inspectionId)
+            .groupBy { it.roomId }
+            .mapValues { latestByCategory(it.value) }
 
+    // Tags are review notes about two sets of photos. No Manifest, Report
+    // or package carries them, so they stay editable after the exit is
+    // SEALED; setting and clearing follow the same rule. The exit Room must
+    // exist: a tag without it would keep the entry undeletable.
     suspend fun setTag(
         tenancyId: String,
         entryRoomId: String,
@@ -83,7 +100,8 @@ class CompareRepository(private val db: VaultDatabase) {
         tag: CompareTag,
         entryEvidenceId: String? = null,
         exitEvidenceId: String? = null,
-    ): Comparison {
+    ): Comparison = localWrite {
+        guard.requireRoom(exitRoomId)
         val row = Comparison(
             id = newLocalId("cmp"), tenancyId = tenancyId,
             entryRoomId = entryRoomId, exitRoomId = exitRoomId,
@@ -92,7 +110,12 @@ class CompareRepository(private val db: VaultDatabase) {
             createdAtDevice = deviceNowIso(),
         )
         db.comparisonDao().upsert(row)
-        return row
+        return@localWrite row
+    }
+
+    // Back to untagged. Clearing an untagged position is a no-op.
+    suspend fun clearTag(exitRoomId: String, category: ShotCategory) {
+        db.comparisonDao().delete(exitRoomId, category.name)
     }
 
     suspend fun tagsForTenancy(tenancyId: String): List<Comparison> =

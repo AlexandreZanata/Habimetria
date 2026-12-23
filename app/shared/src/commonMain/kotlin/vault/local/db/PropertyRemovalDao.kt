@@ -8,8 +8,8 @@ import androidx.room.Transaction
 // The eligibility recheck lives inside the same transaction as the write,
 // so a stale UI count cannot authorize removal after a Tenancy, Occurrence
 // or mirror reference appears. Storage failures propagate, never become
-// empty results. No file cleanup here: empty deletion never removes files
-// and archive never touches originals/derivatives.
+// empty results. No file cleanup here: the caller deletes the cover after
+// the commit, and archive never touches any file.
 enum class PropertyBlockReason {
     HAS_TENANCIES,
     HAS_INSPECTIONS,
