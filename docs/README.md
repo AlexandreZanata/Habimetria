@@ -8,11 +8,14 @@ All product, architecture, and execution docs. Small files, one topic each.
 
 ## 02 Product
 
-- `02-product/capture-flow.md` — entry/exit guided flow
+- `02-product/capture-flow.md` — four-step Inspection journey: Imóvel, Fotos, Revisão, Relatório
+- [02-product/concluded_inspection.md](02-product/concluded_inspection.md) — single page for a SEALED Inspection and its Report
+- [02-product/report_data.md](02-product/report_data.md) — report fields by kind, autosave, missing-field guidance and `Meus dados`
+- [02-product/interface_vocabulary.md](02-product/interface_vocabulary.md) — one pt-BR word per idea in the app and the PDF
 - `02-product/ux-principles.md` — radical simplicity rules
 - `02-product/paywall.md` — hosted-service offer; historical per-seal proposal superseded
 - [02-product/service_monetization.md](02-product/service_monetization.md) — all local features free; admin-priced monthly hosted services
-- `02-product/local_navigation_ux.md` — planned header, global navigation, white/green light theme and accessibility
+- `02-product/local_navigation_ux.md` — three destinations, journey chrome, Back rules, interruption and accessibility
 
 ## 03 Architecture
 

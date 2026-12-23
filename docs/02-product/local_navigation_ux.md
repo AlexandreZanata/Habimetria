@@ -1,135 +1,104 @@
 # Local Navigation UX — Product Contract
 
-The visual contract applies to the redesigned 0.2.0 mobile app. The manual
-acceptance gates below remain user-owned.
-Execution: [task backlog](../06-roadmap/local_usability_plan.md).
-Preserve the [capture flow](capture-flow.md) and
-[domain terminology](../03-architecture/domain-model.md).
+Where things live and how a person moves between them. The Inspection
+journey itself is in [capture flow](capture-flow.md); what happens after
+finishing is in [concluded inspection](concluded_inspection.md); words are in
+[interface vocabulary](interface_vocabulary.md). Manual acceptance stays
+user-owned.
 
 ## Global destinations
 
-- `Início`: the shared masthead shows `habimetria` above an
-  ivory-and-pine layout. A pine hero pairs the local-mode label and brand signature with a
-  decorative architectural elevation and the `Nova vistoria` action.
-  A labeled close button hides the hero and saves the preference on this
-  device across launches. A standalone `Nova vistoria` action takes its place.
-  `Ajustes` can show or hide the hero again through `Banner da tela inicial`.
-  `Meus imóveis` follows with a labeled empty state or photo-led cards,
-  room counts, status labels and `Continuar` for an open draft. `Ver todos`
-  opens `Imóveis`. The Home list composes visible cards on demand.
-  Creation follows the existing address, profile and Room setup. A saved
-  Property cover takes precedence over the drawn fallback and uses
-  proportional center cropping. Property management keeps its denser
-  side-by-side cover and metadata layout.
-- `Imóveis`: local Property list, address/nickname, create/rename actions,
-  and a Property detail showing its Inspections. Removal follows the
-  [Property removal contract](../03-architecture/local_property_removal.md).
-  The Property options menu gives `Nova vistoria`, `Dados` and
-  `Remover` distinct icons and separates removal with a divider.
-  Cards use ivory surfaces, soft corners and a fine outline. Search is
-  a neutral rounded field with a visible label, search icon, clear action
-  and search-keyboard submit. Ativos/Arquivados use a full-width segmented
-  control with theme-green selection, a check icon and selected semantics.
-  Novo imóvel is the primary green action before the list; it expands the
-  existing address form in an outlined card, with a secondary Fechar cadastro
-  toggle. Field values stay saveable when the form closes. Creation retains
-  the existing create-and-start journey. Abrir imóvel is a labeled action
-  inside each Property card, with a divider and chevron. Archived cards
-  also retain restoration inside the same card. Loading, retry, search-empty
-  and archived-empty states stay distinct; management errors are visible
-  even when the creation form is closed. No API or persistence changes.
-  Property detail groups a wide cover, address and cover actions in one card.
-  The primary action starts a new Inspection, and an archived Property
-  offers restoration first. Property data can expand for inline editing.
-  History cards show the Inspection type, device creation date and status.
-  Filters appear when the Property has Inspection history.
-- `Vistorias`: local Inspections grouped by Property, with clearly labeled
-  `Em andamento` and sealed filters. Visible row actions resume DRAFT or
-  open the review of a SEALED Inspection;
-  SEALED opens read-only review. Archived Properties remain discoverable
-  through an explicit filter and label.
-  The options menu pairs `Remover` with a trash icon. Its confirmation
-  identifies the Property and Inspection status before offering the
-  destructive action.
-- `Relatórios`, reached from `Ajustes`: locally finalized Reports, grouped
-  by Property. Each ready card separates the Report version from its date
-  and pairs a Pinho `Abrir PDF` action with an outlined `Verificar`
-  action and a labeled delete icon. Sharing is available from the PDF
-  screen. SEALED Inspections awaiting a PDF expose
-  `Gerar PDF`, without claiming a Report already exists.
-  The PDF screen leads with the ready Report and its share action. Group
-  package, declarations and external signing in one outlined section,
-  with verification and version creation in a separate section.
+Three, always in this order: `Vistorias`, `Imóveis`, `Ajustes`.
 
-Each destination works without signup, API, internet or payment. Empty
-lists explain the next real action; loading and errors are distinct states.
-No new domain entity is introduced by a destination or filter.
+- `Vistorias` is the start of the app. One primary action, `Nova vistoria`.
+  `Em andamento` lists DRAFT Inspections; each card shows address, type,
+  progress in words and one button, `Continuar`, that opens the right step.
+  `Concluídas` lists SEALED Inspections; each card shows address, type, date
+  and one button: `Compartilhar PDF`, or `Gerar PDF` when no READY Report
+  exists. A concluded entry without an exit adds `Fazer vistoria de saída`.
+  Search appears only above eight rows. Empty state: the pine panel, the
+  primary action and `Como funciona` in three steps.
+- `Imóveis` lists Properties by address. The Property page is a timeline
+  grouped by Tenancy: `Entrada`, `Saída`, `Comparação`, with the next logical
+  action as its single primary button. Technical Inspections form their own
+  group. The page also holds `Problemas depois da vistoria` (Occurrences),
+  cover photo, address and [removal](../03-architecture/local_property_removal.md).
+  `Ativos | Arquivados` appears only when an archived Property exists.
+- `Ajustes` groups: `Meus dados`; `Aparência` (`Sistema | Claro | Escuro`);
+  `Cômodos sugeridos` and `Tipos de problema`; `Conferir um relatório
+  recebido`; `Ajuda`, `Privacidade`, `Sobre`, `Licenças`. `Conta` is shown
+  only when the build carries an HTTPS hosted origin; it never asks for a
+  server address.
 
-## Header and navigation bar
+A finished Inspection and its Report are one thing to the user, so there is no
+Reports destination. Every function it had lives on the concluded page.
+Each destination works without signup, API, internet or payment.
 
-- One shared masthead places the Habimetria mark and one-line title in
-  the same 64 dp row on every screen. Property context belongs in the
-  page content. In light mode the masthead uses a pine background with
-  white text and icons.
-- Global screens have no redundant Back button. Detail screens have one
-  labeled Back control at the trailing edge of the title row. Device
-  Back and swipe follow the same hierarchy.
-- `Configurações` uses the masthead as its title and opens directly with
-  the list of tools.
-- Compact windows use a bottom bar with four icons and always-visible
-  labels: `Início`, `Imóveis`, `Vistorias`, `Ajustes`. Light mode uses a
-  pine bar with white icons and labels. The selected destination uses a
-  white tile with pine ink and retains selected semantics.
-- Medium/expanded windows use a navigation rail with the same destinations,
-  based on existing `vault.nav` window classes. No additional breakpoint.
-- Re-selecting a global destination returns to its root; switching tabs
-  does not repeatedly push routes onto the detail back stack.
-- Keep the global controls available during capture with compact chrome;
-  shutter, preview and checklist retain the primary action area. Give
-  `Cômodos` and `Revisão` direct contextual shortcuts for that Inspection.
-- A global destination is reachable with one tap from any app detail;
-  returning to the Property or Room list does not require repeated Back.
-- Apply Scaffold/system/gesture/keyboard insets once. A keyboard must not
-  obscure a focused field or force controls over the capture surface.
+## Header, bar and journey chrome
+
+- One 64 dp pine masthead in both themes. Roots show the Habimetria mark and
+  title. Detail screens show the Back arrow at the leading edge, then the
+  title; no second Back button exists on the screen.
+- Compact windows use a bottom bar with three icons and visible labels.
+  Medium and expanded windows use a rail with the same three.
+- Inside the Inspection journey the bar and the rail are hidden, so there is
+  one way forward and one way out. The masthead shows the Property and a text
+  action `Sair`; leaving never discards anything already captured.
+- Under the masthead the journey shows its steps: `1 Imóvel`, `2 Fotos`,
+  `3 Revisão`, `4 Relatório`. Completed steps can be tapped. At large font
+  scale the header collapses to `Etapa 2 de 4: Fotos`. The step header
+  disappears once the Inspection is concluded.
+- One prominent action per screen, pinned to the bottom above the keyboard
+  and the gesture area. Its label names what will happen next.
+
+## Back
+
+Back goes up one level; it never replays history.
+
+| Screen | Back goes to |
+|---|---|
+| Room | Photos (Room list) |
+| Photos | `Vistorias` |
+| Review | Photos |
+| Report data | The screen that opened it |
+| Concluded page | `Vistorias`, or the Property page that opened it |
+| Settings detail | `Ajustes` |
+| `Imóveis`, `Ajustes` | `Vistorias` |
+| `Vistorias` | Leaves the app |
+
+Moving between Rooms or steps replaces the current entry instead of stacking
+it. After sealing, every editing entry of that Inspection leaves the stack.
+Device Back, swipe and the arrow behave identically.
 
 ## State preservation and interruption
 
-Navigation never substitutes for saving. Persist captures before showing
-local success; preserve form input, Finding notes, selected Room and list
-position when changing destinations. Persist resumable progress outside
-domain tables; restore routes by stable IDs and revalidate their existence
-and Inspection status after process death. Do not trust stored Room labels.
+- The session, the navigator and running jobs belong to the application
+  process, not to one Activity. Rotation, theme changes and a camera app in
+  front never reopen the database, move the user or discard typed text.
+- Each stack entry keeps its own saveable state: list position, search text,
+  form input and expanded sections survive opening another screen and
+  returning.
+- `NavigationProgress` stores destination, Inspection, Room, Property and the
+  journey step outside domain tables. After process death the trail is rebuilt
+  from stable IDs and revalidated. Older stored codes keep opening: `home`,
+  `inspections` and `reports` all open `Vistorias`.
+- Startup runs once per process. A failure shows a full-screen explanation
+  with retry and never an empty list that looks like lost data. Missing
+  original files are announced on `Vistorias`.
+- During sealing and photo saving, duplicate taps are ignored and the busy
+  state is visible. PDF generation runs in a process-owned job: the user may
+  leave, and completion never moves them.
 
-During an atomic seal or capture commit, prevent duplicate writes and keep
-a visible busy state. During long PDF work, users can visit global screens;
-progress/result belongs to the Inspection, and completion must not navigate
-away from the destination the user selected. Cancelling native capture or
-share leaves already committed records intact.
+## Accessibility
 
-Remove screen-level full-width `Voltar` buttons after the shared header,
-global bar and contextual shortcuts cover their actions. Keep one prominent
-task action per screen; navigation controls are secondary, consistent chrome.
+- 48 dp minimum targets, 200% text, labeled fields, visible focus and logical
+  screen-reader order. Text contrast at least 4.5:1, required non-text
+  indicators at least 3:1, in both themes.
+- State is never color alone: every status has an icon or text.
+- Results of saving, removing and failing are announced. Decorative icons add
+  no announcement.
 
-## Light theme and accessibility
-
-- The [design system](../05-mobile/design-system.md) defines ivory
-  backgrounds, pine action and title roles, graphite text and sage
-  selection. Light and dark roles follow the system setting.
-- In light mode Property and Inspection badges use white labels and
-  icons on pine. Selected status filters reverse the pair.
-- Forms use labeled outlined fields. Room capture highlights the category
-  picker and shutter. Draft review and ready Reports use an emphasized
-  action panel for sealing and sharing respectively.
-- Use 48 dp minimum touch targets, readable text at 200% scale, explicit
-  field labels, visible keyboard focus and logical screen-reader order.
-- Specify normal text contrast of at least 4.5:1 and required non-text
-  indicators of at least 3:1. Verify rendered state combinations, including
-  errors, focus and selection; white alone does not guarantee accessibility.
-- Announce save/removal/error results, label Property menus with the
-  Property name, and restore focus after dialogs. Decorative icons do not
-  add duplicate announcements. Do not communicate state through color alone.
-
-These are product acceptance targets, not a certification claim. References:
-[W3C text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html),
+Colors, components and themes: [design system](../05-mobile/design-system.md).
+References: [W3C text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html),
 [W3C non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html),
 [Compose accessibility defaults](https://developer.android.com/develop/ui/compose/accessibility/api-defaults).
