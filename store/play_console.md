@@ -18,6 +18,7 @@ Menu names were read on 2026-12-23 and may differ a little.
 
 ## 1. Create the app — owner
 
+Check that the page says `Organization account` and the company name.
 `All apps` > `Create app`: name from [title.txt](pt-BR/title.txt), default
 language `Português (Brasil)`, `App`, `Free`. The form asks to accept the
 developer policies and the United States export laws; the owner accepts them. A

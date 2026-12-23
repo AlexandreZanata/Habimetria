@@ -54,11 +54,13 @@ already publishes other apps at Google Play, and their public pages show its
 legal name, address, phone and e-mail (read on 2026-12-23). Habimetria enters
 that same account, so there is no new registration or fee.
 
-- Sign in to Play Console with a user of that account who may create apps.
-- `Developer account` > `Account details` must say `Organization`. The public
-  pages suggest it; only the owner can see it. The
+- Seen in Play Console on 2026-12-23: it is an `Organization account`, and the
+  owner's user may create apps there. So the
   [closed test](https://support.google.com/googleplay/android-developer/answer/14151465)
-  with 12 testers applies to personal accounts created after 2023-11-13.
+  with 12 testers, for personal accounts created after 2023-11-13, does not
+  apply.
+- The same user also has a personal developer account. Choose the company in
+  the list shown at sign-in: an app created in the wrong one needs a transfer.
 - The legal name, address and phone shown to everyone are those of the account.
   The contact e-mail of the listing is set for each app.
 - The publisher in the pages must be the legal name shown there. If the company
