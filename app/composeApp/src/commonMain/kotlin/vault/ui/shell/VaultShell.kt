@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +35,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -94,8 +98,10 @@ fun VaultShell(
             },
             snackbarHost = { MessageHost(messages, footer) },
         ) { inner ->
-            Row(Modifier.padding(inner).consumeWindowInsets(inner).fillMaxSize()) {
-                if (!compact && chrome.showDestinations) DestinationsRail(chrome.destination, actions.onSelect)
+            val rail = !compact && chrome.showDestinations
+            val area = contentArea(inner, rail)
+            Row(Modifier.padding(area).consumeWindowInsets(area).fillMaxSize()) {
+                if (rail) DestinationsRail(chrome.destination, actions.onSelect)
                 BoxWithConstraints(Modifier.weight(1f).fillMaxSize()) {
                     val cap = maxContentWidthDp(windowClassFor(maxWidth.value.toInt()))
                     val width = if (cap > 0) Modifier.widthIn(max = cap.dp) else Modifier
@@ -106,6 +112,19 @@ fun VaultShell(
             }
         }
     }
+}
+
+// The rail colors the strip beside a camera cutout, so it takes the start
+// inset itself.
+@Composable
+private fun contentArea(inner: PaddingValues, rail: Boolean): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(
+        start = if (rail) 0.dp else inner.calculateStartPadding(direction),
+        top = inner.calculateTopPadding(),
+        end = inner.calculateEndPadding(direction),
+        bottom = inner.calculateBottomPadding(),
+    )
 }
 
 @Composable

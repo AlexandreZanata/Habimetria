@@ -23,13 +23,16 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import vault.nav.Route
 import vault.ui.Strings
@@ -66,9 +69,21 @@ internal fun DestinationsBar(selected: Route, onSelect: (Route) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(item.icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
-                Text(item.label, color = ink, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                BarLabel(item.label, ink)
             }
         }
+    }
+}
+
+// Three words share the width of the phone: past this scale "Vistorias"
+// would break in two on a narrow screen. The rest of the app has no limit.
+private const val MAX_LABEL_SCALE = 1.5f
+
+@Composable
+private fun BarLabel(text: String, color: Color) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_LABEL_SCALE))) {
+        Text(text, color = color, textAlign = TextAlign.Center, maxLines = 1, style = MaterialTheme.typography.labelMedium)
     }
 }
 

@@ -102,7 +102,9 @@ new look extends the component instead of drawing its own.
 - Content width is capped on medium/expanded windows. Dialogs and sheets
   take 94% of the available width up to 600 dp. The photo viewer uses the
   full screen.
-- Above 1.3x font scale the step header becomes one sentence.
+- Above 1.3x font scale the step header becomes one sentence. The three
+  labels of the bottom bar stop growing at 1.5x, so no word breaks in two;
+  everything else follows the system scale without a limit.
 - System bar icons follow what is drawn behind them (`SystemBarsEffect`).
 
 ## Rules
