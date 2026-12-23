@@ -51,3 +51,16 @@ jobs:
       # android-actions/setup-android@v3 runs `sdkmanager tools`, which
       # no longer exists and fails every mobile-linux run.
       - run: make verify-mobile
+
+  mobile-release:
+    name: ${{ github.event_name == 'pull_request' && 'mobile-release' || 'mobile-release-push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      # No upload key here: the bundle stays unsigned and is not published.
+      - run: make verify-store verify-release

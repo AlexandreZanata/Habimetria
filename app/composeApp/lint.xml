@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Accepted findings. Every entry says why it does not apply here; anything
+     else lint reports is fixed. -->
+<lint>
+    <!-- 36 is the version the store asks for and the one this app is checked
+         against. Raise it with the audit in docs/05-mobile/toolchain.md, not
+         because a newer SDK exists. -->
+    <issue id="OldTargetApi" severity="ignore" />
+    <!-- Suggests a shorter spelling of the same Android call. No behavior,
+         security or performance is involved. -->
+    <issue id="UseKtx" severity="ignore" />
+</lint>

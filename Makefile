@@ -1,4 +1,4 @@
-.PHONY: verify verify-infra verify-commerce-config verify-mobile verify-ios-macos verify-all bench bench-apk up down test test-integration vet fmt-check cover secrets
+.PHONY: verify verify-infra verify-commerce-config verify-mobile verify-release verify-store verify-ios-macos verify-all bench bench-apk release-apk release-aab audit up down test test-integration vet fmt-check cover secrets
 
 verify: vet fmt-check test
 
@@ -12,7 +12,26 @@ verify-commerce-config:
 	python3 infra/verify_account_mail_config.py
 
 verify-mobile:
-	cd app && ./gradlew :shared:jvmTest :shared:compileKotlinIosSimulatorArm64 :composeApp:assembleDebug
+	cd app && ./gradlew :shared:jvmTest :composeApp:testDebugUnitTest :composeApp:compileKotlinIosSimulatorArm64 :composeApp:assembleDebug
+
+# What the store build needs to pass, without a key: R8, lint and unit tests.
+verify-release:
+	cd app && ./gradlew :composeApp:lintRelease :composeApp:testReleaseUnitTest :composeApp:bundleRelease
+
+# Character limits and forbidden claims of the Play listing texts.
+verify-store:
+	python3 store/verify_listing.py
+
+# Signed when the HABIMETRIA_KEYSTORE_* and HABIMETRIA_KEY_* values are set,
+# unsigned otherwise; the build prints which. See docs/05-mobile/toolchain.md.
+# make release-aab ARGS="-Pvault.versionCode=4 -Pvault.versionName=1.0.1"
+release-apk:
+	cd app && ./gradlew :composeApp:assembleRelease $(ARGS)
+	ls -lh app/composeApp/build/outputs/apk/release/*.apk
+
+release-aab:
+	cd app && ./gradlew :composeApp:bundleRelease $(ARGS)
+	ls -lh app/composeApp/build/outputs/bundle/release/*.aab
 
 bench:
 	cd app && ./gradlew :shared:jvmTest --tests "vault.local.PerfProbeTest"
@@ -43,9 +62,10 @@ fmt-check:
 cover:
 	cd backend && ./check_coverage.sh
 
-# Coarse high-confidence secret patterns (no dependencies, runs anywhere).
-# CI additionally runs gitleaks over the full history.
+# Coarse high-confidence secret patterns and key files (no dependencies, runs
+# anywhere, also in CI). It reads the current tree only, not the history.
 secrets:
+	test -z "$$(git ls-files '*.jks' '*.keystore' '*.p12' '*.pfx' '*keystore.properties')" || (echo "key file committed" && exit 1)
 	! git grep -n -E "AKIA[0-9A-Z]{16}|sk_live_[A-Za-z0-9]+|ghp_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----" -- . ':!*.md' || (echo "possible secret committed" && exit 1)
 
 # Audit pack for controladoria: one command exporting the evidence bundle

@@ -11,6 +11,10 @@ build/
 *.pfx
 keystore.properties
 local.properties
+*.apk
+*.aab
+*.apks
+mapping.txt
 *.hprof
 audit-pack-*.txt
 __pycache__/
