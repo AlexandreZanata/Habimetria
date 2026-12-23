@@ -12,7 +12,7 @@ object AdvancedStrings {
     const val zipPurpose =
         "O ZIP serve para outra pessoa conferir, no Habimetria, que o PDF e as fotos não mudaram. Para só mostrar a vistoria, compartilhe o PDF."
     const val zipContents =
-        "Ele leva as fotos originais, o PDF e todos os dados preenchidos no relatório, como nomes, contatos e local. Envie só para quem precisa conferir."
+        "Ele leva as fotos originais, o PDF, o arquivo da ART/RRT, se houver, e todos os dados preenchidos no relatório, como nomes, contatos e local. Envie só para quem precisa conferir."
     const val zipFullCpf = "O CPF informado vai completo no ZIP, mesmo que apareça escondido no PDF."
     const val zipBusy = "Preparando o ZIP…"
     const val zipAltered =
