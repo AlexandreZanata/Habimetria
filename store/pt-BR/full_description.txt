@@ -1,0 +1,34 @@
+O Habimetria organiza a vistoria de um imóvel: você fotografa cada cômodo, anota os problemas que encontrar e gera um relatório em PDF para guardar e compartilhar.
+
+Tudo é feito no próprio celular. Não é preciso criar conta nem ter internet.
+
+COMO FUNCIONA
+1. Escolha o tipo de vistoria (entrada, saída ou técnica) e informe o imóvel.
+2. Fotografe os cômodos. O app sugere cinco fotos em cada um: visão geral, paredes, portas e janelas, piso e teto. Você pode pular, repetir ou tirar outras.
+3. Revise o que falta, os problemas anotados e os dados do relatório.
+4. Finalize a vistoria e compartilhe o PDF.
+
+O QUE VOCÊ PODE FAZER
+• Fotografar um problema e registrar o tipo e uma observação.
+• Fazer a vistoria de saída a partir da de entrada e comparar as fotos do mesmo cômodo.
+• Registrar um problema que apareceu depois da vistoria, sem mexer no que já foi concluído.
+• Incluir no relatório nomes, contrato e observações. Na vistoria de entrada e de saída nenhum desses campos é obrigatório.
+• Gerar arquivos para conferência (ZIP), que outra pessoa pode abrir no app para verificar se foram alterados.
+
+PARA QUEM É
+Para quem aluga, para quem é dono do imóvel e para quem faz vistorias a trabalho. A vistoria técnica é para arquitetos e engenheiros: ela pede o registro no CREA ou CAU e o PDF da ART/RRT para ser finalizada.
+
+DEPOIS DE FINALIZAR
+As fotos e as anotações de uma vistoria concluída não podem mais ser alteradas no app. Por isso a tela de revisão mostra antes o que falta, os problemas e os dados do relatório.
+
+SEUS DADOS
+• As vistorias ficam só no seu celular. O app não pede permissão de internet e não envia nada para nós.
+• Um arquivo só sai do celular quando você o compartilha.
+• A localização das fotos é opcional. Sem a permissão, o app funciona do mesmo jeito. Se a câmera do celular grava a posição na imagem, ela também aparece no relatório.
+• Sem conta, sem anúncios e sem compras no app.
+
+GUARDE UMA CÓPIA
+Nada fica na internet: se você perder o celular, trocar de aparelho ou desinstalar o app, perde as vistorias. Depois de finalizar, compartilhe o PDF com você mesmo e guarde-o em outro lugar.
+
+BOM SABER
+O Habimetria ajuda a registrar e a organizar. Ele não substitui contrato, laudo técnico nem orientação jurídica, e não define quem é responsável por um problema. A data, a hora e a localização são informadas pelo aparelho.

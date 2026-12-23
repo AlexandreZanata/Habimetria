@@ -1,0 +1,6 @@
+Primeira versão do Habimetria:
+• Vistoria de entrada, de saída e técnica, com fotos por cômodo.
+• Registro de problemas com foto, tipo e observação.
+• Comparação entre a entrada e a saída.
+• Relatório em PDF para compartilhar.
+• Tudo no celular, sem conta e sem internet.
