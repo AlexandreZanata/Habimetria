@@ -1,153 +1,117 @@
 package vault.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import vault.local.FindingProblemRepository
 import vault.local.ProblemOption
+import vault.local.ProblemRemoval
 import vault.ui.AppContainer
-import vault.ui.ErrorText
-import vault.ui.ScreenTitle
-import vault.ui.LoadingSkeleton
-import vault.ui.SettingsRowSkeleton
-import vault.ui.rememberLoadingVisible
-import vault.ui.VaultTextField
-import vault.ui.userErrorMessage
+import vault.ui.components.ErrorNotice
+import vault.ui.components.PrimaryButton
+import vault.ui.components.RowDivider
+import vault.ui.components.RowsCard
+import vault.ui.components.ScrollScreen
+import vault.ui.components.SupportingText
+import vault.ui.components.SwitchRow
+import vault.ui.components.rememberActionRunner
+import vault.ui.components.rememberLoader
+import vault.ui.components.rememberLoadingVisible
+import vault.ui.shell.LocalMessenger
 
-// Problem customization: toggle built-ins, add and delete customs.
-// Findings keep storing stable codes, so sealed bytes never change.
+// Which problem types are offered. Turning one off, or removing one that
+// was already used, never changes the name in existing Inspections.
 @Composable
 fun FindingProblemsScreen(container: AppContainer) {
-    val scope = rememberCoroutineScope()
-    val local = container.local
-    var options by remember { mutableStateOf<List<ProblemOption>?>(null) }
-    var draft by rememberSaveable { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var error by rememberSaveable { mutableStateOf<String?>(null) }
-
-    suspend fun load() {
-        try {
-            options = local?.findingProblems?.listAll()
-        } catch (e: Exception) {
-            error = userErrorMessage(e)
+    val types = container.session.findingProblems
+    val data = rememberLoader { types.listAll() }
+    val options = data.value
+    if (options == null) {
+        val loading = rememberLoadingVisible(data.error == null)
+        ScrollScreen {
+            ErrorNotice(data.error, onRetry = data::reload)
+            if (loading) RowsSkeleton()
         }
+        return
     }
+    val action = rememberActionRunner()
+    val messenger = LocalMessenger.current
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val lastActive = options.singleOrNull { it.active }
 
-    LaunchedEffect(local) { load() }
-
-    val showLoading = rememberLoadingVisible(options == null && error == null)
-
-    fun run(work: suspend () -> Unit) {
-        scope.launch {
-            busy = true
-            error = null
-            try {
-                work()
-                draft = ""
-                load()
-            } catch (e: Exception) {
-                error = userErrorMessage(e)
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            ScreenTitle(SettingsStrings.problemsTitle)
-            Text(
-                SettingsStrings.problemsHint,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        item { ErrorText(error) }
-        if (showLoading) {
-            item(key = "loading") {
-                LoadingSkeleton(spacing = 8.dp) { repeat(3) { SettingsRowSkeleton(withSwitch = true) } }
-            }
-        } else if (options == null) {
-            // Grace period: data is on its way, paint nothing yet.
-        } else {
-            items(options!!, key = { it.code }) { option ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        option.label,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    if (!option.builtin) {
-                        IconButton(
-                            onClick = { run { local?.findingProblems?.deleteCustom(option.code) } },
-                            enabled = !busy,
-                        ) {
-                            Icon(
-                                Icons.Filled.Delete,
-                                contentDescription = SettingsStrings.deleteProblemDescription,
-                                tint = MaterialTheme.colorScheme.error,
-                            )
+    ScrollScreen(footer = { PrimaryButton(SettingsStrings.addProblem, { adding = true }, icon = Icons.Filled.Add) }) {
+        ErrorNotice(data.error, onRetry = data::reload)
+        SupportingText(SettingsStrings.problemsBody)
+        RowsCard {
+            options.forEachIndexed { index, option ->
+                if (index > 0) RowDivider()
+                ProblemRow(
+                    option, last = option == lastActive, enabled = !action.busy,
+                    onActive = { active ->
+                        action.run {
+                            withContext(Dispatchers.Default) { types.setActive(option.code, active) }
+                            data.reload()
                         }
-                    }
-                    Switch(
-                        checked = option.active,
-                        enabled = !busy,
-                        onCheckedChange = { active ->
-                            run { local?.findingProblems?.setActive(option.code, active) }
-                        },
-                    )
-                }
+                    },
+                    onRemove = {
+                        action.run {
+                            val removal = withContext(Dispatchers.Default) { types.deleteCustom(option.code) }
+                            data.reload()
+                            when (removal) {
+                                ProblemRemoval.DELETED -> messenger.showRemoved(
+                                    container, SettingsStrings.problemDeleted(option.label),
+                                    undo = { types.addAgain(option.label) }, onUndone = data::reload,
+                                )
+                                ProblemRemoval.HIDDEN -> messenger.show(SettingsStrings.problemHidden(option.label))
+                            }
+                        }
+                    },
+                )
             }
         }
-        item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                VaultTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    label = SettingsStrings.newProblemLabel,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(
-                    onClick = { run { local?.findingProblems?.addCustom(draft) } },
-                    enabled = !busy && draft.isNotBlank(),
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = SettingsStrings.addProblem)
-                }
+        ErrorNotice(action.error)
+    }
+    if (adding) {
+        ProblemNameSheet(
+            existing = options.map { it.label },
+            onConfirm = {
+                withContext(Dispatchers.Default) { types.addCustom(it) }
+                data.reload()
+            },
+            onDismiss = { adding = false },
+        )
+    }
+}
+
+// Undo of a removal. The type may have been typed again in the meantime.
+private suspend fun FindingProblemRepository.addAgain(label: String) {
+    if (problemNameError(label, listAll().map { it.label }) == null) addCustom(label)
+}
+
+@Composable
+private fun ProblemRow(option: ProblemOption, last: Boolean, enabled: Boolean, onActive: (Boolean) -> Unit, onRemove: () -> Unit) {
+    Row(Modifier.padding(start = 16.dp, end = if (option.builtin) 16.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        SwitchRow(
+            option.label, option.active, onActive, Modifier.weight(1f),
+            supporting = if (last) SettingsStrings.lastProblem else null, enabled = enabled && !last,
+        )
+        if (!option.builtin) {
+            IconButton(onRemove, enabled = enabled && !last) {
+                Icon(Icons.Outlined.DeleteOutline, SettingsStrings.removeProblem(option.label))
             }
         }
     }

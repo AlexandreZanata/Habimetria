@@ -1,177 +1,103 @@
 package vault.ui.property
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import vault.local.STATUS_DRAFT
 import vault.local.STATUS_SEALED
-import vault.local.db.LocalInspection
-import vault.local.db.LocalProperty
+import vault.nav.Route
 import vault.ui.AppContainer
-import vault.ui.ErrorText
-import vault.ui.LoadingSkeleton
-import vault.ui.PropertyDetailSkeleton
-import vault.ui.RecordPanel
-import vault.ui.Strings
-import vault.ui.inspection.InspectionStatusFilters
-import vault.ui.journey.JourneyPrimaryAction
-import vault.ui.rememberLoadingVisible
-import vault.ui.userErrorMessage
+import vault.ui.components.ActionRow
+import vault.ui.components.ErrorNotice
+import vault.ui.components.LoadingSkeleton
+import vault.ui.components.Notice
+import vault.ui.components.NoticeKind
+import vault.ui.components.RowsCard
+import vault.ui.components.ScrollScreen
+import vault.ui.components.SecondaryButton
+import vault.ui.components.SkeletonAction
+import vault.ui.components.SkeletonCard
+import vault.ui.components.SkeletonLine
+import vault.ui.components.rememberLoader
+import vault.ui.components.rememberLoadingVisible
+import vault.ui.inspection.DeleteInspectionDialog
+import vault.ui.inspection.StartExitDialog
+import vault.ui.inspection.openInspection
+import vault.ui.shell.LocalMessenger
 
-// Property detail: address/nickname plus bounded inspection history.
-// DRAFT resumes capture/review; SEALED opens read-only review.
-// Filter persists across rotation; loading/error/empty differ with retry.
+// Everything about one address: its history by rental, what to do next,
+// and what was noticed after each Inspection.
 @Composable
-fun PropertyDetailScreen(
-    container: AppContainer,
-    propertyId: String,
-    onResume: (inspectionId: String) -> Unit,
-    onReview: (inspectionId: String) -> Unit,
-    onNewInspection: (inspectionId: String) -> Unit,
-) {
-    var property by remember { mutableStateOf<LocalProperty?>(null) }
-    var inspections by remember { mutableStateOf<List<LocalInspection>?>(null) }
-    var loadError by rememberSaveable { mutableStateOf<String?>(null) }
-    var actionError by rememberSaveable { mutableStateOf<String?>(null) }
-    var chooseProfile by remember { mutableStateOf(false) }
-    var busy by rememberSaveable { mutableStateOf(false) }
-    var filter by rememberSaveable { mutableStateOf("ALL") }
-    val scope = rememberCoroutineScope()
-    val local = container.local
-
-    suspend fun load() {
-        val repo = local?.repository ?: return
-        try {
-            property = repo.getProperty(propertyId)
-            if (property == null) {
-                loadError = PropertyStrings.propertyNotFound
-                return
-            }
-            inspections = repo.inspectionsForProperty(propertyId, limit = 50)
-            loadError = null
-        } catch (e: Exception) {
-            loadError = userErrorMessage(e)
+fun PropertyDetailScreen(container: AppContainer, propertyId: String) {
+    val cover by CoverRevision.value.collectAsState()
+    val data = rememberLoader(propertyId, refresh = cover) { loadPropertyDetails(container.session, propertyId) }
+    val value = data.value
+    if (value == null) {
+        val loading = rememberLoadingVisible(data.error == null)
+        ScrollScreen {
+            ErrorNotice(data.error, onRetry = data::reload)
+            if (loading) PropertySkeleton()
         }
+        return
+    }
+    var exitOf by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    val timeline = value.timeline
+    val archived = value.property.archived
+    val next = nextPropertyAction(timeline, archived)
+    val messenger = LocalMessenger.current
+    val startInspection = { container.navigator.navigate(Route.NewInspection(propertyId)) }
+    val restore: suspend () -> Unit = {
+        container.session.restoreProperty(propertyId)
+        messenger.show(PropertyStrings.restoredDone)
+        data.reload()
     }
 
-    LaunchedEffect(local, propertyId) { load() }
-
-    val showLoading = rememberLoadingVisible((property == null || inspections == null) && loadError == null)
-
-    if (chooseProfile) InspectionProfileDialog(container, propertyId, onNewInspection) { chooseProfile = false }
-
-    val current = property
-    val history = inspections
-    val visible = history.orEmpty().filter {
-        when (filter) {
-            "DRAFT" -> it.status == STATUS_DRAFT
-            "SEALED" -> it.status == STATUS_SEALED
-            else -> true
-        }
-    }
-
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp).imePadding()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        when {
-            loadError != null -> {
-                ErrorText(loadError)
-                OutlinedButton(onClick = { scope.launch { load() } }) { Text(Strings.retry) }
-            }
-            showLoading -> LoadingSkeleton { PropertyDetailSkeleton() }
-            current == null || history == null -> {
-                // Grace period: data is on its way, paint nothing yet.
-            }
-            else -> {
-                PropertyDetailHeader(container, current, onCoverSaved = { scope.launch { load() } })
-                if (current.archived) {
-                    Text(
-                        PropertyStrings.archivedDetailNote,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    RestoreButton(busy = busy) {
-                        busy = true
-                        actionError = null
-                        scope.launch {
-                            try {
-                                local?.propertyRemoval?.restore(propertyId)
-                                load()
-                            } catch (e: Exception) {
-                                actionError = userErrorMessage(e)
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    }
-                } else {
-                    JourneyPrimaryAction(
-                        Strings.newInspection,
-                        icon = Icons.Filled.Add,
-                        onClick = { chooseProfile = true },
-                        enabled = !busy,
-                    )
-                }
-                ErrorText(actionError)
-                PropertyDataSection(
-                    container = container,
-                    property = current,
-                    onSaved = { scope.launch { load() } },
+    ScrollScreen(footer = { NextActionButton(container, next, startInspection, onExit = { exitOf = it.id }, onRestore = restore) }) {
+        ErrorNotice(data.error, onRetry = data::reload)
+        PropertyHeader(container, value.property)
+        if (archived) Notice(PropertyStrings.archivedNote, NoticeKind.INFO, title = PropertyStrings.archivedTitle)
+        TimelineView(
+            timeline, archived,
+            TimelineActions(
+                onOpen = container.navigator::openInspection,
+                onDelete = { deleting = it.inspection.id },
+                onExit = { exitOf = it.id },
+                onCompare = { container.navigator.navigate(Route.Compare(it)) },
+            ),
+        )
+        if (next is PropertyAction.StartExit) SecondaryButton(TimelineStrings.newRental, startInspection)
+        val problems = value.removal.occurrenceCount
+        if (problems > 0 || timeline.inspections.any { it.inspection.status == STATUS_SEALED }) {
+            RowsCard {
+                ActionRow(
+                    TimelineStrings.problems,
+                    { container.navigator.navigate(Route.Occurrences(propertyId)) },
+                    icon = Icons.Outlined.ReportProblem,
+                    supporting = if (problems == 0) TimelineStrings.noProblems else TimelineStrings.problemCount(problems),
                 )
-                Text(
-                    PropertyStrings.history,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.semantics { heading() },
-                )
-                if (history.isNotEmpty()) {
-                    InspectionStatusFilters(selected = filter, onSelect = { filter = it })
-                }
-                if (visible.isEmpty()) {
-                    RecordPanel(
-                        icon = Icons.AutoMirrored.Outlined.Assignment,
-                        title = if (history.isEmpty()) PropertyStrings.noInspections else PropertyStrings.noMatch,
-                        body = when {
-                            history.isNotEmpty() -> PropertyStrings.historyFilterHint
-                            current.archived -> PropertyStrings.archivedHistoryHint
-                            else -> PropertyStrings.emptyHistoryHint
-                        },
-                    )
-                }
-                visible.forEach { inspection ->
-                    InspectionRow(
-                        inspection = inspection,
-                        busy = busy,
-                        onResume = { onResume(inspection.id) },
-                        onReview = { onReview(inspection.id) },
-                    )
-                }
             }
         }
+        PropertyOptions(container, value, restore, onChanged = data::reload)
     }
+
+    val rental = timeline.rentals.firstOrNull { it.id == exitOf }
+    if (rental != null && rental.awaitsExit) {
+        StartExitDialog(container, rental.id, rental.entry?.concludedOn(), onDismiss = { exitOf = null })
+    }
+    timeline.inspections.firstOrNull { it.inspection.id == deleting }?.let { card ->
+        DeleteInspectionDialog(container, card, onDismiss = { deleting = null }, onDeleted = data::reload)
+    }
+}
+
+@Composable
+private fun PropertySkeleton() = LoadingSkeleton {
+    SkeletonAction(height = 168.dp)
+    SkeletonLine(0.7f, 24.dp)
+    SkeletonCard { SkeletonLine(0.5f); SkeletonLine(0.8f); SkeletonLine(0.5f); SkeletonLine(0.8f) }
 }

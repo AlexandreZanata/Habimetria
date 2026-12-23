@@ -1,148 +1,94 @@
 package vault.ui.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.ViewDay
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MeetingRoom
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import vault.ui.ErrorText
-import vault.ui.Strings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import vault.local.ThemeMode
+import vault.nav.Route
+import vault.ui.AppContainer
+import vault.ui.HostedService
+import vault.ui.components.ActionRow
+import vault.ui.components.ChipGroup
+import vault.ui.components.ChoiceChip
+import vault.ui.components.ErrorNotice
+import vault.ui.components.PanelCard
+import vault.ui.components.RowDivider
+import vault.ui.components.RowsCard
+import vault.ui.components.ScrollScreen
+import vault.ui.components.SectionTitle
+import vault.ui.components.SupportingText
+import vault.ui.components.rememberActionRunner
 
+private class Entry(val title: String, val icon: ImageVector, val route: Route, val supporting: String? = null)
+
+// Everything that is not about one Inspection. Groups follow
+// docs/02-product/local_navigation_ux.md.
 @Composable
-fun SettingsScreen(
-    showHomeBanner: Boolean?,
-    bannerError: String?,
-    onHomeBannerChange: ((Boolean) -> Unit)?,
-    onOpenReports: () -> Unit,
-    onOpenProblems: () -> Unit,
-    onOpenRoomPresets: () -> Unit,
-    onOpenAccount: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            shape = MaterialTheme.shapes.large,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Column {
-                SettingsRow(
-                    icon = Icons.Filled.Person,
-                    title = "Conta",
-                    subtitle = "Acesse sua conta e gerencie dispositivos",
-                    modifier = Modifier.clickable(onClick = onOpenAccount),
-                )
-                HorizontalDivider()
-                SettingsRow(
-                    icon = Icons.Filled.Description,
-                    title = Strings.settingsReportsTitle,
-                    subtitle = Strings.settingsReportsBody,
-                    modifier = Modifier.clickable(onClick = onOpenReports),
-                )
-                HorizontalDivider()
-                SettingsRow(
-                    icon = Icons.Filled.Home,
-                    title = SettingsStrings.roomPresetsTitle,
-                    subtitle = SettingsStrings.roomPresetsBody,
-                    modifier = Modifier.clickable(onClick = onOpenRoomPresets),
-                )
-                HorizontalDivider()
-                SettingsRow(
-                    icon = Icons.Filled.Build,
-                    title = SettingsStrings.problemsTitle,
-                    subtitle = SettingsStrings.problemsBody,
-                    modifier = Modifier.clickable(onClick = onOpenProblems),
-                )
-                if (showHomeBanner != null) {
-                    HorizontalDivider()
-                    SettingsRow(
-                        icon = Icons.Outlined.ViewDay,
-                        title = SettingsStrings.homeBannerTitle,
-                        subtitle = SettingsStrings.homeBannerBody,
-                        modifier = Modifier.toggleable(
-                            value = showHomeBanner,
-                            enabled = onHomeBannerChange != null,
-                            role = Role.Switch,
-                            onValueChange = { onHomeBannerChange?.invoke(it) },
-                        ),
-                    ) {
-                        Switch(checked = showHomeBanner, onCheckedChange = null, enabled = onHomeBannerChange != null)
-                    }
-                }
-            }
+fun SettingsScreen(container: AppContainer) {
+    val open = container.navigator::navigate
+    ScrollScreen {
+        Entries(open, Entry(SettingsStrings.myData, Icons.Outlined.Person, Route.MyData, SettingsStrings.myDataSupporting))
+        Appearance(container)
+        SectionTitle(SettingsStrings.lists)
+        Entries(
+            open,
+            Entry(SettingsStrings.rooms, Icons.Outlined.MeetingRoom, Route.RoomPresets, SettingsStrings.roomsSupporting),
+            Entry(SettingsStrings.problems, Icons.Outlined.ReportProblem, Route.FindingProblems, SettingsStrings.problemsSupporting),
+        )
+        SectionTitle(SettingsStrings.received)
+        Entries(open, Entry(SettingsStrings.verify, Icons.AutoMirrored.Outlined.FactCheck, Route.VerifyReport(), SettingsStrings.verifySupporting))
+        if (HostedService.ORIGIN != null) {
+            SectionTitle(SettingsStrings.account)
+            Entries(open, Entry(SettingsStrings.account, Icons.Outlined.AccountCircle, Route.Account, SettingsStrings.accountSupporting))
         }
-        ErrorText(bannerError)
+        SectionTitle(SettingsStrings.about)
+        Entries(
+            open,
+            Entry(SettingsStrings.help, Icons.AutoMirrored.Outlined.HelpOutline, Route.Help),
+            Entry(SettingsStrings.privacy, Icons.Outlined.PrivacyTip, Route.Privacy, SettingsStrings.privacySupporting),
+            Entry(SettingsStrings.aboutApp, Icons.Outlined.Info, Route.About),
+            Entry(SettingsStrings.licenses, Icons.Outlined.Description, Route.Licenses),
+        )
     }
 }
 
 @Composable
-private fun SettingsRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    modifier: Modifier,
-    trailingContent: @Composable () -> Unit = {
-        Icon(
-            imageVector = Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.outline,
-        )
-    },
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().then(modifier).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(42.dp).padding(11.dp),
-            )
+private fun Entries(open: (Route) -> Unit, vararg entries: Entry) = RowsCard {
+    entries.forEachIndexed { index, entry ->
+        if (index > 0) RowDivider()
+        ActionRow(entry.title, { open(entry.route) }, icon = entry.icon, supporting = entry.supporting)
+    }
+}
+
+// The choice is applied at once and written to a file off the main thread.
+@Composable
+private fun Appearance(container: AppContainer) {
+    val chosen by container.theme.mode.collectAsState()
+    val action = rememberActionRunner()
+    SectionTitle(SettingsStrings.appearance)
+    PanelCard {
+        ChipGroup {
+            ThemeMode.entries.forEach { mode ->
+                ChoiceChip(
+                    SettingsStrings.theme(mode), selected = chosen == mode,
+                    onClick = { action.run { withContext(Dispatchers.Default) { container.theme.select(mode) } } },
+                )
+            }
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        trailingContent()
+        SupportingText(SettingsStrings.appearanceSupporting)
+        ErrorNotice(action.error)
     }
 }

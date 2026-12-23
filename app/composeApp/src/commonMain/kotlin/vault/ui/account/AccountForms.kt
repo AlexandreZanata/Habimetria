@@ -1,38 +1,99 @@
 package vault.ui.account
 
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import vault.ui.components.PrimaryButton
+import vault.ui.components.QuietButton
+import vault.ui.components.ScreenHeading
+import vault.ui.components.SecondaryButton
+import vault.ui.components.VaultTextField
+
+private val asksEmail = setOf(AccountMode.LOGIN, AccountMode.REGISTER, AccountMode.RECOVERY)
+private val asksProof = setOf(AccountMode.VERIFY, AccountMode.RESET)
+private val asksPassword = setOf(AccountMode.LOGIN, AccountMode.VERIFY, AccountMode.RESET)
+
+// Sign in, sign up and recovery, one question at a time. The e-mail is
+// kept across screens; secrets are not saved anywhere.
+@Composable
+internal fun AccountForms(state: AccountState) {
+    var mode by rememberSaveable { mutableStateOf(AccountMode.LOGIN) }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    var proof by remember { mutableStateOf("") }
+    val forgetSecrets = {
+        password = ""
+        confirmation = ""
+        proof = ""
+    }
+    fun show(next: AccountMode) {
+        mode = next
+        forgetSecrets()
+        state.clearFeedback()
+    }
+    // Keeps the confirmation message of the step that just ended.
+    val signInNext = {
+        forgetSecrets()
+        mode = AccountMode.LOGIN
+    }
+
+    ScreenHeading(AccountStrings.title(mode), AccountStrings.body)
+    if (mode in asksEmail) {
+        VaultTextField(email, { email = it }, AccountStrings.email, enabled = !state.busy, keyboardOptions = options(KeyboardType.Email))
+    }
+    if (mode in asksProof) VaultTextField(proof, { proof = it }, AccountStrings.proof, enabled = !state.busy)
+    if (mode in asksPassword) {
+        SecretField(password, { password = it }, AccountStrings.password, !state.busy, AccountStrings.passwordRule.takeIf { mode in asksProof })
+    }
+    if (mode == AccountMode.RESET) SecretField(confirmation, { confirmation = it }, AccountStrings.repeatPassword, !state.busy)
+
+    PrimaryButton(
+        AccountStrings.submit(mode),
+        {
+            when (mode) {
+                AccountMode.LOGIN -> state.login(email, password, forgetSecrets)
+                AccountMode.REGISTER -> state.requestVerification(email)
+                AccountMode.VERIFY -> state.verify(proof, password, signInNext)
+                AccountMode.RECOVERY -> state.requestRecovery(email)
+                AccountMode.RESET -> state.reset(proof, password, confirmation, signInNext)
+            }
+        },
+        enabled = !state.busy,
+    )
+    if (mode == AccountMode.LOGIN && state.hasSaved) {
+        SecondaryButton(AccountStrings.resume, state::resume, enabled = !state.busy)
+        QuietButton(AccountStrings.signOutHere, state::signOut, enabled = !state.busy)
+    }
+    mode.others().forEach { (next, label) -> QuietButton(label, { show(next) }, enabled = !state.busy) }
+}
+
+private fun AccountMode.others(): List<Pair<AccountMode, String>> = when (this) {
+    AccountMode.LOGIN -> listOf(
+        AccountMode.REGISTER to AccountStrings.title(AccountMode.REGISTER),
+        AccountMode.RECOVERY to AccountStrings.forgotten,
+    )
+    AccountMode.REGISTER -> listOf(AccountMode.VERIFY to AccountStrings.haveVerification, backToLogin)
+    AccountMode.RECOVERY -> listOf(AccountMode.RESET to AccountStrings.haveRecovery, backToLogin)
+    AccountMode.VERIFY, AccountMode.RESET -> listOf(backToLogin)
+}
+
+private val backToLogin = AccountMode.LOGIN to AccountStrings.backToLogin
 
 @Composable
-fun AccountForms(mode: String, email: String, password: String, confirmation: String, proof: String,
-    busy: Boolean, hasSaved: Boolean, onMode: (String) -> Unit, onEmail: (String) -> Unit, onPassword: (String) -> Unit,
-    onConfirmation: (String) -> Unit, onProof: (String) -> Unit, onSubmit: () -> Unit, onResume: () -> Unit,
-    onForget: () -> Unit) {
-    Text(when (mode) { "register" -> "Criar conta"; "verify" -> "Verificar e-mail"; "recovery" -> "Recuperar senha"; "reset" -> "Definir nova senha"; else -> "Entrar" }, style = MaterialTheme.typography.titleLarge)
-    if (mode in listOf("login", "register", "recovery"))
-        OutlinedTextField(email, onEmail, label = { Text("E-mail") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true, modifier = Modifier.fillMaxWidth())
-    if (mode in listOf("verify", "reset"))
-        OutlinedTextField(proof, onProof, label = { Text("Link ou código recebido por e-mail") }, modifier = Modifier.fillMaxWidth())
-    if (mode in listOf("login", "verify", "reset"))
-        OutlinedTextField(password, onPassword, label = { Text("Senha") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-    if (mode in listOf("verify", "reset")) Text("Escolha uma senha com pelo menos 15 caracteres.", style = MaterialTheme.typography.bodySmall)
-    if (mode == "reset") OutlinedTextField(confirmation, onConfirmation, label = { Text("Confirmar senha") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-    Button(onClick = onSubmit, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(when (mode) { "register", "recovery" -> "Enviar instruções"; "verify" -> "Verificar"; "reset" -> "Alterar senha"; else -> "Entrar" }) }
-    if (mode == "login") {
-        if (hasSaved) {
-            OutlinedButton(onClick = onResume, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Continuar sessão salva") }
-            TextButton(onClick = onForget, enabled = !busy) { Text("Sair da conta neste dispositivo") }
-        }
-        TextButton(onClick = { onMode("register") }, enabled = !busy) { Text("Criar conta") }
-        TextButton(onClick = { onMode("recovery") }, enabled = !busy) { Text("Esqueci minha senha") }
-    } else {
-        if (mode == "register") TextButton(onClick = { onMode("verify") }, enabled = !busy) { Text("Já recebi o código de verificação") }
-        if (mode == "recovery") TextButton(onClick = { onMode("reset") }, enabled = !busy) { Text("Já recebi o código de recuperação") }
-        TextButton(onClick = { onMode("login") }, enabled = !busy) { Text("Voltar para entrar") }
-    }
-}
+private fun SecretField(value: String, onChange: (String) -> Unit, label: String, enabled: Boolean, helper: String? = null) =
+    VaultTextField(
+        value, onChange, label,
+        helper = helper, enabled = enabled,
+        keyboardOptions = options(KeyboardType.Password),
+        visualTransformation = PasswordVisualTransformation(),
+    )
+
+private fun options(type: KeyboardType) = KeyboardOptions(keyboardType = type, imeAction = ImeAction.Next)

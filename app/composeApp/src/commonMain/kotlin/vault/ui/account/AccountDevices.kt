@@ -1,49 +1,62 @@
 package vault.ui.account
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import vault.account.AccountProfile
-import vault.account.DeviceSession
-import vault.ui.LoadingSkeleton
-import vault.ui.SkeletonCard
-import vault.ui.SkeletonLine
-import vault.ui.rememberLoadingVisible
+import vault.local.deviceUtcOffsetMinutes
+import vault.local.formatDeviceDate
+import vault.ui.components.BodyText
+import vault.ui.components.ConfirmDialog
+import vault.ui.components.LoadingSkeleton
+import vault.ui.components.PanelCard
+import vault.ui.components.QuietButton
+import vault.ui.components.ScreenHeading
+import vault.ui.components.SecondaryButton
+import vault.ui.components.SectionTitle
+import vault.ui.components.SkeletonCard
+import vault.ui.components.SkeletonLine
+import vault.ui.components.SupportingText
+import vault.ui.components.rememberLoadingVisible
 
+// Who is signed in and which devices can use the account.
 @Composable
-fun AccountDevices(profile: AccountProfile, devices: List<DeviceSession>?, busy: Boolean,
-    onRefresh: () -> Unit, onRevoke: (String) -> Unit, onLogout: () -> Unit) {
-    var selected by remember { mutableStateOf<DeviceSession?>(null) }
-    Text(profile.name.ifBlank { "Minha conta" }, style = MaterialTheme.typography.titleLarge)
-    Text(profile.email)
-    Text("Dispositivos conectados", style = MaterialTheme.typography.titleMedium)
-    val loading = rememberLoadingVisible(busy && devices == null)
-    if (loading) LoadingSkeleton {
-        repeat(2) { SkeletonCard { SkeletonLine(0.65f); SkeletonLine(0.4f) } }
+internal fun AccountDevices(state: AccountState, profile: AccountProfile) {
+    var ending by rememberSaveable { mutableStateOf<String?>(null) }
+    val devices = state.devices
+    ScreenHeading(profile.name.ifBlank { AccountStrings.myAccount }, profile.email)
+    SectionTitle(AccountStrings.devices)
+    if (rememberLoadingVisible(state.busy && devices == null)) {
+        LoadingSkeleton { repeat(2) { SkeletonCard { SkeletonLine(0.65f); SkeletonLine(0.4f) } } }
     }
-    if (devices == null && !busy) Text("Atualize para carregar os dispositivos.")
-    if (devices?.isEmpty() == true) Text("Nenhum dispositivo ativo encontrado.")
-    devices?.forEach { device ->
-        OutlinedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text(device.label, style = MaterialTheme.typography.titleMedium)
-                Text(if (device.platform == "android") "Android" else "iOS")
-                Text("Último acesso: ${device.lastUsedAt.take(10)}", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { selected = device }, enabled = !busy) { Text("Encerrar sessão") }
-            }
+    if (devices == null && !state.busy) SupportingText(AccountStrings.devicesNotLoaded)
+    if (devices != null && devices.isEmpty()) SupportingText(AccountStrings.noDevices)
+    devices.orEmpty().forEach { device ->
+        PanelCard {
+            BodyText(device.label)
+            SupportingText(
+                AccountStrings.lastUse(
+                    AccountStrings.platform(device.platform), formatDeviceDate(device.lastUsedAt, deviceUtcOffsetMinutes()),
+                ),
+            )
+            QuietButton(AccountStrings.endSession, { ending = device.id }, enabled = !state.busy, destructive = true)
         }
     }
-    OutlinedButton(onClick = onRefresh, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Atualizar dispositivos") }
-    Button(onClick = onLogout, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Sair desta conta") }
-    selected?.let { device ->
-        AlertDialog(onDismissRequest = { selected = null }, title = { Text("Encerrar sessão?") },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-            text = { Text("O dispositivo ${device.label} precisará entrar novamente. Os dados locais dele não serão apagados.") },
-            confirmButton = { TextButton(onClick = { selected = null; onRevoke(device.id) }) { Text("Encerrar sessão") } },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text("Cancelar") } })
+    QuietButton(AccountStrings.refreshDevices, state::refresh, enabled = !state.busy)
+    SecondaryButton(AccountStrings.signOut, state::signOut, enabled = !state.busy)
+
+    devices?.firstOrNull { it.id == ending }?.let { device ->
+        ConfirmDialog(
+            title = AccountStrings.endSessionTitle,
+            confirmLabel = AccountStrings.endSession,
+            destructive = true,
+            onDismiss = { ending = null },
+            onConfirm = {
+                ending = null
+                state.revoke(device.id)
+            },
+        ) { BodyText(AccountStrings.endSessionBody(device.label)) }
     }
 }

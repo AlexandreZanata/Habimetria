@@ -1,79 +1,78 @@
 package vault.ui.property
 
-// Imóveis-specific pt-BR strings. Shared loading/retry strings stay in
-// vault.ui.Strings; detail/history/filter copy lives here so the shared
-// file stays small and the feature owns its wording.
+import vault.ui.Strings
+
+// The list of Properties and one Property page. Removal and cover have
+// their text here too; later problems have their own file.
 object PropertyStrings {
-    const val inspectionAddressTitle = "Endereço do imóvel"
-    const val rentalMode = "Locação"
-    const val technicalMode = "Profissional"
-    const val profileTitle = "Tipo de vistoria"
-    const val profileHint = "Escolha o tipo de vistoria para este imóvel."
-    const val rentalModeHint = "Registre as condições do imóvel na entrada ou na saída de uma locação."
-    const val technicalModeHint = "Documente a vistoria com responsável, escopo e ART/RRT declarados."
-    const val listTitle = "Meus imóveis"
-    const val listBody = "Consulte os endereços cadastrados e suas vistorias."
-    const val detail = "Detalhe do imóvel"
-    const val history = "Vistorias do imóvel"
-    const val filterAll = "Todas"
-    const val filterDraft = "Em andamento"
-    const val filterSealed = "Seladas"
-    const val draftLabel = "Em andamento"
-    const val sealedLabel = "Selada"
-    const val noInspections = "Nenhuma vistoria ainda"
-    const val noMatch = "Nenhuma vistoria neste filtro."
-    const val historyFilterHint = "Selecione outro filtro para ver as vistorias deste imóvel."
-    const val emptyHistoryHint = "Toque em Nova vistoria para começar."
-    const val archivedHistoryHint = "Restaure o imóvel para iniciar uma vistoria."
-    const val openDetail = "Abrir"
-    const val search = "Buscar imóvel"
-    const val searchHint = "Nome ou endereço"
+    const val active = "Ativos"
+    const val archivedFilter = "Arquivados"
+    const val search = "Buscar por nome ou endereço"
     const val clearSearch = "Limpar busca"
-    const val openProperty = "Abrir imóvel"
-    const val noPropertyMatch = "Nenhum imóvel encontrado para esta busca."
-    const val propertyNotFound = "Imóvel não encontrado neste dispositivo."
-    const val closeCreateForm = "Fechar cadastro"
-    const val deleteTitle = "Excluir imóvel?"
-    const val deleteBody =
-        "O cadastro vazio deste imóvel será apagado neste dispositivo. " +
-            "Não há vistorias, fotos ou relatórios aqui — nada mais muda."
-    const val deleteConfirm = "Excluir"
-    const val deletedOk = "Imóvel excluído."
+    const val noResults = "Nenhum imóvel com esse nome ou endereço."
+    const val emptyTitle = "Nenhum imóvel ainda"
+    const val emptyBody = "O endereço é cadastrado quando você começa a primeira vistoria dele."
+    const val allArchived = "Todos os seus imóveis estão arquivados."
+
+    const val noInspections = "Nenhuma vistoria ainda"
+
+    fun inProgress(kind: String) = "${Strings.kindTitle(kind)} em andamento"
+
+    fun inProgress(count: Int) = "$count vistorias em andamento"
+
+    // "Entrada concluída em 12/01/2026"
+    fun concluded(kind: String, date: String?): String {
+        val name = if (kind in rentalKinds) Strings.kind(kind) else Strings.kindTitle(kind)
+        return if (date == null) "$name concluída" else "$name concluída em $date"
+    }
+
+    const val archivedTitle = "Imóvel arquivado"
+    const val archivedNote =
+        "As vistorias, as fotos e os PDFs continuam guardados neste celular. Restaure o imóvel para começar outra vistoria."
+
+    const val coverDescription = "Foto de capa do imóvel"
+    const val chooseCover = "Escolher foto de capa"
+    const val changeCover = "Trocar foto de capa"
+    const val removeCover = "Remover foto"
+    const val removeCoverTitle = "Remover a foto de capa?"
+    const val removeCoverBody = "Ela sai deste aplicativo. As fotos das vistorias não mudam."
+    const val coverFailed = "Não deu para usar esse arquivo. A capa não mudou. Escolha outra imagem, de até 50 MB."
+
+    const val options = "Opções do imóvel"
+    const val editData = "Editar nome e endereço"
+    const val dataTitle = "Nome e endereço"
+    const val unsaved = "Há alterações que ainda não foram salvas."
+    const val discard = "Descartar alterações"
+    const val nickname = "Nome para identificar (${Strings.optional})"
+    const val nicknameExample = "Exemplo: Casa da praia"
+    const val concludedKeepAddress = "Nos PDFs das vistorias já concluídas continua o endereço de quando elas foram finalizadas."
+    const val dataSaved = "Nome e endereço salvos"
+
+    const val archive = "Arquivar imóvel"
+    const val archiveSupporting = "Sai da lista de ativos. Nada é apagado."
     const val archiveTitle = "Arquivar imóvel?"
     const val archiveBody =
-        "O imóvel sai das listas ativas, mas vistorias, fotos e relatórios " +
-            "ficam guardados neste dispositivo e podem ser restaurados. " +
-            "Nada é apagado."
+        "Ele sai da lista de imóveis ativos. As vistorias, as fotos e os PDFs continuam guardados neste celular, " +
+            "e você pode restaurar o imóvel quando quiser."
     const val archiveConfirm = "Arquivar"
-    const val archivedOk = "Imóvel arquivado."
-    const val blockedByHistory =
-        "Este imóvel ganhou histórico e não pode mais ser excluído. " +
-            "Ele pode ser arquivado."
-    const val removeFailed = "Não foi possível remover. Tente de novo."
-    const val propertyData = "Dados"
-    const val removeShort = "Remover"
-    const val optionsDescription = "Opções do imóvel"
-    const val dataTitle = "Dados do imóvel"
-    const val editData = "Editar dados"
-    const val closeDataEdit = "Fechar edição"
-    const val dataHint = "Nome e endereço"
-    const val dataSaved = "Dados salvos."
-    const val visibilityActive = "Ativos"
-    const val visibilityArchived = "Arquivados"
-    const val archivedBadge = "Arquivado"
-    const val noArchived = "Nenhum imóvel arquivado."
-    const val restoreAction = "Restaurar imóvel"
-    const val restoredOk = "Imóvel restaurado."
-    const val archivedHint = "Veja em Arquivados."
-    const val coverTitle = "Foto de capa"
-    const val coverPick = "Adicionar foto de capa"
-    const val coverChange = "Trocar foto"
-    const val coverRemove = "Remover foto"
-    const val archivedDetailNote =
-        "Imóvel arquivado. Vistorias, fotos e relatórios ficam guardados " +
-            "neste dispositivo. Restaure para iniciar uma nova vistoria."
+    const val archivedDone = "Imóvel arquivado"
+    const val restore = "Restaurar imóvel"
+    const val restoredDone = "Imóvel restaurado"
 
-    // History rows keep archived inspections listed with an explicit label.
-    fun archivedSuffix(label: String, archived: Boolean): String =
-        if (archived) "$label · $archivedBadge" else label
+    const val delete = "Excluir imóvel"
+    const val deleteTitle = "Excluir imóvel?"
+    const val deleteBody = "Não há vistorias neste imóvel. O endereço, o nome e a foto de capa serão apagados deste celular. Não dá para desfazer."
+    const val deletedDone = "Imóvel excluído"
+    const val deleteRefused = "Este imóvel recebeu novos registros e não foi excluído."
+
+    fun deleteFirst(inspections: Int, problems: Int): String {
+        val records = listOfNotNull(
+            Strings.plural(inspections, "vistoria", "vistorias").takeIf { inspections > 0 },
+            Strings.problems(problems).takeIf { problems > 0 },
+        )
+        return "Para excluir o imóvel, exclua antes o que foi registrado nele: ${records.joinToString(" e ")}."
+    }
+
+    const val keptByAccount = "Não pode ser excluído porque está ligado a uma conta. Você pode arquivar o imóvel."
+    const val keptByRental = "Não pode ser excluído porque tem um aluguel registrado. Você pode arquivar o imóvel."
 }

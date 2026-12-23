@@ -1,11 +1,16 @@
-# Connected account screens
+# Optional hosted account
 
-`AccountScreen.kt` coordinates an explicitly entered HTTPS server and account
-flows; `AccountForms.kt` renders registration, verification, login and recovery.
-The shared account `AccountProof.kt` extracts bounded purpose-specific proofs
-from email links.
-`AccountDevices.kt` renders the authenticated profile, device revocation and
-logout, including the distinction between local and unconfirmed remote logout.
-Secrets are held only in transient Compose state and are not saved in navigation.
-The account entry is optional; local work remains independent. The native apps
-currently run in LOCAL_ONLY mode and have no owner-scoped cloud queue to cancel.
+Behavior: [service_monetization.md](../../../../../../../../docs/02-product/service_monetization.md).
+
+Shown only when the build carries an HTTPS hosted origin (`HostedService`).
+The user never types a server address. Secrets live in transient state and are
+not saved in navigation. Local work stays independent of the account.
+
+- [AccountDevices.kt](AccountDevices.kt): Who is signed in and which devices
+  can use the account.
+- [AccountForms.kt](AccountForms.kt): Sign in, sign up and recovery, one
+  question at a time.
+- [AccountScreen.kt](AccountScreen.kt): The optional hosted account.
+- [AccountState.kt](AccountState.kt): The signed-out and signed-in screens
+  over one hosted service.
+- [AccountStrings.kt](AccountStrings.kt): Text of the hosted account.

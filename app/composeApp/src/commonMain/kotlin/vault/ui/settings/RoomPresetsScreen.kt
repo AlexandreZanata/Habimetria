@@ -1,195 +1,143 @@
 package vault.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import vault.local.RoomPreset
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import vault.ui.AppContainer
-import vault.ui.ErrorText
-import vault.ui.ScreenTitle
-import vault.ui.LoadingSkeleton
-import vault.ui.SettingsRowSkeleton
-import vault.ui.rememberLoadingVisible
-import vault.ui.VaultTextField
-import vault.ui.userErrorMessage
-import vault.ui.VaultAlertDialog
+import vault.ui.Strings
+import vault.ui.components.ActionRow
+import vault.ui.components.BodyText
+import vault.ui.components.ConfirmDialog
+import vault.ui.components.ErrorNotice
+import vault.ui.components.PrimaryButton
+import vault.ui.components.QuietButton
+import vault.ui.components.RowDivider
+import vault.ui.components.RowsCard
+import vault.ui.components.ScrollScreen
+import vault.ui.components.SupportingText
+import vault.ui.components.rememberActionRunner
+import vault.ui.components.rememberLoader
+import vault.ui.components.rememberLoadingVisible
+import vault.ui.shell.LocalMessenger
+import vault.ui.start.RoomNameSheet
 
-// Cômodos padrão: preset room names managed once and copied into any
-// DRAFT inspection on demand. Whole-list edits here never touch rooms
-// already created or frozen in sealed inspections.
+// The Room names offered when an Inspection starts. What is shown is what
+// will be offered, including the built-in list while nothing was changed.
 @Composable
 fun RoomPresetsScreen(container: AppContainer) {
-    val scope = rememberCoroutineScope()
-    val local = container.local
-    var presets by remember { mutableStateOf<List<RoomPreset>?>(null) }
-    var draft by rememberSaveable { mutableStateOf("") }
-    var renaming by remember { mutableStateOf<RoomPreset?>(null) }
-    var renameText by rememberSaveable { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var error by rememberSaveable { mutableStateOf<String?>(null) }
-
-    suspend fun load() {
-        try {
-            presets = local?.roomPresets?.list()
-        } catch (e: Exception) {
-            error = userErrorMessage(e)
+    val presets = container.session.roomPresets
+    val data = rememberLoader { presets.suggestionList() }
+    val value = data.value
+    if (value == null) {
+        val loading = rememberLoadingVisible(data.error == null)
+        ScrollScreen {
+            ErrorNotice(data.error, onRetry = data::reload)
+            if (loading) RowsSkeleton()
         }
+        return
+    }
+    val action = rememberActionRunner()
+    val messenger = LocalMessenger.current
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var renaming by rememberSaveable { mutableStateOf<String?>(null) }
+    var restoring by rememberSaveable { mutableStateOf(false) }
+    // An edit starts from the list on screen: until the changed one arrives,
+    // removing the next name would bring the first one back.
+    val showChange: suspend () -> Unit = {
+        data.reload()
+        snapshotFlow { data.value !== value || data.error != null }.first { it }
     }
 
-    LaunchedEffect(local) { load() }
-
-    val showLoading = rememberLoadingVisible(presets == null && error == null)
-
-    fun run(work: suspend () -> Unit) {
-        scope.launch {
-            busy = true
-            error = null
-            try {
-                work()
-                load()
-            } catch (e: Exception) {
-                error = userErrorMessage(e)
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            ScreenTitle(SettingsStrings.roomPresetsTitle)
-            Text(
-                SettingsStrings.roomPresetsHint,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        item { ErrorText(error) }
-        if (showLoading) {
-            item(key = "loading") {
-                LoadingSkeleton(spacing = 8.dp) { repeat(3) { SettingsRowSkeleton(withSwitch = false) } }
-            }
-        } else if (presets == null) {
-            // Grace period: data is on its way, paint nothing yet.
-        } else {
-            if (presets!!.isEmpty()) {
-                item {
-                    Text(
-                        SettingsStrings.roomPresetsEmpty,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            items(presets!!, key = { it.id }) { preset ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            preset.label,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        IconButton(
-                            onClick = { renaming = preset; renameText = preset.label },
-                            enabled = !busy,
-                        ) {
-                            Icon(
-                                Icons.Filled.Edit,
-                                contentDescription = SettingsStrings.renameRoomPresetDescription,
+    ScrollScreen(footer = { PrimaryButton(SettingsStrings.addRoom, { adding = true }, icon = Icons.Filled.Add) }) {
+        ErrorNotice(data.error, onRetry = data::reload)
+        SupportingText(SettingsStrings.roomsBody)
+        RowsCard {
+            value.names.forEachIndexed { index, name ->
+                if (index > 0) RowDivider()
+                RoomRow(
+                    name, enabled = !action.busy, removable = value.names.size > 1,
+                    onRename = { renaming = name },
+                    onRemove = {
+                        action.run {
+                            withContext(Dispatchers.Default) { presets.removeSuggestion(value, name) }
+                            showChange()
+                            messenger.showRemoved(
+                                container, SettingsStrings.roomRemoved(name),
+                                undo = { presets.putBackSuggestion(value, name) }, onUndone = data::reload,
                             )
                         }
-                        IconButton(
-                            onClick = { run { local?.roomPresets?.delete(preset.id) } },
-                            enabled = !busy,
-                        ) {
-                            Icon(
-                                Icons.Filled.Delete,
-                                contentDescription = SettingsStrings.deleteRoomPresetDescription,
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                VaultTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    label = SettingsStrings.newRoomPresetLabel,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(
-                    onClick = { run { local?.roomPresets?.add(draft); draft = "" } },
-                    enabled = !busy && draft.isNotBlank(),
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = SettingsStrings.addRoomPreset)
-                }
-            }
-        }
-    }
-
-    renaming?.let { target ->
-        VaultAlertDialog(
-            onDismissRequest = { renaming = null },
-            title = { Text(SettingsStrings.renameRoomPresetTitle) },
-            text = {
-                VaultTextField(
-                    value = renameText,
-                    onValueChange = { renameText = it },
-                    label = SettingsStrings.newRoomPresetLabel,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = renameText.isNotBlank() && !busy,
-                    onClick = {
-                        run { local?.roomPresets?.rename(target.id, renameText) }
-                        renaming = null
                     },
-                ) { Text(SettingsStrings.renameConfirm) }
+                )
+            }
+        }
+        if (value.names.size == 1) SupportingText(SettingsStrings.lastRoom)
+        if (!restoring) ErrorNotice(action.error)
+        if (value.changed) QuietButton(SettingsStrings.originalRooms, { restoring = true }, enabled = !action.busy)
+    }
+
+    if (adding) {
+        RoomNameSheet(
+            SettingsStrings.addRoom, initial = "", confirmLabel = Strings.add, existing = value.names,
+            onConfirm = {
+                withContext(Dispatchers.Default) { presets.addSuggestion(value, it) }
+                data.reload()
             },
-            dismissButton = {
-                TextButton(onClick = { renaming = null }) { Text(SettingsStrings.renameCancel) }
-            },
+            onDismiss = { adding = false },
         )
     }
+    renaming?.takeIf { it in value.names }?.let { name ->
+        RoomNameSheet(
+            SettingsStrings.renameRoom, initial = name, confirmLabel = Strings.save, existing = value.names,
+            onConfirm = {
+                withContext(Dispatchers.Default) { presets.renameSuggestion(value, name, it) }
+                data.reload()
+            },
+            onDismiss = { renaming = null },
+        )
+    }
+    if (restoring) {
+        ConfirmDialog(
+            title = SettingsStrings.originalRoomsTitle,
+            confirmLabel = SettingsStrings.originalRooms,
+            destructive = true,
+            busy = action.busy,
+            onDismiss = { restoring = false },
+            onConfirm = {
+                action.run {
+                    withContext(Dispatchers.Default) { presets.restoreOriginalSuggestions() }
+                    showChange()
+                    restoring = false
+                    messenger.show(SettingsStrings.originalRoomsDone)
+                }
+            },
+        ) {
+            BodyText(SettingsStrings.originalRoomsBody)
+            ErrorNotice(action.error)
+        }
+    }
+}
+
+@Composable
+private fun RoomRow(name: String, enabled: Boolean, removable: Boolean, onRename: () -> Unit, onRemove: () -> Unit) {
+    ActionRow(name, onClick = null, trailing = {
+        Row {
+            IconButton(onRename, enabled = enabled) { Icon(Icons.Outlined.Edit, SettingsStrings.editRoom(name)) }
+            IconButton(onRemove, enabled = enabled && removable) {
+                Icon(Icons.Outlined.DeleteOutline, SettingsStrings.removeRoom(name))
+            }
+        }
+    })
 }
