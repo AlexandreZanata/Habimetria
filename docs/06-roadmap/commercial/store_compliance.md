@@ -30,10 +30,10 @@ Open, and owned by the owner:
 
 | Item | Why it blocks or matters |
 |---|---|
-| Application id and free or paid | Permanent, or not reversible, after the first release |
+| Last check of the application id `br.app.comerc.habimetria`, and free or paid | Permanent, or not reversible, after the first release |
 | Publisher account and identity check | Required to publish; a new personal account may need the tester period below |
 | Upload key created and stored | Required to upload |
-| Legal review of policy and terms, public address, contact | Google requires the policy in the listing **and** inside the app |
+| Legal review of policy and terms, contact, and publishing the [public pages](../../../store/site/README.md) | Google requires the policy in the listing **and** inside the app |
 | Store images from the final interface | Required to publish |
 | Full journey of the signed build on real phones | No capture-to-PDF journey of the shrunk build is recorded yet |
 | Google's rule against backups to the Drive | The API terms ask for written consent and Google has not said whether this function counts; see the [open decision](../../../store/google_drive_setup.md#open-decision-googles-rule-on-backups) |

@@ -34,18 +34,22 @@ key stops the build and names what is missing.
 |---|---|---|
 | `vault.versionCode` | `3` | Must grow with every upload, even a rejected one |
 | `vault.versionName` | `1.0.0` | Shown to the user and in `Sobre` |
-| `vault.applicationId` | `vault.app` | **Permanent after the first upload** |
-| `vault.privacyPolicyUrl` | empty | Public `https` page of the policy; opened from `Privacidade` and required by Play inside the app. While empty the entry is hidden and the release build says so |
+| `vault.applicationId` | `br.app.comerc.habimetria` | **Permanent after the first upload** |
+| `vault.privacyPolicyUrl` | empty | `https://habimetria.comerc.app.br/privacidade/` once [published](../../store/site/README.md); opened from `Privacidade` and required by Play inside the app. While empty the entry is hidden and the release build says so |
 | `vault.googleDrive` | `true` | Saving in the user's Google Drive, see below |
 
 Example: `make release-aab ARGS="-Pvault.versionCode=4 -Pvault.versionName=1.0.1"`.
 After a release, raise the defaults in `app/composeApp/build.gradle.kts`.
 
-The application id is an owner decision, still open. The store never lets it
-change: another id is another app, without the installed base, the reviews or
-the data already on the phones. Choose a name under a domain the publisher
-controls before the first upload. Only the id changes; the code namespace
-stays `vault.app` and the FileProvider authority follows the id.
+The application id follows `comerc.app.br`, a domain of the owner, chosen on
+2026-12-23. It can still change until the first upload; afterwards the store
+never allows it: another id is another app, without the installed base, the
+reviews or the data already on the phones. Only the id carries the domain. The
+code namespace stays `vault.app` and the FileProvider authority follows the id.
+
+Builds made before that change had the id `vault.app`. A phone that has one keeps
+it as a second app, with its own Inspections: nothing moves to the new one. Share the
+Reports still needed from the old app before uninstalling it.
 
 ## Google Drive
 

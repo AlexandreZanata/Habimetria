@@ -14,7 +14,7 @@
 
 Build `:composeApp:assembleDebugAndroidTest`, install the debug and test APKs
 without clearing data, then run
-`adb shell am instrument -w vault.app.test/vault.pdf.PdfDeviceRunner`.
+`adb shell am instrument -w br.app.comerc.habimetria.test/vault.pdf.PdfDeviceRunner`.
 Pull only the `pdf-device-probe` artifacts for independent visual/Go checks.
 Instrumented output records page counts, total render/export time and sampled
 process PSS (not a continuous allocation profile).

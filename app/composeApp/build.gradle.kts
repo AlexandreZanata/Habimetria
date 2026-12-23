@@ -72,7 +72,7 @@ android {
     namespace = "vault.app"
     compileSdk = 36
     defaultConfig {
-        applicationId = buildValue("vault.applicationId", "vault.app")
+        applicationId = buildValue("vault.applicationId", "br.app.comerc.habimetria")
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = buildValue("vault.testRunner", "vault.pdf.PdfDeviceRunner")

@@ -45,7 +45,7 @@ The filename is bounded ASCII letters/digits/dot/underscore/hyphen; no traversal
 absolute path, URL, inline credential, extra component or other namespace/store.
 Config errors identify the field, never echo its supplied value or secret data.
 Only the selected enabled provider requires its identifiers. Android currently
-builds as `vault.app`; this is not proof of publisher-console ownership. The iOS
+builds as `br.app.comerc.habimetria`; this is not proof of publisher-console ownership. The iOS
 host/app identity still needs its owner-controlled C28 qualification.
 
 ## Secrets and provider truth

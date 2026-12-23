@@ -10,6 +10,6 @@ and device model/OS are printed; probe credentials/key are removed.
 Build `:composeApp:assembleDebug :composeApp:assembleDebugAndroidTest
 -Pvault.testRunner=vault.account.AccountStorageRunner` (one command), install
 both APKs in place and run `adb shell am instrument -w
-vault.app.test/vault.account.AccountStorageRunner`. The Gradle property selects
+br.app.comerc.habimetria.test/vault.account.AccountStorageRunner`. The Gradle property selects
 the test APK runner; the default remains PdfDeviceRunner. This is automated evidence,
 not owner device/locked-screen/accessibility or release acceptance.

@@ -11,7 +11,7 @@ store client or native checkout to activate in this delivery.
 1. Keep both providers and new purchases false for default/local operation.
    No secret mount, store identity or provider network call is required.
 2. Prepare an isolated sandbox deployment and its independently verified app
-   identities. Match actual app/store values; never change vault.app or invent
+   identities. Match actual app/store values; never change the application id or invent
    an iOS publisher identity just to satisfy configuration. Production commerce
    requires APP_ENV=production and the existing strong server-signing settings.
 3. Provision regular credential files under an operator-controlled root with

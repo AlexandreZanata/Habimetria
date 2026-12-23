@@ -12,7 +12,7 @@ android {
         minSdk = 28
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Same property and default as composeApp/build.gradle.kts.
-        val target = providers.gradleProperty("vault.applicationId").getOrElse("vault.app")
+        val target = providers.gradleProperty("vault.applicationId").getOrElse("br.app.comerc.habimetria")
         buildConfigField("String", "TARGET_PACKAGE", "\"$target\"")
     }
 
