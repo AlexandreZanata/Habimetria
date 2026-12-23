@@ -43,7 +43,7 @@ internal object ReportDataStrings {
     const val cau = "CAU (RRT)"
     const val crea = "CREA (ART)"
 
-    const val document = "PDF da ART/RRT"
+    fun document(type: String) = "PDF da $type"
     const val documentHelp = "Arquivo PDF de até 10 MB. É obrigatório para finalizar."
     const val chooseDocument = "Escolher PDF"
     const val replaceDocument = "Trocar PDF"
@@ -73,8 +73,9 @@ internal object ReportDataStrings {
         ReportDeclaration.AUTHOR -> "autoria e revisão dos dados"
     }
 
-    fun declaration(declaration: ReportDeclaration, technical: Boolean): String = when (declaration) {
-        ReportDeclaration.RESPONSIBILITY -> "Declaro que a ART/RRT anexada está registrada e corresponde a este serviço."
+    // `type` is ART, RRT, or both until the council is chosen.
+    fun declaration(declaration: ReportDeclaration, technical: Boolean, type: String): String = when (declaration) {
+        ReportDeclaration.RESPONSIBILITY -> "Declaro que a $type anexada está registrada e corresponde a este serviço."
         ReportDeclaration.ATTRIBUTIONS -> "Declaro habilitação e atribuições para este serviço."
         ReportDeclaration.STANDARDS -> "Revisei as normas e exigências aplicáveis ao escopo e à localidade."
         ReportDeclaration.AUTHOR ->
@@ -97,7 +98,7 @@ internal object ReportDataStrings {
     // Only messages written by our own checks are recognized; anything
     // else gets a sentence that is always true.
     fun documentProblem(message: String?): String = when (message) {
-        "responsibility document must be PDF" -> "Esse arquivo não é um PDF. Escolha o PDF da ART/RRT."
+        "responsibility document must be PDF" -> "Esse arquivo não é um PDF. Escolha outro."
         "file too large", "document too large" -> "O arquivo passa de 10 MB. Escolha um PDF menor."
         "empty file" -> "Esse arquivo está vazio. Escolha outro."
         else -> "O arquivo não foi anexado. Os outros dados continuam salvos. Escolha o PDF de novo."

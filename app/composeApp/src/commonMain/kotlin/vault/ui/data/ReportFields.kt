@@ -23,12 +23,12 @@ internal class ReportView(val form: ReportForm, val focus: FormFocus, val asked:
 }
 
 @Composable
-internal fun ReportInputField(view: ReportView, input: ReportInput) = FormField(
+internal fun ReportInputField(view: ReportView, input: ReportInput, answered: Boolean = false) = FormField(
     style = input.style,
     label = view.label(input),
     text = view.draft.text(input),
     onChange = { view.draft.type(input, it) },
-    modifier = Modifier.focusTarget(view.focus, input.key),
+    modifier = Modifier.focusTarget(view.focus, input.key, byTap = answered && view.draft.text(input).isBlank()),
     problem = view.draft.problem(input),
     asked = view.asked,
 )
@@ -60,10 +60,10 @@ internal fun DeclarationRow(view: ReportView, declaration: ReportDeclaration, en
     val checked = declaration.read(draft.value)
     val missing = draft.issues.any { it.field == declaration.field }
     CheckRow(
-        title = ReportDataStrings.declaration(declaration, draft.technical),
+        title = ReportDataStrings.declaration(declaration, draft.technical, ReportLabels.documentType(draft.value)),
         checked = checked,
         onCheckedChange = { draft.declare(declaration, it) },
-        modifier = Modifier.focusTarget(view.focus, declaration.field.name),
+        modifier = Modifier.focusTarget(view.focus, declaration.field.name, byTap = true),
         supporting = when {
             !enabled -> waiting
             declaration in draft.toConfirm -> ReportDataStrings.confirmAgain

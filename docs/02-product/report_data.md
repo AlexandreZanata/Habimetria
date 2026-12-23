@@ -13,7 +13,9 @@ signed Manifest. Authorship rules:
   e-mail) shows its message under the field, is not stored, and never
   discards the other fields. Leaving with one pending says which.
 - `ReportDetails.issues(kind)` names every missing or invalid field in form
-  order. Review lists them; tapping one opens the form at that field.
+  order. Review lists them; tapping one opens the form at that field. The
+  keyboard opens only when the answer has to be typed: a field with ready
+  answers, a choice, a file or a declaration is shown without it.
   `validate(kind)` stays the authority for sealing.
 - Dates use a date picker and are stored as `YYYY-MM-DD`; state is a list.
 - A CPF is stored and printed with its punctuation. On screen it is covered
@@ -33,7 +35,9 @@ appears under `Outros campos preenchidos`, so nothing unseen is ever sealed.
 Sections, each showing `Completo` or `Faltam N`: service, responsible
 professional, ART/RRT, scope and method, analysis and conclusions,
 references, PDF appearance and, last, the professional's declarations.
-The consultation source and date are shown together behind one switch.
+Until the council is chosen the texts say `ART/RRT`; then they name the one
+that applies. The consultation source and date are shown together behind one
+switch.
 Suggested text is inserted only by an explicit tap. Analysis and conclusions
 are never generated.
 

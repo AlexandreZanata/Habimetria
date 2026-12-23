@@ -45,7 +45,7 @@ internal fun CouncilChoice(view: ReportView) {
     val draft = view.draft
     val selected = Council.entries.firstOrNull { it.code == draft.value.council && it.document == draft.value.responsibilityType }
     CouncilChips(
-        selected, Modifier.focusTarget(view.focus, ReportField.COUNCIL.name), problem = view.missing(ReportField.COUNCIL),
+        selected, Modifier.focusTarget(view.focus, ReportField.COUNCIL.name, byTap = true), problem = view.missing(ReportField.COUNCIL),
     ) { council ->
         val next = council.takeUnless { it == selected && !draft.technical }
         draft.change { it.copy(council = next?.code.orEmpty(), responsibilityType = next?.document.orEmpty()) }

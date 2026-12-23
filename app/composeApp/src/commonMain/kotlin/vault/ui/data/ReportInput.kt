@@ -22,7 +22,7 @@ internal enum class ReportInput(
     CONTRACT(InputStyle.CODE, null, { it.context.contractReference }, { d, t -> d.context { copy(contractReference = t) } }),
 
     AUTHOR_NAME(InputStyle.NAME, ReportField.AUTHOR_NAME, { it.authorName }, { d, t -> d.copy(authorName = t) }),
-    AUTHOR_TITLE(InputStyle.NAME, ReportField.AUTHOR_TITLE, { it.authorTitle }, { d, t -> d.copy(authorTitle = t) }),
+    AUTHOR_TITLE(InputStyle.TITLE, ReportField.AUTHOR_TITLE, { it.authorTitle }, { d, t -> d.copy(authorTitle = t) }),
     AUTHOR_ROLE(InputStyle.SENTENCE, null, { it.authorRole }, { d, t -> d.copy(authorRole = t) }),
     COUNCIL_STATE(InputStyle.STATE, ReportField.COUNCIL_STATE, { it.councilState }, { d, t -> d.copy(councilState = t) }),
     REGISTRATION(InputStyle.CODE, ReportField.REGISTRATION, { it.registration }, { d, t -> d.copy(registration = t) }),

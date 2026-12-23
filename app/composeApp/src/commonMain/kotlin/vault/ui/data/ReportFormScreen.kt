@@ -67,7 +67,7 @@ internal fun ReportFormScreen(container: AppContainer, form: ReportForm, field: 
     }) {
         ScreenHeading(ReportDataStrings.title, if (draft.technical) ReportDataStrings.technicalBody else ReportDataStrings.rentalBody)
         draft.issues.firstOrNull { it.field == ReportField.TOTAL_LENGTH }?.let {
-            ErrorNotice(reportIssueText(it), Modifier.focusTarget(focus, it.field.name))
+            ErrorNotice(reportIssueText(it), Modifier.focusTarget(focus, it.field.name, byTap = true))
         }
         FillFromProfile(form)
         val toggle = { name: String -> open = if (name in open) open - name else open + name }

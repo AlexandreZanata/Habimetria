@@ -20,16 +20,19 @@ import vault.ui.shell.LocalMessenger
 private const val KIB = 1024L
 private const val MIB = KIB * KIB
 
+private val ReportView.documentLabel: String
+    get() = ReportDataStrings.document(ReportLabels.documentType(draft.value))
+
 // The attached ART/RRT: name, size and the way to choose another.
 @Composable
 internal fun ReportDocumentField(view: ReportView) {
     val attachment = view.form.attachment
     val document = view.draft.value.responsibilityDocument
     Column(
-        Modifier.focusTarget(view.focus, ReportField.RESPONSIBILITY_DOCUMENT.name),
+        Modifier.focusTarget(view.focus, ReportField.RESPONSIBILITY_DOCUMENT.name, byTap = true),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(ReportDataStrings.document, style = MaterialTheme.typography.titleSmall)
+        Text(view.documentLabel, style = MaterialTheme.typography.titleSmall)
         SupportingText(document?.let { "${it.name} · ${fileSizeText(it.size)}" } ?: ReportDataStrings.documentHelp)
         if (attachment.busy) {
             BusyStatus(ReportDataStrings.attaching)
@@ -51,7 +54,7 @@ internal fun ReportDocumentField(view: ReportView) {
 internal fun LeftoverDocument(view: ReportView) {
     val document = view.draft.value.responsibilityDocument ?: return
     val messenger = LocalMessenger.current
-    SupportingText("${ReportDataStrings.document}: ${document.name}")
+    SupportingText("${view.documentLabel}: ${document.name}")
     SecondaryButton(ReportDataStrings.removeDocument, {
         view.draft.change { it.copy(responsibilityDocument = null) }
         messenger.show(ReportDataStrings.documentRemoved, Strings.undo) { view.draft.attach(document) }

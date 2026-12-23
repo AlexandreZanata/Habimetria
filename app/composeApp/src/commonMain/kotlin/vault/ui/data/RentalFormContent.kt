@@ -16,7 +16,7 @@ internal fun RentalFormContent(view: ReportView, moreOpen: Boolean, onToggleMore
         SwitchRow(ReportDataStrings.identify, draft.identified, draft::identify, supporting = ReportDataStrings.identifyHint)
         if (draft.identified) {
             ReportInputField(view, ReportInput.AUTHOR_NAME)
-            ReportInputField(view, ReportInput.AUTHOR_ROLE)
+            ReportInputField(view, ReportInput.AUTHOR_ROLE, answered = true)
             SuggestedAnswers(view, ReportInput.AUTHOR_ROLE, ReportSuggestions.roles)
             KeepProfile(view.form)
         }

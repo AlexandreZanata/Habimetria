@@ -37,7 +37,7 @@ private fun SectionContent(view: ReportView, section: ReportSection) = when (sec
 @Composable
 private fun ServiceFields(view: ReportView) {
     ReportInputField(view, ReportInput.PARTICIPANTS)
-    ReportInputField(view, ReportInput.PURPOSE)
+    ReportInputField(view, ReportInput.PURPOSE, answered = true)
     SuggestedAnswers(view, ReportInput.PURPOSE, ReportSuggestions.purposes)
     ReportInputField(view, ReportInput.INSPECTION_DATE)
     ReportInputField(view, ReportInput.MUNICIPALITY)
@@ -48,7 +48,7 @@ private fun ServiceFields(view: ReportView) {
 @Composable
 private fun AuthorFields(view: ReportView) {
     ReportInputField(view, ReportInput.AUTHOR_NAME)
-    ReportInputField(view, ReportInput.AUTHOR_TITLE)
+    ReportInputField(view, ReportInput.AUTHOR_TITLE, answered = true)
     SuggestedAnswers(view, ReportInput.AUTHOR_TITLE, ReportSuggestions.titles)
     CouncilChoice(view)
     ReportInputField(view, ReportInput.COUNCIL_STATE)
@@ -72,18 +72,18 @@ private fun ResponsibilityFields(view: ReportView) {
 
 @Composable
 private fun ScopeFields(view: ReportView) {
-    ReportInputField(view, ReportInput.SCOPE)
+    ReportInputField(view, ReportInput.SCOPE, answered = true)
     SuggestedText(view, ReportInput.SCOPE, ReportSuggestions.scope(view.form.facts))
-    ReportInputField(view, ReportInput.METHODS)
+    ReportInputField(view, ReportInput.METHODS, answered = true)
     SuggestedText(view, ReportInput.METHODS, ReportSuggestions.methods)
-    ReportInputField(view, ReportInput.LIMITATIONS)
+    ReportInputField(view, ReportInput.LIMITATIONS, answered = true)
     SuggestedText(view, ReportInput.LIMITATIONS, ReportSuggestions.limitations)
     ReportInputField(view, ReportInput.DOCUMENTS_REVIEWED)
 }
 
 @Composable
 private fun ConclusionFields(view: ReportView) {
-    ReportInputField(view, ReportInput.SUMMARY)
+    ReportInputField(view, ReportInput.SUMMARY, answered = true)
     SuggestedText(view, ReportInput.SUMMARY, ReportSuggestions.summary(view.form.facts))
     ReportInputField(view, ReportInput.ANALYSIS)
     ReportInputField(view, ReportInput.CONCLUSIONS)

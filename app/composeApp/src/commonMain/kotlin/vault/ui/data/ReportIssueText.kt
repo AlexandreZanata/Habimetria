@@ -7,7 +7,7 @@ import vault.local.ReportIssueKind
 private const val TOO_LONG = "Os textos passaram do limite do relatório. Reduza o maior deles."
 
 // What to do about one missing or refused field, in one sentence. Used
-// under the field and in Review.
+// under the field and in Review, always next to the name of the field.
 internal fun reportIssueText(issue: ReportIssue): String {
     val missing = issue.kind == ReportIssueKind.MISSING
     return when (issue.field) {
@@ -23,10 +23,10 @@ internal fun reportIssueText(issue: ReportIssue): String {
         ReportField.CPF -> "Confira os números do CPF ou deixe em branco."
         ReportField.EMAIL -> "Confira o e-mail ou deixe em branco."
         ReportField.PHONE -> "Use até 40 caracteres no telefone."
-        ReportField.RESPONSIBILITY_REFERENCE -> "Informe o número da ART/RRT."
+        ReportField.RESPONSIBILITY_REFERENCE -> "Informe o número do documento."
         ReportField.RESPONSIBILITY_DOCUMENT ->
-            if (missing) "Anexe o PDF da ART/RRT." else "O PDF da ART/RRT não está mais disponível neste celular. Anexe de novo."
-        ReportField.RESPONSIBILITY_ACK -> "Confirme que a ART/RRT está registrada e corresponde ao serviço."
+            if (missing) "Anexe o PDF do documento." else "O PDF não está mais disponível neste celular. Anexe de novo."
+        ReportField.RESPONSIBILITY_ACK -> "Confirme que o documento está registrado e corresponde ao serviço."
         ReportField.SCOPE -> "Descreva o objeto e o escopo."
         ReportField.METHODS -> "Descreva os métodos usados."
         ReportField.LIMITATIONS -> "Informe as limitações da vistoria."

@@ -15,6 +15,7 @@ internal enum class InputStyle(
     private val keyboard: KeyboardType = KeyboardType.Text,
 ) {
     NAME(capitals = KeyboardCapitalization.Words),
+    TITLE(capitals = KeyboardCapitalization.Sentences),
     PEOPLE(singleLine = false, capitals = KeyboardCapitalization.Words),
     SENTENCE(singleLine = false, capitals = KeyboardCapitalization.Sentences),
     LONG(singleLine = false, minLines = LONG_TEXT_LINES, capitals = KeyboardCapitalization.Sentences),

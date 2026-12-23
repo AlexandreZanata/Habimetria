@@ -11,7 +11,7 @@ internal enum class ProfileInput(
     override val write: (AuthorProfile, String) -> AuthorProfile,
 ) : FormInput<AuthorProfile> {
     NAME(InputStyle.NAME, "Nome completo", { it.name }, { p, t -> p.copy(name = t) }),
-    TITLE(InputStyle.NAME, "Profissão ou título", { it.title }, { p, t -> p.copy(title = t) }),
+    TITLE(InputStyle.TITLE, "Profissão ou título", { it.title }, { p, t -> p.copy(title = t) }),
     COMPANY(InputStyle.NAME, "Empresa", { it.company }, { p, t -> p.copy(company = t) }),
     COUNCIL_STATE(InputStyle.STATE, "UF do conselho", { it.councilState }, { p, t -> p.copy(councilState = t) }),
     REGISTRATION(InputStyle.CODE, "Número do registro", { it.registration }, { p, t -> p.copy(registration = t) }),

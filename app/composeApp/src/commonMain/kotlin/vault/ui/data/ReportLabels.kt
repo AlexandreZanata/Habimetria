@@ -64,8 +64,8 @@ internal object ReportLabels {
         return when (field) {
             ReportField.TOTAL_LENGTH -> "Tamanho dos textos"
             ReportField.COUNCIL -> ReportDataStrings.council
-            ReportField.RESPONSIBILITY_DOCUMENT -> ReportDataStrings.document
-            ReportField.RESPONSIBILITY_ACK -> "Declaração da ART/RRT"
+            ReportField.RESPONSIBILITY_DOCUMENT -> ReportDataStrings.document(documentType(details))
+            ReportField.RESPONSIBILITY_ACK -> "Declaração da ${documentType(details)}"
             ReportField.ATTRIBUTIONS_ACK -> "Declaração de habilitação e atribuições"
             ReportField.STANDARDS_ACK -> "Declaração de revisão das normas"
             ReportField.AUTHOR_ACK -> "Declaração de autoria"
