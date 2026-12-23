@@ -13,11 +13,7 @@ fun reportFileName(
     version: Int,
     extension: String,
 ): String {
-    val title = when (kind) {
-        KIND_TECHNICAL -> "Vistoria técnica"
-        KIND_EXIT -> "Vistoria de saída"
-        else -> "Vistoria de entrada"
-    }
+    val title = inspectionTitle(kind)
     val suffix = "." + extension.lowercase().filter { it in 'a'..'z' || it in '0'..'9' }
     fun name(label: String) = listOf(title, label, printedDate(sealedAtDevice), if (version > 1) "v$version" else "")
         .filter { it.isNotEmpty() }.joinToString(" - ") + suffix
@@ -29,8 +25,14 @@ fun reportFileName(
     return name(label)
 }
 
+internal fun inspectionTitle(kind: String): String = when (kind) {
+    KIND_TECHNICAL -> "Vistoria técnica"
+    KIND_EXIT -> "Vistoria de saída"
+    else -> "Vistoria de entrada"
+}
+
 // The same calendar day the PDF prints, which is the device's, not UTC's.
-private fun printedDate(sealedAtDevice: String): String {
+internal fun printedDate(sealedAtDevice: String): String {
     val printed = formatSealedAtDevice(sealedAtDevice).take(10).split('/')
     val day = if (printed.size == 3) printed.reversed().joinToString("-") else sealedAtDevice.take(10)
     return day.takeIf(::validReportDate).orEmpty()
@@ -38,12 +40,13 @@ private fun printedDate(sealedAtDevice: String): String {
 
 // Accents stay. Characters Windows, Android or iOS refuse, commas and
 // invisible controls go; a slash becomes a hyphen to keep "12/B" readable.
-private fun fileNameText(raw: String): String = buildString {
+internal fun fileNameText(raw: String, refused: String = "$REFUSED_CHARS,"): String = buildString {
     for (ch in raw) when {
         ch == '/' || ch == '\\' -> append('-')
-        ch in "<>:\"|?*," || ch.isWhitespace() || ch.category in INVISIBLE -> append(' ')
+        ch in refused || ch.isWhitespace() || ch.category in INVISIBLE -> append(' ')
         else -> append(ch)
     }
 }.split(' ').filter { it.isNotEmpty() }.joinToString(" ").trim(' ', '.', '-')
 
+internal const val REFUSED_CHARS = "<>:\"|?*"
 private val INVISIBLE = setOf(CharCategory.CONTROL, CharCategory.FORMAT)

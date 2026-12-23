@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import okio.ByteString.Companion.toByteString
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import vault.local.db.LocalManifest
 import vault.local.db.LocalReport
 import vault.local.db.VaultDatabase
 
@@ -151,14 +152,9 @@ class ReportGenerator(
     suspend fun verify(reportId: String): ReportVerification {
         val report = db.reportDao().get(reportId) ?: throw LocalValidationException("report not found")
         val manifest = db.manifestDao().get(report.manifestId) ?: return ReportVerification(false, false, false, false, false)
-        val manifestOk = holds {
-            report.manifestSha256 == manifest.canonicalSha256 && LocalSealer(db, originals, signer, fs)
-                .verifyManifest(manifest, keys.key(manifest.signerKeyId, signer))
-        }
+        val manifestOk = manifestIntact(report, manifest)
         val pdfIntact = holds { artifacts.hash(pdfPath(report.id)) == report.pdfSha256 }
-        val receiptOk = holds {
-            artifacts.receiptValid(report, signer, keys.key(report.signerKeyId, signer)) && manifestOk
-        }
+        val receiptOk = manifestOk && receiptIntact(report)
         val originalsIntact = holds {
             require(manifestOk)
             val snapshot = manifestSnapshot(manifest)
@@ -166,11 +162,28 @@ class ReportGenerator(
             snapshot.details.responsibilityDocument?.let { ResponsibilityDocuments(filesDir, fs).verified(it) }
             true
         }
-        val declarationsIntact = holds {
-            if (artifacts.receiptVersion(reportId) >= 2) ReportDeclarations(db, filesDir, signer, fs).check(report)
-            true
-        }
-        return ReportVerification(pdfIntact, manifestOk, receiptOk, originalsIntact, declarationsIntact)
+        return ReportVerification(pdfIntact, manifestOk, receiptOk, originalsIntact, declarationsIntact(report))
+    }
+
+    // The signed records alone, for a caller that measures the PDF itself.
+    // No PDF or photo is loaded, so it is cheap enough to run unattended.
+    internal suspend fun recordsIntact(reportId: String): Boolean {
+        val report = db.reportDao().get(reportId) ?: return false
+        val manifest = db.manifestDao().get(report.manifestId) ?: return false
+        return manifestIntact(report, manifest) && receiptIntact(report) && declarationsIntact(report)
+    }
+
+    private fun manifestIntact(report: LocalReport, manifest: LocalManifest): Boolean = holds {
+        report.manifestSha256 == manifest.canonicalSha256 && LocalSealer(db, originals, signer, fs)
+            .verifyManifest(manifest, keys.key(manifest.signerKeyId, signer))
+    }
+
+    private fun receiptIntact(report: LocalReport): Boolean =
+        holds { artifacts.receiptValid(report, signer, keys.key(report.signerKeyId, signer)) }
+
+    private fun declarationsIntact(report: LocalReport): Boolean = holds {
+        if (artifacts.receiptVersion(report.id) >= 2) ReportDeclarations(db, filesDir, signer, fs).check(report)
+        true
     }
 
     // Only a failed check means altered. Running out of memory says nothing

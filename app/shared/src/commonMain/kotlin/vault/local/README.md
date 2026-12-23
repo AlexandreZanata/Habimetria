@@ -26,7 +26,7 @@ repository once. [Platform.kt](Platform.kt) supplies IDs and device time.
 - [FinishJobs.kt](FinishJobs.kt): one observable finishing job per Inspection, independent of screens.
 - [ReportFailure.kt](ReportFailure.kt): typed causes of a missing PDF, so the interface can say what helps.
 - [FreeSpace.kt](FreeSpace.kt): optional storage probe consulted before rendering.
-- [ReportFileName.kt](ReportFileName.kt): readable name for shared copies.
+- [ReportFileName.kt](ReportFileName.kt): readable name for shared copies and, by the same rules, for [Google Drive](../drive/README.md).
 - [RoomPresets.kt](RoomPresets.kt): Settings-managed preset room names copied into DRAFT inspections on demand.
 - [RoomSuggestions.kt](RoomSuggestions.kt): suggested Room names and the next free label ([test](../../../../commonTest/kotlin/vault/local/RoomSuggestionsTest.kt)).
 - [JourneyStart.kt](JourneyStart.kt): starts an Inspection in one transaction, or opens the exit of a Tenancy ([test](../../../../commonTest/kotlin/vault/local/JourneyStartTest.kt)).
