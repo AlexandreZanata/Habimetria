@@ -66,7 +66,8 @@ new look extends the component instead of drawing its own.
 - `PrimaryButton` (filled, one per screen) and `SecondaryButton` (surface
   ground, 1 dp border; `destructive` uses the error ink). Both take the
   width they are given. No action is a bare text button, except the one
-  inside a `Notice`.
+  inside a `Notice`. `FieldButton` is the only one that keeps its own width:
+  a short answer inside a text field, such as `S/N`.
 - `ButtonPair` for two actions about the same thing, in dialogs, sheets,
   cards and pinned footers: half of the width each inside the margins, 8 dp
   apart, same height. The main action is on the right. A label stays on one

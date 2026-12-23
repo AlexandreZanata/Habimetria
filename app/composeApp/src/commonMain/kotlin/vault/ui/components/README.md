@@ -4,7 +4,7 @@ Use these before writing another one: [design system](../../../../../../../../do
 
 - [Badges.kt](Badges.kt): Status badges: one word with an icon.
 - [ButtonPair.kt](ButtonPair.kt): Two actions in equal halves of the width.
-- [Buttons.kt](Buttons.kt): The filled button and the bordered one.
+- [Buttons.kt](Buttons.kt): The filled button, the bordered one and the small one inside a field.
 - [Cards.kt](Cards.kt): Cards and rows that lead somewhere.
 - [Chips.kt](Chips.kt): Choices that show a check, never color alone.
 - [Dialogs.kt](Dialogs.kt): Confirmation dialog and bottom sheet.

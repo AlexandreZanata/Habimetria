@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -57,20 +59,36 @@ fun SecondaryButton(
     enabled: Boolean = true,
     destructive: Boolean = false,
 ) {
-    val colors = MaterialTheme.colorScheme
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
         contentPadding = LabelPadding,
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = colors.surface,
-            contentColor = if (destructive) colors.error else colors.primary,
-        ),
-        border = BorderStroke(1.dp, colors.outline.copy(alpha = if (enabled) 1f else 0.4f)),
+        colors = outlinedColors(if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary),
+        border = outlinedBorder(enabled),
         modifier = modifier.fillMaxWidth().heightIn(min = ButtonHeight),
     ) { ButtonLabel(text, icon) }
 }
+
+// A short answer inside a text field. The other two take the whole width and
+// would cover what the user types.
+@Composable
+fun FieldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = OutlinedButton(
+    onClick = onClick,
+    shape = MaterialTheme.shapes.small,
+    contentPadding = PaddingValues(horizontal = 14.dp),
+    colors = outlinedColors(MaterialTheme.colorScheme.primary),
+    border = outlinedBorder(enabled = true),
+    modifier = modifier.padding(end = 8.dp),
+) { ButtonLabel(text, icon = null) }
+
+@Composable
+private fun outlinedColors(ink: Color) =
+    ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = ink)
+
+@Composable
+private fun outlinedBorder(enabled: Boolean) =
+    BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (enabled) 1f else 0.4f))
 
 @Composable
 private fun ButtonLabel(text: String, icon: ImageVector?) {
