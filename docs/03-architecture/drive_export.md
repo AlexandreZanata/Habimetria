@@ -1,0 +1,76 @@
+# Drive Export — One-Way Copy to the User's Google Drive
+
+Behavior: [Google Drive](../02-product/google_drive.md). Code: `vault.drive` in
+`app/shared`, its Android adapters in `app/composeApp`. Facts below were read in
+Google's documentation in December 2026.
+
+## Authority and trust
+
+- The phone stays the authority. Nothing is read back into local rows, and a
+  Drive copy never changes an Inspection, a Manifest, a Report or a receipt.
+- `queued | uploading | confirmed | failed` keep meaning server sync with
+  Habimetria. The Drive has its own words and its own state.
+- A file counts as saved only when Drive returns the expected ID, the same
+  size and the same SHA-256 (MD5 when Drive does not inform SHA-256). The local
+  PDF and originals are verified against their stored digests before sending.
+- There is no hosted component: phone and Google talk directly over HTTPS.
+
+## Permission
+
+- Scope `https://www.googleapis.com/auth/drive.file`: only files created by
+  this app. It is non-sensitive, so it needs no security assessment.
+- Android asks through `AuthorizationClient` of Google Identity Services. The
+  OAuth client is matched by application id and signing SHA-1: no client ID,
+  secret or key exists in the code or in the repository.
+- Tokens are requested silently before each run, kept only in memory and never
+  logged. A 401 discards the token and asks once more; a second refusal means
+  the user must connect again.
+- Refresh tokens are never requested. `Desconectar` revokes the grant.
+- Google forbids using the Drive API to back up app content without written
+  consent. Every upload therefore starts with the user's tap on one Report.
+
+## State
+
+`vault/drive/state.json`, written whole and replaced atomically, outside the
+database: account, folder IDs, options and one entry per saved Report with its
+items. It holds no token and no upload address. An unreadable file means "not
+connected"; files in the Drive are not affected. The full erase removes it with
+the rest of `vault/`.
+
+## Sending
+
+1. A tap adds the Report to the queue, with its contents and the exact list of
+   items, and asks the platform for a run.
+2. Drive IDs come from `files.generateIds` and are stored before the first
+   attempt. Repeating a create with the same ID never makes a duplicate: `409`
+   is answered by reading the file and comparing its digest.
+3. Folders are created before files and found again by stored ID. A folder in
+   the trash or gone gets a new ID; an item inside it is sent again.
+4. Every file uses a resumable session. An interrupted one restarts from the
+   first byte with the same ID: files are small and this needs no extra state.
+5. Progress is saved after each file, so a run may stop at any point.
+
+One run at a time per process. `403` is decided by its reason, not by its
+number: full storage, rate limit, company policy and missing scope are
+different situations. Rate limits and `5xx` wait with exponential backoff.
+
+## Android
+
+- `DriveUploadWorker` is unique work with a network constraint (`CONNECTED` or
+  `UNMETERED`) and exponential retry. It is plain deferrable work: no foreground
+  service and no notification permission. A long set of photos continues in the
+  next run.
+- The build needs `INTERNET`. Cleartext stays forbidden.
+- `vault.googleDrive=false` builds without the feature. Phones without Google
+  services hide it.
+
+## iOS
+
+No adapter yet: the port has no implementation and the interface hides the
+feature. The PDF can still be shared to the Drive app.
+
+## Owner setup
+
+Google Cloud projects, OAuth clients, brand verification and the public pages
+are in [store/google_drive_setup.md](../../store/google_drive_setup.md). Without
+them, connecting fails with a message that says this version is not enabled.
