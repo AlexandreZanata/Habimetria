@@ -32,7 +32,7 @@ Google does not know this application id and signature.
 | Terms of use on the same domain | `https://habimetria.comerc.app.br/termos/` |
 | Support e-mail | [PREENCHER] |
 | Google account that will own the projects, with two-step verification | [PREENCHER] |
-| Play Console account with the app created in it, for the production client only | See [who publishes](README.md#open-decision-who-publishes) |
+| The app created in the Play Console account of the publisher, for the production client only | See [who publishes](README.md#who-publishes) |
 
 A Google Play page is not accepted as home page. The policy address must be
 the same in the home page, in Google Cloud, in Play Console and in

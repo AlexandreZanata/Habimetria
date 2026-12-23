@@ -31,7 +31,7 @@ Open, and owned by the owner:
 | Item | Why it blocks or matters |
 |---|---|
 | Last check of the application id `br.app.comerc.habimetria`, and free or paid | Permanent, or not reversible, after the first release |
-| Publisher account and identity check | Required to publish; a new personal account may need the tester period below |
+| App created in the existing account of the [publisher](../../../store/README.md#who-publishes) | Required to publish; confirm that it is an organization account, which has no tester period |
 | Upload key created and stored | Required to upload |
 | Legal review of policy and terms, contact, and publishing the [public pages](../../../store/site/README.md) | Google requires the policy in the listing **and** inside the app |
 | Store images from the final interface | Required to publish |

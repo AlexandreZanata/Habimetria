@@ -22,9 +22,8 @@ signed build in [toolchain](../docs/05-mobile/toolchain.md).
 
 ## Before publishing
 
-Settle the two open decisions below first. Who publishes goes into the policy
-and the terms; the answer on Google Drive changes them and the home page. Both
-come before the legal review.
+Settle the open decision on Google Drive first: it changes the policy, the
+terms and the home page, so it comes before the legal review.
 
 1. **Legal review is required.** The privacy policy and the terms are drafts
    written with the code, not legal advice. A lawyer must review them for LGPD
@@ -39,29 +38,32 @@ come before the legal review.
 4. Confirm the application id, `br.app.comerc.habimetria`, and whether the app
    stays free. Both are hard to undo after the first release; see the toolchain
    document.
-5. Open the Play Console account and create the app in it: the Google Drive
-   connection needs its signing certificates.
+5. Create the app in the Play Console account of the
+   [publisher](#who-publishes): the Google Drive connection needs its signing
+   certificates.
 6. Prepare the Google Drive connection with
    [google_drive_setup.md](google_drive_setup.md). The home page, the policy
    and the terms must be public before Google checks the brand.
 7. Answer the Data safety form yourself. [data_safety.md](pt-BR/data_safety.md)
    proposes the cautious answer and lists what is left to decide.
 
-## Open decision: who publishes
+## Who publishes
 
-The pages and the application id use `comerc.app.br`, so the publisher should be
-who that site names. What changes at Google Play, read on 2026-12-23:
+Decided by the owner on 2026-12-23: the company that `comerc.app.br` names. It
+already publishes other apps at Google Play, and their public pages show its
+legal name, address, phone and e-mail (read on 2026-12-23). Habimetria enters
+that same account, so there is no new registration, fee or D-U-N-S number.
 
-| | Organization account | Personal account |
-|---|---|---|
-| [Needs](https://support.google.com/googleplay/android-developer/answer/13628312) | D-U-N-S number (free, up to 30 days), documents and a website | Identity of the person |
-| [Before production](https://support.google.com/googleplay/android-developer/answer/14151465) | The page asks for no closed test | Accounts created after 2023-11-13: closed test with 12 testers for 14 days in a row |
-| Shown to everyone | Legal name, address, D-U-N-S number, e-mail and phone | Legal name, country and e-mail; the full address too when the app sells something |
-
-Google may ask to verify the
-[website](https://support.google.com/googleplay/android-developer/answer/13205715).
-It uses Search Console, as the Google Drive connection does; with one Google
-account that owns both it is approved at once.
+- Sign in to Play Console with a user of that account who may create apps.
+- `Developer account` > `Account details` must say `Organization`. The public
+  pages suggest it; only the owner can see it. The
+  [closed test](https://support.google.com/googleplay/android-developer/answer/14151465)
+  with 12 testers applies to personal accounts created after 2023-11-13.
+- The legal name, address and phone shown to everyone are those of the account.
+  The contact e-mail of the listing is set for each app.
+- The publisher in the pages must be the legal name shown there. If the company
+  changes its name or number, update the account, `site/owner.json` and the
+  pages together.
 
 ## Open decision: Google's rule on backups
 
