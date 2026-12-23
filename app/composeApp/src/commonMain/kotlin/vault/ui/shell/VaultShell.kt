@@ -102,7 +102,8 @@ fun VaultShell(
             val area = contentArea(inner, rail)
             Row(Modifier.padding(area).consumeWindowInsets(area).fillMaxSize()) {
                 if (rail) DestinationsRail(chrome.destination, actions.onSelect)
-                BoxWithConstraints(Modifier.weight(1f).fillMaxSize()) {
+                val below = PaddingValues(bottom = if (rail) inner.calculateBottomPadding() else 0.dp)
+                BoxWithConstraints(Modifier.weight(1f).padding(below).consumeWindowInsets(below).fillMaxSize()) {
                     val cap = maxContentWidthDp(windowClassFor(maxWidth.value.toInt()))
                     val width = if (cap > 0) Modifier.widthIn(max = cap.dp) else Modifier
                     Box(width.align(Alignment.TopCenter).fillMaxWidth()) {
@@ -114,8 +115,8 @@ fun VaultShell(
     }
 }
 
-// The rail colors the strip beside a camera cutout, so it takes the start
-// inset itself.
+// The rail colors the strip beside a camera cutout and the one under the
+// navigation bar, so it takes the start and bottom insets itself.
 @Composable
 private fun contentArea(inner: PaddingValues, rail: Boolean): PaddingValues {
     val direction = LocalLayoutDirection.current
@@ -123,7 +124,7 @@ private fun contentArea(inner: PaddingValues, rail: Boolean): PaddingValues {
         start = if (rail) 0.dp else inner.calculateStartPadding(direction),
         top = inner.calculateTopPadding(),
         end = inner.calculateEndPadding(direction),
-        bottom = inner.calculateBottomPadding(),
+        bottom = if (rail) 0.dp else inner.calculateBottomPadding(),
     )
 }
 

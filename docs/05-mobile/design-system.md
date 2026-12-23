@@ -105,7 +105,8 @@ new look extends the component instead of drawing its own.
   and the message host. Which of them appear is defined in
   [local navigation](../02-product/local_navigation_ux.md).
 - Destinations are a bottom bar on compact windows and a rail on wider
-  ones, and are hidden inside the journey.
+  ones, and are hidden inside the journey. The rail runs to the bottom
+  edge, behind the system navigation bar.
 - Breakpoints live in shared `vault.nav` (`windowClassFor`,
   `maxContentWidthDp`, `roomsColumns`, `useSideBySide`) so Android,
   iOS, tablets, foldables and multi-window behave identically.
