@@ -7,7 +7,9 @@ import okio.ByteString.Companion.toByteString
 import vault.local.db.VaultDatabase
 
 @Serializable
-data class ResponsibilityDocument(val id: String, val name: String, val size: Long, val sha256: String)
+data class ResponsibilityDocument(val id: String, val name: String, val size: Long, val sha256: String) {
+    internal fun wellFormed() = safeArtifactId(id) && size in 1..10L * 1024 * 1024 && sha256.matches(Regex("[0-9a-f]{64}"))
+}
 
 class ResponsibilityDocuments(private val filesDir: String, private val fs: FileSystem = FileSystem.SYSTEM) {
     fun path(id: String): String {

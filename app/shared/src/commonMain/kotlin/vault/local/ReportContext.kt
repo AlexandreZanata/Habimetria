@@ -25,9 +25,11 @@ data class ProfessionalReview(
         require(attributionsAcknowledged && registeredResponsibilityAcknowledged && standardsApplicabilityAcknowledged) { "professional applicability acknowledgement required" }
         require(consultationSource.isBlank() == consultationDate.isBlank()) { "provide consultation source and date together" }
         require(consultationDate.isBlank() || validReportDate(consultationDate)) { "invalid consultation date" }
-        require(consultationSource.length <= 1000) { "consultation source too long" }
+        require(consultationSource.length <= MAX_CONSULTATION_SOURCE_LENGTH) { "consultation source too long" }
     }
 }
+
+internal const val MAX_CONSULTATION_SOURCE_LENGTH = 1000
 
 internal fun validReportDate(value: String): Boolean {
     if (!Regex("\\d{4}-\\d{2}-\\d{2}").matches(value)) return false
