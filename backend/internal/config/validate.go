@@ -17,8 +17,10 @@ const (
 	LegacyUnclaimedDevelopment = "unclaimed-development"
 )
 
-// Validate protects signing and the legacy ownership boundary independently of
-// billing. Only local HTTP development may use the development key/exception.
+// Validate protects signing, stored data and the legacy ownership boundary
+// independently of billing. Only local HTTP development may use the
+// development key, exception and published credentials. An advertised public
+// origin counts as production, so a misspelled APP_ENV opens nothing.
 func (c Config) Validate() error {
 	if c.Environment != "" && c.Environment != "development" && c.Environment != "production" {
 		return errors.New("APP_ENV must be development or production")
@@ -43,6 +45,11 @@ func (c Config) Validate() error {
 	}
 	if protected && (len(c.HMACKey) < 32 || c.HMACKey == devHMAC || strings.TrimSpace(c.HMACKey) == "") {
 		return errors.New("HMAC_KEY must be a random key of at least 32 bytes for production or non-local/HTTPS origins")
+	}
+	if protected {
+		if err := c.validateCredentials(); err != nil {
+			return err
+		}
 	}
 	if c.LegacyAPIMode == LegacyUnclaimedDevelopment &&
 		(c.Environment != "development" || protected || c.VerifyBaseURL == "" || c.PanelOrigin != "") {

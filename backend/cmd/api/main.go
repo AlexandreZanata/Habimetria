@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -89,19 +90,13 @@ func main() {
 		}),
 	})
 
-	srv := &http.Server{Addr: ":" + cfg.Port, Handler: httpapi.SecurityHeaders(mux)}
-	go func() {
-		log.Printf("vault api listening on :%s", cfg.Port)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("listen: %v", err)
-		}
-	}()
-
-	<-ctx.Done()
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Printf("shutdown: %v", err)
+	listener, err := net.Listen("tcp", ":"+cfg.Port)
+	if err != nil {
+		log.Fatalf("listen: %v", err)
+	}
+	log.Printf("vault api listening on :%s", cfg.Port)
+	if err := serve(ctx, newServer(httpapi.SecurityHeaders(mux)), listener, shutdownTimeout); err != nil {
+		log.Fatalf("api stopped: %v", err)
 	}
 }
 

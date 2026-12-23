@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 
+	"vault/internal/httpapi/transfer"
 	"vault/internal/store/postgres"
 )
 
@@ -43,6 +44,7 @@ func (p *Web) document(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodHead {
 		return
 	}
+	transfer.Allow(w)
 	if _, err := io.Copy(w, bytes); err != nil {
 		log.Printf("stream authorized panel PDF: %v", err)
 	}
