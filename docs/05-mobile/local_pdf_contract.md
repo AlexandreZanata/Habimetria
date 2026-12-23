@@ -44,22 +44,49 @@ pages for professional Evidence without replacing the original attachment.
 
 ## Page composition and output quality
 
-1. Cover: Habimetria mark, two-line title, Inspection kind, Property
-   address, architectural line drawing, totals, Report ID and declared date.
-2. Identification: full Property address, author and participant declarations,
-   scope, methods, limitations and ART/RRT declarations where applicable.
-3. Summary: striped Room index with physical page references, Evidence and
-   Finding counts, observation references and five distinct-category cards.
-   Counts exclude categories declared non-applicable for each Room.
-4. Room records: one Evidence photo per page, stable Evidence reference and
-   category, proportional photo, device capture and location claims, linked
-   Finding panels with complete notes, and explicit coverage gaps.
-5. Professional analysis, conclusions and references, when supplied.
-6. Integrity appendix: Report identity and QR, Manifest and original digests,
-   installation key ID, layout version and detached receipt instructions.
-   Explicit author acknowledgments are separate from sharing and QR scans.
+Interface words follow [the vocabulary](../02-product/interface_vocabulary.md).
 
-Layout v5 follows the Habimetria demonstration's A4 visual system. Use pine,
+1. Cover: Habimetria mark, two-line title, Inspection kind, full Property
+   address with city and state when known, line drawing and totals that agree
+   in number. Below them, only what was informed: Inspection date, declared
+   responsible person (or the organization, when nobody was named) and
+   participants. Without a declared date it prints the local seal date under
+   its own label. A value that does not fit uses smaller type and then points
+   to section 01, which prints it in full. Every footer has the Report ID.
+2. Section 01, identification: full Property address, author and participant
+   declarations, scope, methods, limitations and ART/RRT declarations. Only a
+   technical Report says authorship was confirmed; rental confirms the review.
+3. Section 02, overview: author summary and keywords first, then the Room
+   index with physical page references, Rooms without photos, the numbered
+   observations and the five suggested shot categories, without those declared
+   non-applicable. Only here, and once, the Report says
+   `A ausência de observação não equivale à aprovação do ambiente.`
+4. Section 03, Room records: one photo per page. Order is photo, caption,
+   observations with complete notes, then a small block with the device
+   claims. The first photo of a Room also lists its missing and
+   non-applicable categories. A photo without observations has only a badge.
+5. Professional analysis, conclusions and references, when supplied.
+6. Technical details: Report identity and QR, Manifest and original digests
+   with file dimensions, ART/RRT document digest, Inspection ID, installation
+   key ID, stored seal instant, layout version and detached receipt
+   instructions. Explicit
+   author acknowledgments are separate from sharing and QR scans.
+
+Section numbers have no gaps: technical details are 04 without conclusions
+and 05 with them, and Rooms are 03.01, 03.02 and so on. An empty Room has no
+page and no number; section 02 names it once, with its non-applicable shots.
+
+A photo without a shot category is `Detalhe do problema` when it has
+Findings and `Foto do ambiente` when it has none. All shot names come from
+one function in `ReportClaims.kt`. Observations are numbered by Room order,
+then photo, with the same number in the overview and next to the photo. A type
+without a sealed name prints its built-in name or `Problema`, never its code.
+
+Headings, labels and table headers share a page with what follows. A photo
+shrinks before it leaves its heading, always proportionally, and is never
+separated from its caption. Long words and addresses wrap.
+
+Layout v6 keeps the Habimetria demonstration's A4 visual system. Use pine,
 warm paper, sage panels, local Manrope fonts and matching left and right
 margins of about 30 mm. Main body is 12 pt, with smaller measured metadata
 and larger section titles. The page footer prints the Report ID and physical
@@ -67,6 +94,9 @@ page/total. Section numbers and the printed Room index provide portable
 navigation. The logical outline points to physical pages. The Android and
 iOS writers expose no native PDF bookmarks. Manual print and layout
 acceptance remains user-owned. See [editorial scope](report_authorship_contract.md).
+
+No verifier reads the printed layout version. READY Reports of earlier layouts
+are never regenerated and stay valid by digest, receipt and signature.
 Keep all Portuguese accents and all original notes; do not use `.take()` to
 silently discard Report content. Separate technical identifiers into appendix
 where they do not help the reader understand an observation.
@@ -115,8 +145,17 @@ and keep working offline. EXIF coordinates/time stay separately labeled;
 document discrepancies rather than replacing sensor claims. No universal meter
 threshold is a legal location guarantee. Decimal precision is not accuracy.
 
+Dates and times read `22/12/2026 às 14:30` in the device offset recorded with
+the photo, or in UTC, saying so, when none was recorded. The seal has no
+recorded offset and uses the current zone of the device. Unreadable values are
+printed as stored. A photo imported from the retired capture queue prints its
+import time and states that the capture time was not recorded.
+
 Print “Localização informada pelo dispositivo”, measured accuracy and freshness,
-or the specific reason it is unavailable. A professional can report a manual
+or the specific reason it is unavailable: `Localização não permitida`,
+`Localização desativada no dispositivo` or `Localização não disponível`.
+Stored codes are never printed, and a simulation indication is worded as a
+device mark that evaluates neither the photo nor its author. A professional can report a manual
 address correction as a separate claim before seal. GPS does not prove that
 the scene itself is at those coordinates. Never stamp GPS onto the original:
 the short on-photo stamp (capture time, reported place, coordinates or the

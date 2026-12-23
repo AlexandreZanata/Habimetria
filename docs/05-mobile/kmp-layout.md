@@ -2,25 +2,37 @@
 
 ```text
 app/
+  shared/src/commonMain/kotlin/vault/
+    local/                       # offline core: vault, journey, seal, PDF, verify
+    local/db/                    # Room entities, DAOs, migrations
+    nav/                         # routes, navigator, restore after restart
+    pdf/                         # platform-neutral page plan
+    account/, api/, queue/, sync/  # optional hosted adapters, no local entry point
   composeApp/src/commonMain/kotlin/vault/
-    capture/CaptureQueue.kt      # queue model
-    capture/Uploader.kt          # background upload interface
-    inspection/InspectionState.kt
-    rooms/RoomChecklist.kt       # coverage %
-    findings/FindingPreset.kt    # enum, no free text required
-    share/ShareLink.kt
-    local/                       # offline core: vault, seal, PDF, verify
-    local/db/MirrorLinks.kt      # server-mirror link entity + DAO
-    sync/ServerMirror.kt         # optional API mirror (occurrences, tags, exit)
-    sync/DbMirrorStore.kt        # durable mirror links, survives relaunch
-    nav/                         # routes + navigator, no screen-local memory
-  composeApp/src/androidMain/    # camera, WorkManager
-  composeApp/src/iosMain/        # camera, BGTask
-  README.md
+    documents/                   # open and share finished files
+    ui/                          # see vault/ui/README.md
+      components/, shell/, brand/
+      home/, start/, photos/, review/, data/, concluded/, compare/
+      property/, settings/, verify/, account/, capture/, files/
+  composeApp/src/androidMain/    # Application, Activity, camera, picker, renderer
+  composeApp/src/iosMain/        # view controller, camera, picker, renderer
+  iosApp/                        # Swift host sources
 ```
 
-Rules: all business rules in `commonMain`. Platform code only for camera, storage, workers. UI: Compose Multiplatform, one question per screen.
-Screens reach the API only through `ServerMirror` via `AppContainer`; never call `VaultApi` directly.
+Rules: all business rules in `shared`. Platform code only for camera, storage,
+documents and drawing. UI: Compose Multiplatform, one question per screen.
+Local screens call repositories of `LocalSession` through `AppContainer`;
+they never call `VaultApi`. No screen of the local product uses the hosted
+adapters, and the local-only Android build has no network permission.
+
+## Lifetimes
+
+- `AppContainer` is one per process (`HabimetriaApp` on Android). It owns the
+  database session, the navigator, startup, the capture in progress and PDF
+  jobs. A recreated Activity only lends it new launchers.
+- `AppStartup` checks stored data, recovers an interrupted photo and restores
+  the place before the first screen is shown. A failure is shown with a retry.
+- Each entry of the navigation stack keeps its own saved state.
 
 Planned account, native store and hosted-service features use injected
 use cases/adapters through AppContainer; see

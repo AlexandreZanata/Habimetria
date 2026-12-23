@@ -31,6 +31,7 @@ Execute the [commercial roadmap](../06-roadmap/commercial/README.md).
 | Local comparison, Occurrence, declarations and on-device assistant | Free |
 | User-supplied certificate signing performed locally | Free app operation; external certificate acquisition is separate |
 | OS share sheet or user-managed file backup | Free; no Habimetria hosting involved |
+| Saving a Report in the user's own [Google Drive](google_drive.md) | Free; no Habimetria hosting involved |
 | Private cloud backup, restore and cross-device synchronization | Monthly hosted service |
 | Hosted web library, server search and cloud collaboration | Monthly hosted service |
 | Hosted Share links, access logs and remote verification publication | Monthly hosted service for the publisher |

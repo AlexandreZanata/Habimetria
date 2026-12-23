@@ -25,8 +25,8 @@ Three, always in this order: `Vistorias`, `Imóveis`, `Ajustes`.
   cover photo, address and [removal](../03-architecture/local_property_removal.md).
   `Ativos | Arquivados` appears only when an archived Property exists.
 - `Ajustes` groups: `Meus dados`; `Aparência` (`Sistema | Claro | Escuro`);
-  `Cômodos sugeridos` and `Tipos de problema`; `Conferir um relatório
-  recebido`; `Ajuda`, `Privacidade`, `Sobre`, `Licenças`. `Conta` is shown
+  `Cômodos sugeridos` and `Tipos de problema`; [`Google Drive`](google_drive.md);
+  `Conferir um relatório recebido`; `Ajuda`, `Privacidade`, `Sobre`, `Licenças`. `Conta` is shown
   only when the build carries an HTTPS hosted origin; it never asks for a
   server address.
 
@@ -58,7 +58,7 @@ Back goes up one level; it never replays history.
 | Screen | Back goes to |
 |---|---|
 | Room | Photos (Room list) |
-| Photos | `Vistorias` |
+| Photos | `Vistorias`, or the Property page that opened it |
 | Review | Photos |
 | Report data | The screen that opened it |
 | Concluded page | `Vistorias`, or the Property page that opened it |

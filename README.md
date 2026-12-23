@@ -8,10 +8,12 @@
 
 ## Recursos
 
-- **Vistorias no celular:** cadastre imóveis, nomeie cômodos, fotografe categorias e acompanhe a cobertura de cada ambiente.
+- **Vistorias no celular:** quatro passos, com uma ação por vez: imóvel, fotos, revisão e relatório. O aplicativo mostra o que falta fotografar em cada cômodo.
 - **Registro de detalhes:** adicione problemas por opções predefinidas e observações; revise as fotos antes de lacrar.
-- **Lacre e integridade:** a vistoria lacrada é imutável. O aplicativo calcula hashes e gera um manifesto para verificação; novos registros seguem como ocorrências.
-- **Relatórios e compartilhamento:** gere PDF com fotos e QR, compartilhe pelo sistema e exporte ou importe pacotes verificáveis em ZIP.
+- **Entrada, saída e técnica:** a vistoria de saída repete os cômodos da entrada e compara as fotos lado a lado; a técnica leva dados profissionais e a ART/RRT.
+- **Lacre e integridade:** a vistoria finalizada é imutável. O aplicativo calcula hashes e gera um manifesto para verificação; problemas notados depois ficam em um registro separado.
+- **Relatórios e compartilhamento:** o PDF é gerado ao finalizar, com fotos e QR. Compartilhe pelo sistema ou exporte os arquivos para conferência em ZIP.
+- **Dados sob controle:** exclua uma vistoria, um imóvel ou tudo o que está no celular. Tema claro e escuro.
 - **Trabalho local:** imóveis, capturas, lacre, PDF, comparação e verificação no dispositivo funcionam sem conta ou assinatura. Os horários locais são declarações do dispositivo, não horários certificados pelo servidor.
 - **Painel web e API:** área autenticada para administração e acesso autorizado a imóveis, vistorias e relatórios armazenados no servidor.
 - **Conta e segurança:** telas de cadastro, verificação de e-mail, recuperação de senha, perfil e gerenciamento de dispositivos usam a base de serviços com sessões rotativas. O acesso conectado requer um servidor HTTPS configurado.

@@ -8,6 +8,7 @@ signed Manifest. Authorship rules:
 ## Behavior
 
 - A full screen, reachable from Photos and Review, never blocking capture.
+  While something is missing, its pinned button is `Ir para o que falta (N)`.
 - Everything is saved as it is typed. An invalid value (incomplete CPF,
   e-mail) shows its message under the field, is not stored, and never
   discards the other fields. Leaving with one pending says which.
@@ -15,6 +16,9 @@ signed Manifest. Authorship rules:
   order. Review lists them; tapping one opens the form at that field.
   `validate(kind)` stays the authority for sealing.
 - Dates use a date picker and are stored as `YYYY-MM-DD`; state is a list.
+- A CPF is stored and printed with its punctuation. On screen it is covered
+  except for its last two digits. Refused text stays visible until corrected,
+  while the last valid value remains stored.
 
 ## Rental (`entry`, `exit`)
 
@@ -59,6 +63,9 @@ never synchronized and never applied to an existing Inspection silently.
   purpose, scope, analysis, conclusions, recommendations, summary and
   participants.
 - `Apagar meus dados` removes the file.
+- When a technical draft is corrected to `Entrada`, defaults that a rental
+  would not have received (CPF included) leave it again. Text the user wrote
+  or changed stays.
 
 City and state are reused only from the latest Inspection of the same
 Property.

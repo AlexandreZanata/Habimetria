@@ -141,14 +141,19 @@ Independent verification validates schema, signatures and issuer trust,
 recomputes available file hashes, checks counts/IDs and returns separate
 results for valid, modified, missing, unsupported and unknown issuer.
 Package import requires file-size limits, safe paths and bounded decoding.
+
+Sealing applies the import limits in advance, because a SEALED Inspection can
+no longer be made smaller: each original between 1 byte and 50 MB, at most
+1000 photos, and originals, ART/RRT file, estimated PDF and 16 MB of metadata
+within the 512 MB of one package. The estimate is high on purpose.
 Public web verification and server acknowledgements remain later options.
 
 ## Optional server mirror (V-sync)
 
 Local rows stay the source of truth; the API is a push target, never
-the authority. `ServerMirror` (`vault.sync`, reached only through
-`AppContainer.serverMirror()`) copies user-confirmed occurrences,
-comparison tags and exit inspections to the existing REST endpoints.
+the authority. `ServerMirror` (`vault.sync`) can copy user-confirmed
+occurrences, comparison tags and exit inspections to the existing REST
+endpoints. No screen of this version calls it; tests keep its contract.
 Screens keep never calling `VaultApi` directly. `LOCAL_ONLY` mode
 reports `SkippedLocalOnly` without network traffic, and failures return
 an explicit `Failed` reason for retry instead of throwing. Confirmed

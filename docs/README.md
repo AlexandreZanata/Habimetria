@@ -10,6 +10,7 @@ All product, architecture, and execution docs. Small files, one topic each.
 
 - `02-product/capture-flow.md` — four-step Inspection journey: Imóvel, Fotos, Revisão, Relatório
 - [02-product/concluded_inspection.md](02-product/concluded_inspection.md) — single page for a SEALED Inspection and its Report
+- [02-product/google_drive.md](02-product/google_drive.md) — saving a concluded Report in the user's own Google Drive, one tap at a time
 - [02-product/report_data.md](02-product/report_data.md) — report fields by kind, autosave, missing-field guidance and `Meus dados`
 - [02-product/interface_vocabulary.md](02-product/interface_vocabulary.md) — one pt-BR word per idea in the app and the PDF
 - `02-product/ux-principles.md` — radical simplicity rules
@@ -27,8 +28,9 @@ All product, architecture, and execution docs. Small files, one topic each.
 - `03-architecture/client-processing.md` — app does the work, server keeps trust
 - `03-architecture/payments.md` — legacy payment seam and target store-subscription boundary
 - `03-architecture/local_validation_architecture.md` — planned local authority, immutable snapshots and offline verification
+- [03-architecture/drive_export.md](03-architecture/drive_export.md) — one-way copy to the user's Google Drive: permission, state, sending and proof
 - `03-architecture/offline-package.md` — L7 published package/verify format
-- `03-architecture/local_property_removal.md` — planned empty deletion, reversible archive and preservation of sealed history
+- `03-architecture/local_property_removal.md` — removal of Properties, Inspections and Occurrences, reversible archive and the full erase
 - `03-architecture/brazil_report_legal_requirements.md` — official Brazilian sources, tenancy/professional applicability and limits of legal claims
 - [03-architecture/commercial_domain.md](03-architecture/commercial_domain.md) — planned commercial vocabulary and authority
 - [03-architecture/hosted_entry_points.md](03-architecture/hosted_entry_points.md) — C02 API/panel/mobile/worker inventory and access/funding classifications
@@ -62,8 +64,12 @@ All product, architecture, and execution docs. Small files, one topic each.
 - `05-mobile/brand-identity.md` — Habimetria symbol, wordmark, palette, typography, voice and applications
 - [05-mobile/assets/README.md](05-mobile/assets/README.md) — source brand vectors
 - `05-mobile/design-system.md` — L2 Material 3 tokens, Manrope, components, pt-BR
-- [05-mobile/home_artwork.md](05-mobile/home_artwork.md) — generated Brazilian house art and Home presentation
+- [05-mobile/home_artwork.md](05-mobile/home_artwork.md) — architectural drawing used where a Property has no cover
 - [05-mobile/subscription_experience.md](05-mobile/subscription_experience.md) — free local journey and native monthly-service UX
+
+## Store listing
+
+- [../store/README.md](../store/README.md) — texts, declarations and owner checklist for the first store release
 
 ## 06 Roadmap
 

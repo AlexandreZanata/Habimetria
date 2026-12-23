@@ -37,16 +37,21 @@ The PDF uses hash-checked originals, bypassing unverified preview caches.
 Bounded codecs prevent full-resolution camera pixels from entering PDF drawing.
 
 A4 portrait pages contain each portrait/landscape image without crop or stretch.
-Standard image height is at most 340 pt; detail presentation allows 520 pt.
+Standard image height is at most 340 pt; detail presentation allows 520 pt and
+gives up the part above 340 pt when that keeps the photo's text on its page.
 Changing height changes width to preserve the oriented aspect ratio. Images
-are derivatives up to 1600 px; layout identity is local-pdf/v5. Presentation
+are derivatives up to 1600 px; layout identity is local-pdf/v6. Presentation
 is selected before seal; new rendering requires a new Report ID/version.
 
 Native Manrope font metrics feed the shared A4 plan before drawing. The
-cover, identification, Room index, individual photo pages and integrity
-appendix follow the Habimetria visual model. The index reflects physical
-pagination. Reviewed professional fields, Evidence categories, coverage gaps,
-all Findings and notes, and digests remain complete. Long paragraphs split across pages;
+cover, identification, overview, individual photo pages and technical
+details follow the Habimetria visual model. Sections are numbered without
+gaps and the Room index reflects physical pagination. Each photo page carries the photo,
+its caption, its observations and then the device claims in small type.
+Rooms without photos are named once in the overview and take no page.
+Reviewed professional fields, shot categories, missing shots, all Findings
+and notes, and digests remain complete. Headings stay with their content, a photo with
+its caption, and long paragraphs split across pages;
 no silent truncation, guessed photo aspect or emergency unnumbered pages.
 A logical outline carries physical page references; current Android/iOS
 writers do not embed native bookmarks. Native adapters render exact positions and final page/total values.
@@ -55,13 +60,24 @@ its PDF context before consuming final bytes. Bytes may differ by platform.
 Manual display rotation (DRAFT-only quarter turns) is frozen in Manifest v5;
 originals stay immutable and derivatives are regenerated from verified bytes.
 
+Shared layout code is `Pdf*.kt` and `ReportClaims.kt` in the
+[local core](../../app/shared/src/commonMain/kotlin/vault/local/README.md);
+labelled fields and subheadings are in
+[PdfFields.kt](../../app/shared/src/commonMain/kotlin/vault/local/PdfFields.kt).
+Plan tests are `Pdf*Test.kt` over
+[PdfPlanFixture.kt](../../app/shared/src/commonTest/kotlin/vault/local/PdfPlanFixture.kt).
+
 ## Device claims
 
-Every photo prints capture time/origin/UTC offset where recorded, location
-availability or WGS84 coordinates, estimated horizontal accuracy, permission
-level, provider, fix age/time and nullable simulation indication. Denied,
-disabled, absent, approximate and stale/unknown readings stay explicit.
-EXIF GPS is a separate declaration; discrepancies are displayed.
+Every photo prints its capture time as `22/12/2026 às 14:30 (UTC-4)`, from the
+recorded device offset, or in UTC when no offset was recorded. With a location
+reading it also prints WGS84 coordinates, estimated horizontal accuracy,
+permission level, provider, fix age/time and nullable simulation indication.
+Without one it prints only the reason, in words. Approximate and
+stale/unknown readings stay explicit. EXIF GPS is a separate declaration;
+discrepancies are displayed. A manual display rotation is stated. The stored
+seal instant is the only raw ISO value, in the technical details. Unreadable
+stored times are printed as stored.
 
 Capture does not wait for GPS. GPS/time are device claims, not certified
 scene location or trusted shutter time. A negative simulation indication

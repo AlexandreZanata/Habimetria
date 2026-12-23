@@ -1,9 +1,45 @@
 # Store Compliance — Official Sources and Recheck Gates
 
-Checked 2026-11-11. Target market: Brazil initially. This checklist and
-implementation do not guarantee store approval. Recheck on every submission.
-Policy exceptions and external-billing programs vary by storefront; baseline
-uses native store purchases for monthly digital services.
+Checked 2026-11-11; local-only release checked 2026-12-23. Target market:
+Brazil initially. This checklist and implementation do not guarantee store
+approval. Recheck on every submission. Policy exceptions and external-billing
+programs vary by storefront; baseline uses native store purchases for monthly
+digital services.
+
+## First release: local-only Android app
+
+The app without account, purchases or network permission can be published
+before any commercial slice. The commerce, verification and account sections
+below then do not apply. Texts, forms and the image list are in
+[store/](../../../store/README.md); build and signing are in
+[toolchain](../../05-mobile/toolchain.md).
+
+Ready in the repository, code-verified only:
+
+- Bundle with R8, signed from outside values; versions from properties.
+- Permissions: approximate and precise location, asked when photographing.
+- Data safety answers for "no data collected or shared", listing within the
+  limits, drafts of the privacy policy and terms, license inventory.
+
+Open, and owned by the owner:
+
+| Item | Why it blocks or matters |
+|---|---|
+| Application id and free or paid | Permanent, or not reversible, after the first release |
+| Publisher account and identity check | Required to publish; a new personal account may need the tester period below |
+| Upload key created and stored | Required to upload |
+| Legal review of policy and terms, public address, contact | Google requires the policy in the listing **and** inside the app |
+| Store images from the final interface | Required to publish |
+| Full journey of the signed build on real phones | No capture-to-PDF journey of the shrunk build is recorded yet |
+
+If a later build adds `INTERNET`, an account or an SDK that sends data, the
+Data safety form, the policy and the listing change before that upload.
+
+Sources read on 2026-12-23: Google
+[data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en),
+[app content](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en),
+[listing limits](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) and
+[preview assets](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en).
 
 ## Commerce and price
 

@@ -95,9 +95,9 @@ App:
   panel uses a Marfim button so its action remains distinct.
 - Background: Marfim. Cards use ivory tints and fine outlines. Sálvia
   supports selection and secondary details.
-- In light mode, the masthead, bottom navigation and status badges use
-  Pinho with white labels and icons. Selected destinations and status
-  filters use Pinho ink on white.
+- The masthead, bottom navigation and feature panel use Pinho with ivory or
+  white labels and icons in both appearances. The selected destination uses
+  Pinho ink on ivory or white. Dark reading surfaces are neutral, not green.
 
 Report cover:
 

@@ -28,13 +28,18 @@ partial rows appear.
    `Minha vistoria de entrada não está neste celular`, which records a
    standalone exit without comparison.
 3. `Quais cômodos o imóvel tem?` Tap to add from suggestions (the user's own
-   list from `Ajustes`, or the built-in one). Nothing is preselected and no
+   list from `Ajustes`, or the built-in one). A tapped suggestion then offers
+   the next number (`Quarto 1`, `Quarto 2`). Nothing is preselected and no
    Room is created automatically; every label stays editable and
    `Outro cômodo` accepts any name. A linked exit copies the entry's Rooms
    and skips this question.
 
 A Property page, a card or a menu that starts an Inspection enters this same
 flow with the answers it already knows.
+
+While the Inspection is a DRAFT, step 1 can be reopened from the header. It
+shows the Property and the kind, corrects an entry to technical and back, and
+edits the Rooms. It never changes the Property of an Inspection.
 
 ## Step 2 — `Fotos`
 
@@ -55,6 +60,9 @@ flow with the answers it already knows.
   `Mudou` (`no_change | wear | changed`), none preselected.
 - Suggested shots are never mandatory. Photos can be viewed, rotated for
   display and deleted, always with confirmation before deletion.
+- Deleting the last exit photo of a category also clears its change answer.
+- A Room with photos is emptied before it can be removed; the message says how
+  many photos it has and opens it.
 
 Coverage counts distinct applicable categories, never photo count.
 
@@ -73,6 +81,11 @@ One confirmation then lists address, responsible person, date, photos and
 problems as they will be printed, and explains in plain words that photos,
 Rooms, Findings and data can no longer be changed. It introduces the word
 `lacre` once. Confirming seals the Inspection (SEALED, terminal).
+
+Finishing is refused, always with the reason and a way to the fix, when a
+photo file is missing or damaged, when the Inspection is larger than
+[one package](../03-architecture/local_validation_architecture.md) can carry,
+when the phone has no space for the Report, or when a write failed.
 
 ## Step 4 — `Relatório`
 

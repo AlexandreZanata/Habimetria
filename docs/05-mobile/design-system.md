@@ -1,42 +1,41 @@
 # Design System — Material 3 Tokens and Components (L2)
 
-Normative identity: [brand-identity.md](brand-identity.md). Code:
-`vault.ui.ThemeColors` (brand roles), `vault.ui.Theme` (Manrope and shapes), `vault.ui.Strings`
-(pt-BR copy), `vault.ui.VaultComponents` (shared building blocks),
-`vault.ui.brand.HabimetriaBrand` (monogram).
+Normative identity: [brand-identity.md](brand-identity.md). Code lives in
+`vault.ui`: `ThemeColors.kt` (Material roles), `brand/HabimetriaColors.kt`
+(brand roles), `Theme.kt` (Manrope and shapes), `components/` (building
+blocks), `shell/` (header, steps and destinations).
 
-## Brand palette
+## Color
 
-Base palette is fixed by the brand document: Pinho `#123D35`, Marfim
-`#F4F3EE`, Grafite `#28332F`, Sálvia `#A7B8A7`. UI roles below derive
-from it. Both schemes define every Material role, including fixed colors,
-from the brand palette, neutral scrims and semantic error colors.
+The base palette is fixed: Pinho `#123D35`, Marfim `#F4F3EE`, Grafite
+`#28332F`, Sálvia `#A7B8A7`. The header, bottom bar and feature panel are
+Pinho with ivory or white content in both appearances: the brand looks the
+same by day and by night, and only the reading surfaces change.
 
-Light roles:
+Material's `primary` cannot be both a filled button and readable ink on a
+dark card, so the two are separate tokens. Screens read
+`MaterialTheme.colorScheme` for text and surfaces and `MaterialTheme.brand`
+for the roles below. They never branch on the appearance and never write a
+color literal.
 
-- `primary` Pinho; `onPrimary` Marfim; primary action and headers.
-- `primaryContainer` Sálvia; `onPrimaryContainer` Pinho.
-- `secondary` Sálvia; `onSecondary` Grafite.
-- In both modes, `secondaryContainer` is Pinho with white
-  `onSecondaryContainer` for selected chips using Material defaults.
-- `background`, `surface`, `surfaceContainerLow/Lowest/High` Marfim and
-  ivory tints, including warm white `#FBFAF6` for raised reading surfaces;
-  `onBackground`, `onSurface` Grafite.
-- `surfaceVariant`, `surfaceDim`, `surfaceContainer/Highest` sage-ivory
-  supporting tints; `onSurfaceVariant` Grafite.
-- `outline` and `outlineVariant` muted pinho-gray; never pure black.
-- `error` `#9C3B2E` with Marfim label.
+| Role | Light | Dark |
+|---|---|---|
+| `background` | `#F4F3EE` | `#111413` neutral, not green |
+| `surface` (cards) | `#FBFAF6` | `#212624` |
+| `surfaceVariant` (tiles, notices) | `#E6EAE3` | `#303735` |
+| `onSurface` / `onSurfaceVariant` | `#28332F` / `#28332F` | `#F4F3EE` / `#BCC4C0` |
+| `primary` (links, focus, progress) | `#123D35` | `#8FCBB8` |
+| `brand.action` / `onAction` (filled buttons) | `#123D35` / `#F4F3EE` | `#2F7F68` / white |
+| `brand.danger` / `onDanger` | `#9C3B2E` / `#F4F3EE` | `#BE5343` / white |
+| `brand.warning` / `warningContainer` | `#7A5200` / `#F6E9CC` | `#E9C27A` / `#43361A` |
+| `brand.success` / `successContainer` | `#123D35` / `#E6EAE3` | `#8FCBB8` / `#1F4F44` |
+| `brand.title` (screen headings) | `#123D35` | `#F4F3EE` |
 
-Dark roles:
-
-- `primary` `#BFD3C4` (light sálvia), `onPrimary` Pinho.
-- `primaryContainer` `#1E3A32`, `onPrimaryContainer` `#E8EFE9`.
-- `background` `#0E1512`; `surface` and `surfaceContainer` `#15201C`;
-  `surfaceVariant` `#1E2C27`; `onBackground`, `onSurface` Marfim.
-- Dark tokens are independent constants so light edits never recolor
-  dark mode. Dark follows the system setting.
-
-Both schemes use Pinho, Marfim and Sálvia for the inverse feature panels.
+Dark surfaces rise in lightness (background, card, floating) instead of
+relying on borders. Text pairs meet 4.5:1 and icons, borders of controls
+and progress meet 3:1; `ColorContrastTest` checks every pair in both
+schemes. The appearance follows the system unless `Ajustes > Aparência`
+chooses light or dark.
 
 ## Typography
 
@@ -58,20 +57,25 @@ Both schemes use Pinho, Marfim and Sálvia for the inverse feature panels.
 
 ## Components
 
-- `ScreenColumn`: the single content wrapper (spacing + padding once).
-- `ScreenTitle`, `BodyText`, `ErrorText` (error role, never bare red).
-- `VaultButton`: full-width, 52 dp minimum height. In `Nova vistoria`,
-  the enabled `Iniciar vistoria` button uses Pinho and white in both modes.
-- `ProgressStatus`, outlined `VaultTextField`.
-- `RecordPanel`: icon and copy for contextual states, with an inverse
-  treatment when it carries a primary seal or share action.
-- `StatusBadge`: a rounded icon and label for Property and Inspection
-  states. Light mode uses white ink on Pinho. Selectable status filters
-  reverse this pair for the current selection.
-- `HabimetriaMark`: geometric H from the brand asset, tinted by the
-  current content color.
-- [Architectural elevation](home_artwork.md): decorative drawing for Home
-  and Property cover fallbacks.
+One component per purpose, in `vault.ui.components`. A screen that needs a
+new look extends the component instead of drawing its own.
+
+- `ScrollScreen` / `ListScreen`: the only content wrappers. Padding, keyboard
+  and the pinned `footer` with the screen's single primary action.
+- `ScreenHeading`, `SectionTitle`, `BodyText`, `SupportingText`.
+- `PrimaryButton` (one per screen), `SecondaryButton`, `QuietButton`.
+- `PanelCard`, `RowsCard` with `ActionRow` and `RowDivider`, `FeaturedPanel`
+  (at most one per screen).
+- `VaultTextField` with helper and error under the field, `DateField`,
+  `ChoiceField`, `SwitchRow`, `CheckRow`, `ChoiceChip`.
+- `Notice` (information, warning, success, error) and `ErrorNotice` with
+  retry. Text and icon carry the meaning; color only reinforces it.
+- `ConfirmDialog` for deletion and finishing; `VaultSheet` for short choices.
+- `Badge` and `ConcludedBadge`; `BusyStatus` and `VaultProgress`.
+- `StoredPhoto` and `FilePhoto`: read and decode away from the main thread,
+  apply the user's rotation, and show a named placeholder when a file is gone.
+- `Messenger`: short confirmations that survive leaving a screen, with undo.
+- `HabimetriaMark` and the [architectural elevation](home_artwork.md).
 
 ## Loading states
 
@@ -79,37 +83,34 @@ Both schemes use Pinho, Marfim and Sálvia for the inverse feature panels.
   in sections awaiting data, after a 150 ms threshold, and clear when
   the read completes, fails, or returns an empty result.
 - Match the loaded layout's card shapes, spacing, and media and control
-  dimensions. Use theme surface roles for the shimmer, including inverse
-  surfaces, and share one animation phase across each loading group.
+  dimensions, and share one animation phase across each loading group.
 - Expose one accessible loading indicator per group. Placeholders are
   decorative and have no actions. Keep progress indicators for operations
   the user started, such as saving, exporting, and uploading.
 
 ## Adaptive shell
 
-- In light mode the masthead and compact bottom bar use the same Pinho
-  `inverseSurface` as the Home hero, with white (`#FFFFFF`) text
-  and icons. The selected bottom-bar tile reverses the pair.
+- `VaultShell` owns the header (back arrow at the leading edge, title,
+  `Sair` inside a journey), the four-step header, the three destinations
+  and the message host. Which of them appear is defined in
+  [local navigation](../02-product/local_navigation_ux.md).
+- Destinations are a bottom bar on compact windows and a rail on wider
+  ones, and are hidden inside the journey.
 - Breakpoints live in shared `vault.nav` (`windowClassFor`,
   `maxContentWidthDp`, `roomsColumns`, `useSideBySide`) so Android,
   iOS, tablets, foldables and multi-window behave identically.
-- `VaultShell` caps content width on medium/expanded windows and places
-  the monogram and one-line `titleLarge` title in a fixed 64 dp row
-  across all routes. Back sits at the trailing edge.
-- Forms, confirmation dialogs and bottom sheets share the same width
-  policy. The surface takes 94% of the available width up to a 600 dp
-  measurement cap. The photo viewer uses the full screen.
-- Phones stack preview above controls; wide windows place them side
-  by side with an independently scrolling control column, so no
-  action hides in landscape.
-- Rooms list grows from 1 to 3 grid columns with window width.
+- Content width is capped on medium/expanded windows. Dialogs and sheets
+  take 94% of the available width up to 600 dp. The photo viewer uses the
+  full screen.
+- Above 1.3x font scale the step header becomes one sentence.
+- System bar icons follow what is drawn behind them (`SystemBarsEffect`).
 
 ## Rules
 
-- pt-BR strings live in `Strings`; no user-facing literal inline.
-- "Salvo neste dispositivo" means local durability only.
+- pt-BR text lives in `Strings` or in the feature's own `*Strings.kt`; no
+  user-facing literal inline. Words follow the
+  [interface vocabulary](../02-product/interface_vocabulary.md).
 - Minimum touch target 48 dp; images carry content descriptions;
   form screens stay usable with keyboard open and large text.
 - Never encode state by color alone; pair with text or icon.
-- Insets and navigation shell: see L2.2/L2.3 (`VaultShell`,
-  `VaultNavigator`, window classes).
+- What the user typed survives rotation, Back and process death.

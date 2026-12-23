@@ -12,8 +12,9 @@ read-only review, seal and PDF screens. SEALED stays terminal in every mode.
    - Not generated: `Vistoria concluída. Falta gerar o PDF.` and `Gerar PDF`.
    - The newest READY version is used everywhere, verified before every
      share. A cancelled or failed version never hides a valid one.
-3. Keep-a-copy notice: Inspections stay on this phone; the PDF should be
-   kept in e-mail or cloud storage too.
+3. Keep a copy: Inspections stay on this phone and the PDF should be kept
+   somewhere else too. The panel saves this Report in the user's
+   [Google Drive](google_drive.md) and says where that copy stands.
 4. Next steps: `Fazer vistoria de saída` for an entry without an exit,
    `Comparar entrada e saída` for a linked exit, `Registrar novo problema`.
 5. `Ver fotos e problemas`, read-only.
@@ -37,7 +38,8 @@ read-only review, seal and PDF screens. SEALED stays terminal in every mode.
 `Registrar novo problema` creates an Occurrence on the Property. The screen
 says that the concluded Inspection does not change and that the record is
 separate and not part of the finished PDF. Occurrences can be viewed on the
-Property page with their photos.
+Property page with their photos. They are the user's own notes, never sealed:
+each can be deleted with its photos after a confirmation.
 
 ## Deletion
 

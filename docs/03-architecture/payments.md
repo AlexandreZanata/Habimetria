@@ -32,8 +32,9 @@ External providers are not substitutes for mobile-store digital purchases.
    are accepted; an absent setting defaults to local development.
 3. Configure a random HMAC_KEY of at least 32 bytes. Production and advertised
    non-loopback or HTTPS verify/panel origins reject empty, short or development
-   signing keys before connecting/listening. Local HTTP loopback development
-   remains bootable. HTTPS panel protection is retained independently of billing.
+   signing keys before connecting/listening, and also the published development
+   password of the database and keys of the object storage. Local HTTP loopback
+   development remains bootable. HTTPS panel protection is retained independently of billing.
 4. Preserve an existing secure HMAC_KEY when migrating; do not casually rotate
    it and invalidate historical verification. A legacy undersized key needs
    an explicit compatible key-rotation/preservation procedure before deployment;
