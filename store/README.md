@@ -14,7 +14,7 @@ signed build in [toolchain](../docs/05-mobile/toolchain.md).
 | [privacy_policy.md](pt-BR/privacy_policy.md) | Public web page, opened from the in-app `Privacidade` |
 | [terms.md](pt-BR/terms.md) | Terms of use |
 | [data_safety.md](pt-BR/data_safety.md) | Answers for the Data safety and App content forms |
-| [asset_checklist.md](pt-BR/asset_checklist.md) | Images still to be made, with sizes |
+| [asset_checklist.md](pt-BR/asset_checklist.md) | Images of the listing: sizes, order and rules; the files are in [images](pt-BR/images/README.md) |
 | [reviewer_access.md](reviewer_access.md) | English instructions for the people who review the app at Google Play |
 | [play_console.md](play_console.md) | Order of the first release in Play Console |
 | [google_drive_setup.md](google_drive_setup.md) | What the owner prepares at Google before the connection works |
