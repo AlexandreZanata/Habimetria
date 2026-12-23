@@ -39,11 +39,11 @@ func TestDeviceControlsScopeAndLimitsIntegration(t *testing.T) {
 	}
 	f.exec(t, `INSERT INTO account_device_sessions(id,user_id,device_id,platform,label)
 		SELECT gen_random_uuid(),id,gen_random_uuid(),'android','fixture' FROM users CROSS JOIN generate_series(1,20) WHERE email='user@example.test'`)
-	if _, err := auth.LoginDevice(f.ctx, "user@example.test", password, device()); !errors.Is(err, postgres.ErrSessionLimit) {
+	if _, err := auth.LoginDevice(f.ctx, "user@example.test", password, device(), address); !errors.Is(err, postgres.ErrSessionLimit) {
 		t.Fatal("technical device cap bypassed", err)
 	}
 	for _, bad := range []account.Device{{ID: "bad", Platform: "android", Label: "x"}, {ID: uuid.NewString(), Platform: "web", Label: "x"}, {ID: uuid.NewString(), Platform: "ios", Label: "\n"}} {
-		if _, err := auth.LoginDevice(f.ctx, "user@example.test", password, bad); !errors.Is(err, account.ErrInput) {
+		if _, err := auth.LoginDevice(f.ctx, "user@example.test", password, bad, address); !errors.Is(err, account.ErrInput) {
 			t.Fatal("invalid device metadata accepted")
 		}
 	}
@@ -60,7 +60,7 @@ func TestIdentityAndPasswordResetRevokeFamiliesIntegration(t *testing.T) {
 		if _, err := f.pool.Exec(f.ctx, `UPDATE users SET panel_active=true,panel_role='user',panel_password=$2,email='user@example.test' WHERE id=$1`, user, encoded); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := auth.Refresh(f.ctx, p.Refresh, d.ID); !errors.Is(err, postgres.ErrNotFound) {
+		if _, err := auth.Refresh(f.ctx, p.Refresh, d.ID, address); !errors.Is(err, postgres.ErrNotFound) {
 			t.Fatal("identity change resurrected refresh", err)
 		}
 	}

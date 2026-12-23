@@ -21,7 +21,9 @@ func NewAuthentication(store *postgres.AccountStore, credentials *panel.Service)
 	return &Authentication{store, credentials}
 }
 
-func (s *Authentication) Login(ctx context.Context, email, password string) (string, error) {
+// Login and the other operations that open, renew or end a session receive the
+// address of the request, for the access record.
+func (s *Authentication) Login(ctx context.Context, email, password, address string) (string, error) {
 	user, encoded, err := s.credentials.Authenticate(ctx, email, password)
 	if err != nil {
 		return "", err
@@ -30,7 +32,7 @@ func (s *Authentication) Login(ctx context.Context, email, password string) (str
 	rand.Read(raw[:])
 	token := base64.RawURLEncoding.EncodeToString(raw[:])
 	digest, _ := accountproof.Digest(token)
-	if err := s.store.StartAccess(ctx, user, encoded, digest); err != nil {
+	if err := s.store.StartAccess(ctx, user, encoded, digest, address); err != nil {
 		return "", err
 	}
 	return token, nil
@@ -44,10 +46,10 @@ func (s *Authentication) Session(ctx context.Context, token string) (postgres.Pa
 	return s.store.AccessActor(ctx, digest)
 }
 
-func (s *Authentication) Logout(ctx context.Context, token string) error {
+func (s *Authentication) Logout(ctx context.Context, token, address string) error {
 	digest, err := accountproof.Digest(token)
 	if err != nil {
 		return nil
 	}
-	return s.store.EndAccess(ctx, digest)
+	return s.store.EndAccess(ctx, digest, address)
 }

@@ -19,7 +19,7 @@ func TestPasswordRecoveryAtomicIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	api, err := auth.Login(f.ctx, "user@example.test", password)
+	api, err := auth.Login(f.ctx, "user@example.test", password, address)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestPasswordRecoveryAtomicIntegration(t *testing.T) {
 	if _, err = p.Login(f.ctx, "user@example.test", replacement); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = auth.Login(f.ctx, "user@example.test", replacement); err != nil {
+	if _, err = auth.Login(f.ctx, "user@example.test", replacement, address); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -88,7 +88,7 @@ func TestResetAlwaysRevokesAPIIntegration(t *testing.T) {
 	f := setup(t)
 	_, encoded := f.identity(t, "user")
 	auth, _ := f.authentication()
-	token, err := auth.Login(f.ctx, "user@example.test", password)
+	token, err := auth.Login(f.ctx, "user@example.test", password, address)
 	if err != nil {
 		t.Fatal(err)
 	}

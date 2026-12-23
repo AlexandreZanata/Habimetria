@@ -18,6 +18,7 @@ var personalPatterns = []string{
 	"note", "title", "body", "label", "nickname", "complement",
 	"street", "neighborhood", "ip_hash", "storage_key", "pdf_key",
 	"owner_user_id", "latitude", "longitude", "captured_at_device", "token",
+	"google_sub", "nonce", "source", "user_id", "deleted_at", "last_seen_at",
 }
 
 // TestInventoryMatchesSchema queries the live schema: every personal-data

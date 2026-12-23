@@ -2,12 +2,13 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
 )
 
-func (s *AccountStore) StartAccess(ctx context.Context, user string, password, digest []byte) error {
+func (s *AccountStore) StartAccess(ctx context.Context, user string, password, digest []byte, address string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var id string
 		err := tx.QueryRow(ctx, `SELECT id::text FROM users WHERE id=$1 AND panel_active
@@ -23,6 +24,9 @@ func (s *AccountStore) StartAccess(ctx context.Context, user string, password, d
 			VALUES($1,$2,statement_timestamp(),statement_timestamp()+interval '15 minutes')`, digest, user); err != nil {
 			return fmt.Errorf("issue API access: %w", err)
 		}
+		if err := recordAccess(ctx, tx, user, address, accessEntry); err != nil {
+			return err
+		}
 		return panelAudit(ctx, tx, user, "signed_in", nil)
 	})
 }
@@ -33,14 +37,16 @@ func (s *AccountStore) AccessActor(ctx context.Context, digest []byte) (PanelAct
 		LEFT JOIN account_device_sessions f ON f.id=s.family_id AND f.user_id=u.id
 		WHERE s.token_hash=$1 AND s.audience='account_api' AND s.expires_at>clock_timestamp()
 		AND (s.family_id IS NULL OR (f.revoked_at IS NULL AND f.expires_at>clock_timestamp()))
-		AND u.panel_active AND u.panel_role='user' AND u.panel_password IS NOT NULL`, digest))
+		AND `+accountHolder, digest))
 	if err != nil {
 		return PanelActor{}, fmt.Errorf("read API access: %w", err)
 	}
 	return a, nil
 }
 
-func (s *AccountStore) EndAccess(ctx context.Context, digest []byte) error {
+// EndAccess has nothing to refuse: a User that can no longer hold a session, for
+// example after a deletion in another phone, has already left.
+func (s *AccountStore) EndAccess(ctx context.Context, digest []byte, address string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var user, family string
 		err := tx.QueryRow(ctx, `SELECT user_id::text,COALESCE(family_id::text,'') FROM account_access_sessions WHERE token_hash=$1`, digest).Scan(&user, &family)
@@ -50,7 +56,9 @@ func (s *AccountStore) EndAccess(ctx context.Context, digest []byte) error {
 		if err != nil {
 			return fmt.Errorf("read logout access: %w", err)
 		}
-		if err := deviceUser(ctx, tx, user); err != nil {
+		if err := deviceUser(ctx, tx, user); errors.Is(err, ErrNotFound) {
+			return nil
+		} else if err != nil {
 			return err
 		}
 		if family != "" {
@@ -61,6 +69,6 @@ func (s *AccountStore) EndAccess(ctx context.Context, digest []byte) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM account_access_sessions WHERE token_hash=$1`, digest); err != nil {
 			return fmt.Errorf("revoke API access: %w", err)
 		}
-		return nil
+		return recordAccess(ctx, tx, user, address, accessSignOut)
 	})
 }

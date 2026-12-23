@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s *Authentication) LoginDevice(ctx context.Context, email, password string, device Device) (DevicePair, error) {
+func (s *Authentication) LoginDevice(ctx context.Context, email, password string, device Device, address string) (DevicePair, error) {
 	device, err := validateDevice(device)
 	if err != nil {
 		return DevicePair{}, err
@@ -18,13 +18,13 @@ func (s *Authentication) LoginDevice(ctx context.Context, email, password string
 		return DevicePair{}, err
 	}
 	tokens := newDeviceTokens()
-	grant, err := s.store.StartDevice(ctx, user, uuid.NewString(), encoded, tokens.accessHash, tokens.refreshHash, device)
+	grant, err := s.store.StartDevice(ctx, user, uuid.NewString(), encoded, tokens.accessHash, tokens.refreshHash, device, address)
 	if err != nil {
 		return DevicePair{}, err
 	}
 	return tokens.pair(grant), nil
 }
-func (s *Authentication) Refresh(ctx context.Context, secret, device string) (DevicePair, error) {
+func (s *Authentication) Refresh(ctx context.Context, secret, device, address string) (DevicePair, error) {
 	if !canonicalDeviceID(device) {
 		return DevicePair{}, postgres.ErrNotFound
 	}
@@ -33,7 +33,7 @@ func (s *Authentication) Refresh(ctx context.Context, secret, device string) (De
 		return DevicePair{}, err
 	}
 	tokens := newDeviceTokens()
-	grant, err := s.store.RotateDevice(ctx, digest, device, tokens.accessHash, tokens.refreshHash)
+	grant, err := s.store.RotateDevice(ctx, digest, device, tokens.accessHash, tokens.refreshHash, address)
 	if err != nil {
 		return DevicePair{}, err
 	}

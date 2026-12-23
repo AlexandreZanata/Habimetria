@@ -30,13 +30,17 @@ type DeviceSession struct {
 	Expires  time.Time `json:"expires_at"`
 }
 
+// accountHolder accepts a password or a Google identity: asking only for the
+// password would refuse everybody who entered with Google.
+const accountHolder = `u.panel_active AND u.panel_role='user' AND u.deleted_at IS NULL AND (u.panel_password IS NOT NULL
+	OR EXISTS(SELECT 1 FROM account_google_identities g WHERE g.user_id=u.id))`
+
 func deviceUser(ctx context.Context, tx pgx.Tx, user string) error {
 	if _, err := tx.Exec(ctx, `LOCK TABLE users IN ROW EXCLUSIVE MODE`); err != nil {
 		return fmt.Errorf("lock device identity table: %w", err)
 	}
 	var id string
-	err := tx.QueryRow(ctx, `SELECT id::text FROM users WHERE id=$1 AND panel_active AND panel_role='user'
-		AND panel_password IS NOT NULL FOR UPDATE`, user).Scan(&id)
+	err := tx.QueryRow(ctx, `SELECT u.id::text FROM users u WHERE u.id=$1 AND `+accountHolder+` FOR UPDATE OF u`, user).Scan(&id)
 	return panelMissing(err)
 }
 

@@ -3,7 +3,6 @@ package config
 import (
 	"errors"
 	"fmt"
-	"net"
 	"net/url"
 	"strings"
 )
@@ -37,13 +36,10 @@ func (c Config) Validate() error {
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
 			return fmt.Errorf("%s must be an HTTP(S) URL without credentials", name)
 		}
-		local := strings.EqualFold(u.Hostname(), "localhost")
-		if ip := net.ParseIP(u.Hostname()); ip != nil {
-			local = ip.IsLoopback()
-		}
-		protected = protected || u.Scheme == "https" || !local
+		protected = protected || u.Scheme == "https" || !localHost(u.Hostname())
 	}
-	if protected && (len(c.HMACKey) < 32 || c.HMACKey == devHMAC || strings.TrimSpace(c.HMACKey) == "") {
+	// The account surface signs nothing, so it has no key to protect.
+	if protected && c.APISurface != SurfaceAccount && (len(c.HMACKey) < 32 || c.HMACKey == devHMAC || strings.TrimSpace(c.HMACKey) == "") {
 		return errors.New("HMAC_KEY must be a random key of at least 32 bytes for production or non-local/HTTPS origins")
 	}
 	if protected {
@@ -54,6 +50,9 @@ func (c Config) Validate() error {
 	if c.LegacyAPIMode == LegacyUnclaimedDevelopment &&
 		(c.Environment != "development" || protected || c.VerifyBaseURL == "" || c.PanelOrigin != "") {
 		return errors.New("unclaimed-development requires APP_ENV=development, a local HTTP VERIFY_BASE_URL and no PANEL_ORIGIN")
+	}
+	if err := c.validateSurface(); err != nil {
+		return err
 	}
 	if err := c.AccountMail.Validate(c.Environment); err != nil {
 		return err

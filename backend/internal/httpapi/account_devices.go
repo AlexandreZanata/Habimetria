@@ -32,7 +32,7 @@ func (h *AccountHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	if !accountInput(w, r, &input) || !h.limit(w, r, "") {
 		return
 	}
-	pair, err := h.Authentication.Refresh(r.Context(), input.Refresh, input.Device)
+	pair, err := h.Authentication.Refresh(r.Context(), input.Refresh, input.Device, h.Sources.Address(r))
 	if err != nil {
 		deviceError(w, err)
 		return

@@ -13,7 +13,8 @@ Migrations: `backend/migrations/0001_init.sql` (MVP core) →
 `0011_account_verification_audit.sql` (minimal email ownership audit) →
 `0012_account_access_sessions.sql` (short-lived API audience and invalidation) →
 `0013_account_password_recovery.sql` (customer proof, invalidation and security mail) →
-`0014_account_device_sessions.sql` ([native families and rotation](device_sessions.md)).
+`0014_account_device_sessions.sql` ([native families and rotation](device_sessions.md)) →
+`0015_google_accounts.sql` (entry with Google, access records and account deletion).
 One version per file. See [web panel](web_panel.md).
 
 Planned commercial extensions are specified separately in
@@ -61,3 +62,26 @@ Atomic ownership proof and shared credentials follow
 [account authentication](account_authentication.md).
 [Recovery](account_recovery.md) extends the same identity and outbox, including
 recipient-purpose privacy inventory. Rollback must retain committed audit facts.
+
+## Accounts with Google and deletion (0015)
+
+- `account_google_identities(google_sub TEXT PRIMARY KEY, user_id UNIQUE, created_at, last_seen_at)`:
+  the exact `sub`; `last_seen_at` changes with each entry and renewal.
+- `account_google_uses(nonce_digest PRIMARY KEY, expires_at)`: tokens already
+  accepted. An entry removes up to 100 that expired more than ten minutes ago.
+- `account_access_records(id, occurred_at, user_id, source INET, kind)`, kind
+  `entry|renewal|sign_out|deletion`: written in the transaction of the access, which
+  also removes up to 100 older than six months. `account-delete inactive` removes
+  the rest.
+- `users.deleted_at` with the CHECK `account_deleted_identity`: a deleted row is
+  inactive and ordinary, has no name, password or registration, and its e-mail is
+  `deleted-<id>@deleted.invalid`. No later update can break this, so a deleted
+  User cannot come back.
+- The audit accepts `account_deleted`.
+
+Existing Users do not change. Rollback stops offering the entry and keeps the schema.
+`store/postgres/google_accounts_schema_test.go` upgrades a database with Users of every
+kind; `google_panel_test.go` checks each query of the panel with a Google User and a
+deleted one. `internal/privacy/google_fields.go` registers the new columns.
+Contracts: [Google sign-in](../03-architecture/google_sign_in.md) and
+[account deletion](../03-architecture/account_deletion.md).

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -13,14 +12,10 @@ import (
 
 	"vault/internal/config"
 	"vault/internal/httpapi"
-	"vault/internal/httpapi/panelweb"
-	"vault/internal/service"
-	"vault/internal/service/panel"
-	"vault/internal/storage"
-	"vault/internal/storage/localstore"
-	"vault/internal/storage/s3store"
 	"vault/internal/store/postgres"
 	"vault/migrations"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
@@ -46,75 +41,24 @@ func main() {
 		log.Fatalf("apply migrations: %v", err)
 	}
 
-	store, err := openStorage(dbCtx, cfg)
+	routes, err := surface(dbCtx, cfg, pool)
 	if err != nil {
-		log.Fatalf("open storage: %v", err)
+		log.Fatalf("configure %s surface: %v", cfg.APISurface, err)
 	}
-
-	webService := panel.New(postgres.NewPanelStore(pool))
-	accounts := connectedAccount(cfg, pool, webService)
-	var webHandler http.Handler
-	if cfg.PanelOrigin != "" {
-		reader, ok := store.(storage.Reader)
-		if !ok {
-			log.Fatal("object storage does not support authenticated reads")
-		}
-		web, err := panelweb.NewConnected(webService, reader, cfg.PanelOrigin, panelweb.AccountServices{
-			Registration: accounts.Registration, Verification: accounts.Verification, Recovery: accounts.Recovery, PasswordReset: accounts.PasswordReset})
-		if err != nil {
-			log.Fatalf("configure panel: %v", err)
-		}
-		webHandler = web.Routes()
-	}
-
-	mux := httpapi.NewRouter(httpapi.Deps{
-		Health:     service.NewHealth(pool),
-		Property:   service.NewProperty(pool),
-		Tenancy:    service.NewTenancy(pool),
-		Inspection: service.NewInspection(pool),
-		Room:       service.NewRoom(pool),
-		Evidence:   service.NewEvidence(pool, store),
-		Finding:    service.NewFinding(pool),
-		Coverage:   service.NewCoverage(pool),
-		Seal:       service.NewSeal(pool, cfg.HMACKey),
-		Report:     service.NewReport(pool, store, cfg.VerifyBaseURL),
-		Share:      service.NewShare(pool, store, cfg.VerifyBaseURL, cfg.HMACKey),
-		Occurrence: service.NewOccurrence(pool),
-		Compare:    service.NewCompare(pool),
-		HMACKey:    cfg.HMACKey,
-		Panel:      webHandler,
-		Account:    accounts,
-		Guard: panelweb.ProtectLegacy(webService, cfg.PanelOrigin, panelweb.LegacyPolicy{
-			AllowUnclaimedDevelopment: cfg.LegacyAPIMode == config.LegacyUnclaimedDevelopment,
-			API:                       accounts.Authentication,
-		}),
-	})
 
 	listener, err := net.Listen("tcp", ":"+cfg.Port)
 	if err != nil {
 		log.Fatalf("listen: %v", err)
 	}
-	log.Printf("vault api listening on :%s", cfg.Port)
-	if err := serve(ctx, newServer(httpapi.SecurityHeaders(mux)), listener, shutdownTimeout); err != nil {
+	log.Printf("vault api listening on :%s with the %s surface", cfg.Port, cfg.APISurface)
+	if err := serve(ctx, newServer(httpapi.SecurityHeaders(routes)), listener, shutdownTimeout); err != nil {
 		log.Fatalf("api stopped: %v", err)
 	}
 }
 
-// openStorage selects the S3 or local backend from env.
-func openStorage(ctx context.Context, cfg config.Config) (storage.Port, error) {
-	if cfg.StorageBackend == "local" {
-		return localstore.New(cfg.LocalDir), nil
+func surface(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) (http.Handler, error) {
+	if cfg.APISurface == config.SurfaceAccount {
+		return accountSurface(cfg, pool)
 	}
-	s := s3store.New(s3store.Config{
-		Endpoint:     cfg.S3Endpoint,
-		Region:       cfg.S3Region,
-		Bucket:       cfg.S3Bucket,
-		AccessKey:    cfg.S3AccessKey,
-		SecretKey:    cfg.S3SecretKey,
-		UsePathStyle: cfg.S3PathStyle,
-	})
-	if err := s.EnsureBucket(ctx); err != nil {
-		return nil, fmt.Errorf("ensure bucket: %w", err)
-	}
-	return s, nil
+	return fullSurface(ctx, cfg, pool)
 }

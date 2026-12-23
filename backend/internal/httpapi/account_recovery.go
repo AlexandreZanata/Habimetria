@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"vault/internal/credential"
-	"vault/internal/httpapi/accountauth"
 	"vault/internal/service/account"
 	"vault/internal/store/postgres"
 )
@@ -21,7 +20,7 @@ func (h *AccountHandler) Recover(w http.ResponseWriter, r *http.Request) {
 	if !accountInput(w, r, &input) {
 		return
 	}
-	err := h.Recovery.Request(r.Context(), input.Email, accountauth.Source(r))
+	err := h.Recovery.Request(r.Context(), input.Email, h.Sources.Of(r))
 	if errors.Is(err, account.ErrInput) {
 		accountError(w, 400, "invalid_request")
 		return

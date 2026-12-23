@@ -2,7 +2,7 @@ package service
 
 import (
 	"context"
-	"fmt"
+	"log"
 	"time"
 )
 
@@ -39,7 +39,9 @@ func (s *HealthService) Check(ctx context.Context) Status {
 	defer cancel()
 	if err := s.db.Ping(pingCtx); err != nil {
 		st.Status = "degraded"
-		st.Database = fmt.Sprintf("unreachable: %v", err)
+		st.Database = "unreachable"
+		// Anyone may ask; the reason names the database and stays in the log.
+		log.Printf("health: database unreachable: %v", err)
 		return st
 	}
 	st.Database = "ok"

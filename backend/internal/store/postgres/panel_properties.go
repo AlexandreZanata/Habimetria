@@ -26,9 +26,11 @@ func (s *PanelStore) Properties(ctx context.Context, owner string, offset int) (
 	})
 }
 
+// CreateOwnedProperty locks the User: an account being deleted at the same time
+// either gains the Property and is kept, or is gone and gains nothing.
 func (s *PanelStore) CreateOwnedProperty(ctx context.Context, owner, address string) error {
 	tag, err := s.pool.Exec(ctx, `INSERT INTO properties(owner_user_id,address)
-		SELECT id,$2 FROM users WHERE id=$1 AND panel_active`, owner, address)
+		SELECT id,$2 FROM users WHERE id=$1 AND panel_active FOR SHARE`, owner, address)
 	if err != nil {
 		return fmt.Errorf("create owned property: %w", err)
 	}

@@ -24,7 +24,7 @@ func (c Config) validateCredentials() error {
 	if database.Password == devDatabasePassword {
 		return errors.New("DATABASE_URL must not use the development password outside local HTTP development")
 	}
-	if c.StorageBackend == "local" {
+	if c.StorageBackend == "local" || c.APISurface == SurfaceAccount {
 		return nil
 	}
 	if c.S3AccessKey == devS3AccessKey || c.S3SecretKey == devS3SecretKey {

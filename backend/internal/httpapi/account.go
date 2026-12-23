@@ -19,6 +19,9 @@ type AccountHandler struct {
 	Credentials    *panel.Service
 	Recovery       *account.RecoveryRequest
 	PasswordReset  *account.PasswordReset
+	Google         *account.GoogleEntry
+	Deletion       *account.Deletion
+	Sources        accountauth.Sources // the zero value trusts only the connection peer
 }
 
 type accountActorKey struct{}
@@ -55,7 +58,7 @@ func (h *AccountHandler) Profile(w http.ResponseWriter, r *http.Request) {
 
 func (h *AccountHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	token, _ := accountauth.Bearer(r)
-	if err := h.Authentication.Logout(r.Context(), token); err != nil {
+	if err := h.Authentication.Logout(r.Context(), token, h.Sources.Address(r)); err != nil {
 		accountError(w, 503, "verification_unavailable")
 		return
 	}
@@ -73,7 +76,7 @@ func (h *AccountHandler) Register(w http.ResponseWriter, r *http.Request) {
 	if !accountInput(w, r, &input) {
 		return
 	}
-	err := h.Registration.Register(r.Context(), input.Email, accountauth.Source(r))
+	err := h.Registration.Register(r.Context(), input.Email, h.Sources.Of(r))
 	if errors.Is(err, account.ErrInput) {
 		accountError(w, 400, "invalid_request")
 		return
@@ -127,7 +130,7 @@ func (h *AccountHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if input.Device != nil {
-		pair, err := h.Authentication.LoginDevice(r.Context(), input.Email, input.Password, *input.Device)
+		pair, err := h.Authentication.LoginDevice(r.Context(), input.Email, input.Password, *input.Device, h.Sources.Address(r))
 		if err != nil {
 			deviceError(w, err)
 			return
@@ -135,7 +138,7 @@ func (h *AccountHandler) Login(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, pair)
 		return
 	}
-	token, err := h.Authentication.Login(r.Context(), input.Email, input.Password)
+	token, err := h.Authentication.Login(r.Context(), input.Email, input.Password, h.Sources.Address(r))
 	if errors.Is(err, postgres.ErrNotFound) {
 		accountError(w, 401, "authentication_required")
 		return

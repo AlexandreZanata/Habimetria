@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (s *AccountStore) RotateDevice(ctx context.Context, digest []byte, device string, access, next []byte) (DeviceGrant, error) {
+func (s *AccountStore) RotateDevice(ctx context.Context, digest []byte, device string, access, next []byte, address string) (DeviceGrant, error) {
 	var grant DeviceGrant
 	err := s.pool.QueryRow(ctx, `SELECT f.id::text,f.user_id::text FROM account_refresh_tokens r
 		JOIN account_device_sessions f ON f.id=r.session_id WHERE r.token_hash=$1`, digest).Scan(&grant.ID, &grant.User)
@@ -56,6 +56,12 @@ func (s *AccountStore) RotateDevice(ctx context.Context, digest []byte, device s
 			return fmt.Errorf("record device rotation: %w", err)
 		}
 		if err := deviceAccess(ctx, tx, &grant, access, next); err != nil {
+			return err
+		}
+		if err := googleSeen(ctx, tx, grant.User); err != nil {
+			return err
+		}
+		if err := recordAccess(ctx, tx, grant.User, address, accessRenewal); err != nil {
 			return err
 		}
 		return pruneDeviceFamilies(ctx, tx)

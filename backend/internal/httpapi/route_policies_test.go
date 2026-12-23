@@ -11,6 +11,8 @@ import (
 
 func TestAPIPublicRouteAllowlist(t *testing.T) {
 	want := map[string]routepolicy.Class{
+		"POST /api/v1/account/sessions/google":    routepolicy.PublicControl,
+		"DELETE /api/v1/account":                  routepolicy.AccountControl,
 		"POST /api/v1/account/sessions/refresh":   routepolicy.PublicControl,
 		"GET /api/v1/account/sessions":            routepolicy.AccountControl,
 		"DELETE /api/v1/account/sessions/{id}":    routepolicy.AccountControl,

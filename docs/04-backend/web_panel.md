@@ -56,10 +56,14 @@ Authorization expansion: [scoped administrative capabilities](admin_authorizatio
   accounts authenticate with their own password. Staff cannot obtain a login
   link or reset an activated ordinary account through the panel. Legacy
   accounts are ineligible for staff activation links.
+- A User that entered with Google is shown as `Conta do Google`. Staff can suspend it,
+  and cannot give it a staff role or an activation link. `panel-owner` refuses its
+  e-mail. A deleted User is out of lists, search, CSV and counts and is not found by
+  any staff action; earlier activity shows its actor as `Conta excluída`.
 - Password credentials use versioned, salted PBKDF2-HMAC-SHA256 with
   600,000 iterations. The server limits authentication attempts by source
-  address and normalized email. Reverse proxies share their connection
-  address in this limiter. Only accept traffic through a trusted frontend
+  address and normalized email. In the panel forms, reverse proxies share their
+  connection address in this limiter. Only accept traffic through a trusted frontend
   when configuring deployment-specific rate limits.
 - Sessions expire after 12 hours. The database stores token digests and
   checks active accounts and current capabilities on each request. Cookies
@@ -124,7 +128,8 @@ styles. Recovery tests and activation details are indexed in the
   `access.js`, the monogram `favicon.svg`, and the four Manrope TTF weights
   and `OFL.txt` in `assets/fonts/`.
 - `backend/cmd/panel-owner/main.go` is the operator bootstrap and primary
-  recovery command. The API image includes both binaries.
+  recovery command. The API image includes it, the mail worker and
+  [`account-delete`](../../backend/cmd/account-delete/README.md).
 - `backend/internal/httpapi/panelweb/integration_test.go` checks activation,
   login, revocation, server-side permissions, duplicate email, and primary
   owner protection. `documents_integration_test.go` checks ownership,
@@ -139,6 +144,8 @@ styles. Recovery tests and activation details are indexed in the
   panel enabled/disabled, unclaimed records, forged worker/owner claims and
   authorization failure. `legacy_test.go` covers absent authorization;
   `config/legacy_api_test.go` pins secure defaults and development restrictions.
+- `google_accounts_integration_test.go` checks the label of a Google User and that a
+  deleted one is not shown.
 - `comparison_ownership_integration_test.go` rejects cross-owner/wrong-side
   Evidence references and blocks reads of legacy invalid comparison rows.
 - `legacy_compatibility_fixture_test.go` and `legacy_compatibility_integration_test.go`

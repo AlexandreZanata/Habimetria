@@ -7,6 +7,7 @@ COPY . .
 RUN CGO_ENABLED=0 go build -o /api ./cmd/api
 RUN CGO_ENABLED=0 go build -o /panel-owner ./cmd/panel-owner
 RUN CGO_ENABLED=0 go build -o /account-mail ./cmd/account-mail
+RUN CGO_ENABLED=0 go build -o /account-delete ./cmd/account-delete
 
 FROM alpine:3.20
 RUN apk add --no-cache ca-certificates && adduser -D app
@@ -14,5 +15,6 @@ USER app
 COPY --from=build /api /api
 COPY --from=build /panel-owner /panel-owner
 COPY --from=build /account-mail /account-mail
+COPY --from=build /account-delete /account-delete
 EXPOSE 8080
 ENTRYPOINT ["/api"]

@@ -17,7 +17,7 @@ func device() account.Device {
 }
 func loginDevice(t *testing.T, f fixture, auth *account.Authentication, d account.Device) account.DevicePair {
 	t.Helper()
-	p, err := auth.LoginDevice(f.ctx, "user@example.test", password, d)
+	p, err := auth.LoginDevice(f.ctx, "user@example.test", password, d, address)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +40,7 @@ func TestDeviceRotationReuseAndLogoutIntegration(t *testing.T) {
 	if _, err := auth.Session(f.ctx, one.Refresh); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("refresh authorized access")
 	}
-	next, err := auth.Refresh(f.ctx, one.Refresh, d1.ID)
+	next, err := auth.Refresh(f.ctx, one.Refresh, d1.ID, address)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,28 +50,28 @@ func TestDeviceRotationReuseAndLogoutIntegration(t *testing.T) {
 	if _, err := auth.Session(f.ctx, one.Access); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("previous generation access survived")
 	}
-	if _, err := auth.Refresh(f.ctx, next.Refresh, d2.ID); !errors.Is(err, postgres.ErrNotFound) {
+	if _, err := auth.Refresh(f.ctx, next.Refresh, d2.ID, address); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("wrong device accepted")
 	}
 	if _, err := auth.Session(f.ctx, next.Access); err != nil {
 		t.Fatal("wrong device revoked legitimate session")
 	}
-	if _, err := auth.Refresh(f.ctx, one.Refresh, d1.ID); !errors.Is(err, postgres.ErrNotFound) {
+	if _, err := auth.Refresh(f.ctx, one.Refresh, d1.ID, address); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("spent refresh accepted")
 	}
 	if _, err := auth.Session(f.ctx, next.Access); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("reuse revocation rolled back")
 	}
-	if _, err := auth.Refresh(f.ctx, next.Refresh, d1.ID); !errors.Is(err, postgres.ErrNotFound) {
+	if _, err := auth.Refresh(f.ctx, next.Refresh, d1.ID, address); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("reuse descendant survived")
 	}
 	if _, err := auth.Session(f.ctx, two.Access); err != nil {
 		t.Fatal("other device lost authority", err)
 	}
-	if err := auth.Logout(f.ctx, two.Access); err != nil {
+	if err := auth.Logout(f.ctx, two.Access, address); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := auth.Refresh(f.ctx, two.Refresh, d2.ID); !errors.Is(err, postgres.ErrNotFound) {
+	if _, err := auth.Refresh(f.ctx, two.Refresh, d2.ID, address); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("logout left refresh authority")
 	}
 	var leaked bool
@@ -98,7 +98,7 @@ func TestConcurrentRefreshCommitsReuseDenialIntegration(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			p, err := auth.Refresh(f.ctx, first.Refresh, d.ID)
+			p, err := auth.Refresh(f.ctx, first.Refresh, d.ID, address)
 			results <- struct {
 				pair account.DevicePair
 				err  error
@@ -133,14 +133,14 @@ func TestDeviceRotationRollbackAndExpiryIntegration(t *testing.T) {
 	p := loginDevice(t, f, auth, d)
 	f.exec(t, `CREATE FUNCTION reject_device_access() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private fixture'; END $$;
 		CREATE TRIGGER reject_device_access BEFORE INSERT ON account_access_sessions FOR EACH ROW EXECUTE FUNCTION reject_device_access()`)
-	if _, err := auth.Refresh(f.ctx, p.Refresh, d.ID); err == nil || errors.Is(err, postgres.ErrNotFound) {
+	if _, err := auth.Refresh(f.ctx, p.Refresh, d.ID, address); err == nil || errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("failed mint looked consumed")
 	}
 	if _, err := auth.Session(f.ctx, p.Access); err != nil {
 		t.Fatal("rotation failure lost old authority", err)
 	}
 	f.exec(t, `DROP TRIGGER reject_device_access ON account_access_sessions`)
-	current, err := auth.Refresh(f.ctx, p.Refresh, d.ID)
+	current, err := auth.Refresh(f.ctx, p.Refresh, d.ID, address)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestDeviceRotationRollbackAndExpiryIntegration(t *testing.T) {
 	if _, err := auth.Session(f.ctx, current.Access); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("expired family authorized")
 	}
-	if _, err := auth.Refresh(f.ctx, current.Refresh, d.ID); !errors.Is(err, postgres.ErrNotFound) {
+	if _, err := auth.Refresh(f.ctx, current.Refresh, d.ID, address); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("expired family refreshed")
 	}
 	loginDevice(t, f, auth, device())

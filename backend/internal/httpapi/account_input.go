@@ -53,7 +53,7 @@ func accountInput[T any](w http.ResponseWriter, r *http.Request, input *T) bool 
 }
 
 func (h *AccountHandler) limit(w http.ResponseWriter, r *http.Request, email string) bool {
-	err := h.Credentials.AllowAuthentication(r.Context(), accountauth.Source(r), email)
+	err := h.Credentials.AllowAuthentication(r.Context(), h.Sources.Of(r), email)
 	if errors.Is(err, postgres.ErrPanelRate) {
 		w.Header().Set("Retry-After", "900")
 		accountError(w, 429, "too_many_attempts")

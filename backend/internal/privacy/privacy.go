@@ -74,6 +74,8 @@ func RetentionClasses() map[string]string {
 		"account_access_sessions":     "operational",
 		"account_password_recoveries": "operational",
 		"account_device_sessions":     "operational", "account_refresh_tokens": "operational",
-		"service_plans": "system", "service_plan_versions": "system",
+		"account_google_identities": "identity", "account_google_uses": "operational",
+		"account_access_records": "operational-log",
+		"service_plans":          "system", "service_plan_versions": "system",
 	}
 }

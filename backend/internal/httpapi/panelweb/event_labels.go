@@ -6,6 +6,8 @@ func eventLabel(event string) string {
 		return "Acesso autenticado"
 	case "email_verified":
 		return "E-mail confirmado"
+	case "account_deleted":
+		return "Conta excluída"
 	case "password_reset":
 		return "Senha redefinida pelo titular"
 	case "account_created":

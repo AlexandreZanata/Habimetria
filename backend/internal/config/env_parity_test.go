@@ -16,6 +16,7 @@ func TestEnvExampleMatchesFromEnv(t *testing.T) {
 	commented := map[string]bool{"DATABASE_URL": true, "S3_ENDPOINT": true}
 	keys := []string{
 		"APP_ENV", "PORT", "DATABASE_URL", "VERIFY_BASE_URL", "PANEL_ORIGIN", "LEGACY_API_MODE",
+		"API_SURFACE", "TRUSTED_PROXY", "GOOGLE_SIGN_IN_CLIENT_ID",
 		"STORAGE_BACKEND", "S3_ENDPOINT", "S3_REGION", "S3_BUCKET",
 		"S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_PATH_STYLE", "LOCAL_STORAGE_DIR",
 		"HMAC_KEY",
@@ -68,7 +69,9 @@ func TestEnvExampleMatchesFromEnv(t *testing.T) {
 		"VERIFY_BASE_URL": got.VerifyBaseURL, "STORAGE_BACKEND": got.StorageBackend,
 		"PANEL_ORIGIN":    got.PanelOrigin,
 		"LEGACY_API_MODE": got.LegacyAPIMode,
-		"S3_ENDPOINT":     got.S3Endpoint, "S3_REGION": got.S3Region,
+		"API_SURFACE":     got.APISurface, "TRUSTED_PROXY": got.TrustedProxy,
+		"GOOGLE_SIGN_IN_CLIENT_ID": got.GoogleClientID,
+		"S3_ENDPOINT":              got.S3Endpoint, "S3_REGION": got.S3Region,
 		"S3_BUCKET": got.S3Bucket, "S3_ACCESS_KEY": got.S3AccessKey,
 		"S3_SECRET_KEY":     got.S3SecretKey,
 		"S3_PATH_STYLE":     map[bool]string{true: "true", false: "false"}[got.S3PathStyle],

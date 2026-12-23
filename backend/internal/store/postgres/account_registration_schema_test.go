@@ -40,7 +40,7 @@ func TestAccountRegistrationMigrationIntegration(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := pool.QueryRow(ctx, `SELECT (to_jsonb(u)-ARRAY['registration_started_at','email_verified_at'])::text FROM users u`).Scan(&after); err != nil || before != after {
+	if err := pool.QueryRow(ctx, `SELECT (to_jsonb(u)-ARRAY['registration_started_at','email_verified_at','deleted_at'])::text FROM users u`).Scan(&after); err != nil || before != after {
 		t.Fatal("migration rewrote existing identity")
 	}
 	var fabricated bool

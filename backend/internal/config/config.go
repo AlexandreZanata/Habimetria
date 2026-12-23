@@ -21,8 +21,12 @@ type Config struct {
 	VerifyBaseURL string // public origin embedded in QR codes
 	PanelOrigin   string // optional origin for the authenticated web panel
 	LegacyAPIMode string // owned | unclaimed-development; never inferred from panel exposure
+	APISurface    string // full | account; what the server offers
+	TrustedProxy  string // address ranges whose X-Real-IP names the client
 	Commerce      CommerceConfig
 	AccountMail   AccountMailConfig
+
+	GoogleClientID string // Web client id of the entry with Google; public
 }
 
 func FromEnv() Config {
@@ -44,8 +48,12 @@ func FromEnv() Config {
 		VerifyBaseURL: envOr("VERIFY_BASE_URL", "http://localhost:8080"),
 		PanelOrigin:   envOr("PANEL_ORIGIN", ""),
 		LegacyAPIMode: envOr("LEGACY_API_MODE", LegacyOwned),
+		APISurface:    envOr("API_SURFACE", SurfaceFull),
+		TrustedProxy:  envOr("TRUSTED_PROXY", ""),
 		Commerce:      commerceFromEnv(),
 		AccountMail:   accountMailFromEnv(),
+
+		GoogleClientID: envOr("GOOGLE_SIGN_IN_CLIENT_ID", ""),
 	}
 }
 

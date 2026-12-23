@@ -1,7 +1,10 @@
 # API server
 
 - `main.go`: reads the environment, refuses an unsafe configuration, opens
-  PostgreSQL and object storage, applies migrations and wires the routes.
+  PostgreSQL, applies migrations and serves the chosen `API_SURFACE`.
+- `surface_full.go`: every route, with object storage and the optional panel.
+- `surface_account.go`: only the [account](../../../docs/04-backend/account_service.md),
+  without storage, panel or mail; covered by `surface_account_test.go`.
 - `server.go`: connection limits, serving and graceful shutdown; covered by
   `server_test.go`.
 - `account.go`: optional account services; covered by
@@ -33,6 +36,10 @@ stops the process before it connects or listens when:
 - `DATABASE_URL` is invalid or uses the development password;
 - `S3_ACCESS_KEY` or `S3_SECRET_KEY` has the development value, unless
   `STORAGE_BACKEND=local`.
+
+`API_SURFACE=account` signs and stores nothing, so it skips the `HMAC_KEY` and `S3_*`
+rules and has [its own](../../../docs/04-backend/account_service.md#variables), in
+`internal/config/account_surface.go`.
 
 An unset variable falls back to the development value, so forgetting one is
 refused as well. Messages name the variable, never its value.

@@ -35,3 +35,12 @@ credentials and controls. `device_sessions_integration_test.go` and
 `device_controls_integration_test.go` cover concurrency/replay, expiry, rollback,
 scope, revocation and technical bounds. Store/schema/HTTP files are indexed by
 [native sessions](../../../../docs/04-backend/device_sessions.md).
+
+`google_entry.go` finds or creates the User of a verified Google Account and opens its
+session ([contract](../../../../docs/03-architecture/google_sign_in.md)). Tests, with
+a fake of Google in `google_fixture_test.go`: `google_entry_integration_test.go`,
+`google_limits_integration_test.go` and `google_race_integration_test.go`.
+
+`deletion.go` ends an account for its holder, the operator, disuse or a replay after a
+restore ([contract](../../../../docs/03-architecture/account_deletion.md)). Tests:
+`deletion_integration_test.go` and `deletion_race_integration_test.go`.

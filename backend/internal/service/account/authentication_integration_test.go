@@ -35,7 +35,7 @@ func TestAccessSessionIntegration(t *testing.T) {
 	f := setup(t)
 	id, _ := f.identity(t, "user")
 	auth, p := f.authentication()
-	api, err := auth.Login(f.ctx, " USER@example.test ", password)
+	api, err := auth.Login(f.ctx, " USER@example.test ", password, address)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,13 +60,13 @@ func TestAccessSessionIntegration(t *testing.T) {
 		position($1 in row_to_json(s)::text)>0 FROM account_access_sessions s`, api).Scan(&stored, &ttl, &raw); err != nil || !ttl || raw || !bytes.Equal(stored, digest) {
 		t.Fatal("unsafe token persistence", err)
 	}
-	if err = auth.Logout(f.ctx, api); err != nil {
+	if err = auth.Logout(f.ctx, api, address); err != nil {
 		t.Fatal(err)
 	}
-	if err = auth.Logout(f.ctx, api); err != nil {
+	if err = auth.Logout(f.ctx, api, address); err != nil {
 		t.Fatal("logout not idempotent", err)
 	}
-	if err = auth.Logout(f.ctx, "malformed"); err != nil {
+	if err = auth.Logout(f.ctx, "malformed", address); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = auth.Session(f.ctx, api); !errors.Is(err, postgres.ErrNotFound) {
@@ -84,14 +84,14 @@ func TestAccessRoleAndCredentialIntegration(t *testing.T) {
 	}
 	auth, _ := f.authentication()
 	for _, email := range []string{"owner@example.test", "admin@example.test", "support@example.test", "absent@example.test", "malformed"} {
-		if _, err := auth.Login(f.ctx, email, password); !errors.Is(err, postgres.ErrNotFound) {
+		if _, err := auth.Login(f.ctx, email, password, address); !errors.Is(err, postgres.ErrNotFound) {
 			t.Fatal("staff/absent native login differed", err)
 		}
 	}
-	if _, err := auth.Login(f.ctx, "user@example.test", password+"x"); !errors.Is(err, postgres.ErrNotFound) {
+	if _, err := auth.Login(f.ctx, "user@example.test", password+"x", address); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal(err)
 	}
-	token, err := auth.Login(f.ctx, "user@example.test", password)
+	token, err := auth.Login(f.ctx, "user@example.test", password, address)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,14 +107,14 @@ func TestAccessRoleAndCredentialIntegration(t *testing.T) {
 		if err = f.pool.QueryRow(f.ctx, `SELECT id::text,panel_password FROM users WHERE email='user@example.test'`).Scan(&id, &old); err != nil {
 			t.Fatal(err)
 		}
-		token, err = auth.Login(f.ctx, "user@example.test", password)
+		token, err = auth.Login(f.ctx, "user@example.test", password, address)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if _, err = f.pool.Exec(f.ctx, `UPDATE users SET `+mutation+` WHERE id=$1`, id); err != nil {
 			t.Fatal(err)
 		}
-		if err = postgres.NewAccountStore(f.pool).StartAccess(f.ctx, id, old, bytes.Repeat([]byte{8}, 32)); !errors.Is(err, postgres.ErrNotFound) {
+		if err = postgres.NewAccountStore(f.pool).StartAccess(f.ctx, id, old, bytes.Repeat([]byte{8}, 32), address); !errors.Is(err, postgres.ErrNotFound) {
 			t.Fatal("stale login issued access", err)
 		}
 		if _, err = auth.Session(f.ctx, token); !errors.Is(err, postgres.ErrNotFound) {

@@ -29,7 +29,7 @@ type Deps struct {
 	Guard      func(string, http.HandlerFunc) http.HandlerFunc
 }
 
-// NewRouter binds API endpoints to reviewed transport policies.
+// NewRouter binds every API endpoint to its reviewed transport policy.
 func NewRouter(d Deps) *routepolicy.Router {
 	mux := routepolicy.New(apiRoutePolicies, func(rule routepolicy.Rule, next http.Handler) http.Handler {
 		if rule.Class == routepolicy.AccountControl {
@@ -49,17 +49,10 @@ func NewRouter(d Deps) *routepolicy.Router {
 	mux.HandleFunc("POST /api/v1/account/recovery", d.Account.Recover)
 	mux.HandleFunc("POST /api/v1/account/password", d.Account.ResetPassword)
 	mux.HandleFunc("POST /api/v1/account/sessions", d.Account.Login)
-	mux.HandleFunc("GET /api/v1/account/profile", d.Account.Profile)
-	mux.HandleFunc("DELETE /api/v1/account/sessions/current", d.Account.Logout)
-	mux.HandleFunc("POST /api/v1/account/sessions/refresh", d.Account.Refresh)
-	mux.HandleFunc("GET /api/v1/account/sessions", d.Account.Devices)
-	mux.HandleFunc("DELETE /api/v1/account/sessions/{id}", d.Account.RevokeDevice)
+	bindAccount(mux, d.Health, d.Account)
 	if d.Panel != nil {
 		mux.Handle("/painel/", d.Panel)
 	}
-	hh := NewHealthHandler(d.Health)
-	mux.HandleFunc("GET /healthz", hh.Live)
-	mux.HandleFunc("GET /readyz", hh.Ready)
 
 	ph := NewPropertyHandler(d.Property)
 	mux.HandleFunc("POST /api/v1/properties", ph.Create)
@@ -113,10 +106,6 @@ func NewRouter(d Deps) *routepolicy.Router {
 	cmp := NewCompareHandler(d.Compare)
 	mux.HandleFunc("POST /api/v1/tenancies/{id}/comparisons", cmp.Upsert)
 	mux.HandleFunc("GET /api/v1/tenancies/{id}/comparisons", cmp.List)
-
-	mux.HandleFunc("GET /api/v1/ping", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{"ping": "pong"})
-	})
 	return mux
 }
 

@@ -26,6 +26,14 @@ func (s *PanelStore) Bootstrap(ctx context.Context, email, name string, hash []b
 			if exists {
 				return ErrPanelPrimary
 			}
+			// The owner enters with a password, never through somebody's Google Account.
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM users u JOIN account_google_identities g ON g.user_id=u.id
+				WHERE u.email=$1)`, email).Scan(&exists); err != nil {
+				return fmt.Errorf("check owner email: %w", err)
+			}
+			if exists {
+				return ErrPanelEmailTaken
+			}
 			err = tx.QueryRow(ctx, `INSERT INTO users(email,display_name,panel_role,panel_primary,panel_managed)
 				VALUES ($1,$2,'owner',true,true)
 				ON CONFLICT(email) DO UPDATE SET display_name=excluded.display_name, panel_role='owner',
@@ -78,7 +86,7 @@ func panelTarget(ctx context.Context, tx pgx.Tx, a PanelActor, id string) (role 
 	}
 	var primary, pending bool
 	err = tx.QueryRow(ctx, `SELECT panel_role,panel_active,panel_primary,
-		registration_started_at IS NOT NULL AND email_verified_at IS NULL FROM users WHERE id=$1 FOR UPDATE`, id).Scan(&role, &active, &primary, &pending)
+		registration_started_at IS NOT NULL AND email_verified_at IS NULL FROM users WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, id).Scan(&role, &active, &primary, &pending)
 	if err != nil {
 		return "", false, panelMissing(err)
 	}
@@ -126,6 +134,15 @@ func (s *PanelStore) UpdateAccount(ctx context.Context, actor, id, role string, 
 		if role != "user" && a.Role != "owner" {
 			return ErrPanelDenied
 		}
+		if role != "user" {
+			var google bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM account_google_identities WHERE user_id=$1)`, id).Scan(&google); err != nil {
+				return fmt.Errorf("check google account role: %w", err)
+			}
+			if google {
+				return ErrPanelDenied
+			}
+		}
 		if prior == role && wasActive == active {
 			return nil
 		}
@@ -157,7 +174,7 @@ func (s *PanelStore) UpdateProfile(ctx context.Context, actor, name string) erro
 
 func (s *PanelStore) Accounts(ctx context.Context, staff bool, search string, offset int) ([]PanelAccount, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+panelAccountColumns+` FROM users u
-		WHERE (u.panel_role <> 'user')=$1 AND (strpos(lower(u.display_name),$2)>0 OR strpos(lower(u.email::text),$2)>0 OR $2='')
+		WHERE u.deleted_at IS NULL AND (u.panel_role <> 'user')=$1 AND (strpos(lower(u.display_name),$2)>0 OR strpos(lower(u.email::text),$2)>0 OR $2='')
 		ORDER BY u.created_at DESC,u.id DESC LIMIT 26 OFFSET $3`, staff, strings.ToLower(search), offset)
 	if err != nil {
 		return nil, err
@@ -166,7 +183,7 @@ func (s *PanelStore) Accounts(ctx context.Context, staff bool, search string, of
 	out := []PanelAccount{}
 	for rows.Next() {
 		var a PanelAccount
-		if err := rows.Scan(&a.ID, &a.Email, &a.Name, &a.Role, &a.Active, &a.Primary, &a.CreatedAt, &a.Managed, &a.Enrolled, &a.Pending); err != nil {
+		if err := rows.Scan(&a.ID, &a.Email, &a.Name, &a.Role, &a.Active, &a.Primary, &a.CreatedAt, &a.Managed, &a.Enrolled, &a.Pending, &a.Google); err != nil {
 			return nil, err
 		}
 		out = append(out, a)

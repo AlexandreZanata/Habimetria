@@ -16,6 +16,8 @@ Families expire after 30 server days, without extending on rotation. At most
 20 live device sessions per User and 8192 generations per family are technical
 abuse bounds, never commercial quotas. Re-login on the same User/device revokes
 the earlier family. List returns only the User's live sessions, never secrets.
+Over the bound the password entry answers 409. The entry with Google ends the oldest
+session instead, because who is entering cannot end one by hand.
 
 Refresh locks User then family, checks current role/status, device binding and
 server expiry, consumes the current digest and inserts the next pair atomically.
@@ -25,6 +27,8 @@ concurrent consume can therefore invalidate the first response; clients serializ
 refresh and never retry an ambiguous response with the old secret. Other devices
 and Users retain their own authority. Expiry/rotation exhaustion also deny access.
 Password reset and credential/role/status/email changes revoke every User family.
+A renewal writes an access record and counts as use of an account with Google. Deleting
+the account removes its families; a renewal that waited for the deletion is 401.
 
 Migration `0014_account_device_sessions.sql` stores device families, spent
 refresh digests and a family link on API access. Current audience, User and family

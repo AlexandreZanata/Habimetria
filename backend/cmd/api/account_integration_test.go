@@ -72,7 +72,7 @@ func TestAccountAvailabilityIntegration(t *testing.T) {
 	if err := h.Verification.Verify(ctx, proof, password); err != nil {
 		t.Fatal("missing mail key blocked delivered proof", err)
 	}
-	if _, err := h.Authentication.Login(ctx, "runtime@example.test", password); err != nil {
+	if _, err := h.Authentication.Login(ctx, "runtime@example.test", password, "192.0.2.1"); err != nil {
 		t.Fatal("missing mail key blocked login", err)
 	}
 	if err := accounts.Recovery.Request(ctx, "runtime@example.test", "192.0.2.5"); err != nil {

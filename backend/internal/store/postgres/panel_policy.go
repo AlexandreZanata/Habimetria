@@ -61,13 +61,14 @@ func (s *PanelStore) SetRole(ctx context.Context, actor, role string, permission
 
 type PanelEvent struct {
 	Event, Actor               string
+	Deleted                    bool // the actor no longer has a name to show
 	Operation, Reason, Subject *string
 	Before, After              PanelPolicyState
 	At                         time.Time
 }
 
 func (s *PanelStore) Activity(ctx context.Context, offset int) ([]PanelEvent, error) {
-	rows, err := s.pool.Query(ctx, `SELECT a.event,u.display_name,a.occurred_at,
+	rows, err := s.pool.Query(ctx, `SELECT a.event,u.display_name,u.deleted_at IS NOT NULL,a.occurred_at,
 		a.operation_id::text,a.reason_code,a.subject_id::text,a.before_role,a.after_role,
 		a.before_active,a.after_active,a.before_permissions,a.after_permissions FROM panel_audit a JOIN users u ON u.id=a.actor_id
 		WHERE a.event IN ('account_created','account_updated','access_issued','permissions_updated','signed_in','profile_updated')
@@ -79,7 +80,7 @@ func (s *PanelStore) Activity(ctx context.Context, offset int) ([]PanelEvent, er
 	out := []PanelEvent{}
 	for rows.Next() {
 		var event PanelEvent
-		if err := rows.Scan(&event.Event, &event.Actor, &event.At, &event.Operation, &event.Reason, &event.Subject,
+		if err := rows.Scan(&event.Event, &event.Actor, &event.Deleted, &event.At, &event.Operation, &event.Reason, &event.Subject,
 			&event.Before.Role, &event.After.Role, &event.Before.Active, &event.After.Active, &event.Before.Permissions, &event.After.Permissions); err != nil {
 			return nil, err
 		}
@@ -96,7 +97,7 @@ func (s *PanelStore) Metrics(ctx context.Context, a PanelActor, admin bool) (Pan
 	var m PanelMetrics
 	if admin {
 		err := s.pool.QueryRow(ctx, `SELECT
-			CASE WHEN $1 THEN (SELECT count(*) FROM users WHERE panel_role='user') END,
+			CASE WHEN $1 THEN (SELECT count(*) FROM users WHERE panel_role='user' AND deleted_at IS NULL) END,
 			CASE WHEN $1 THEN (SELECT count(*) FROM users WHERE panel_role<>'user' AND panel_active) END,
 			CASE WHEN $2 THEN (SELECT count(*) FROM panel_report_access) END`, a.Can("accounts.read"), a.Can("reports.read")).
 			Scan(&m.Accounts, &m.Staff, &m.Reports)

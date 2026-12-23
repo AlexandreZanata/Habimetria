@@ -1,7 +1,7 @@
 package privacy
 
 func accountFields() []Field {
-	return append(deviceFields(), []Field{
+	return append(append(deviceFields(), googleFields()...), []Field{
 		{"account_password_recoveries", "user_id", "identity-link", "bind a customer-owned recovery proof to its User", "operational"},
 		{"account_password_recoveries", "token_hash", "capability-digest", "validate a single-use purpose-bound password recovery", "operational"},
 		{"account_password_recoveries", "created_at", "temporal", "server creation of a customer recovery window", "operational"},
