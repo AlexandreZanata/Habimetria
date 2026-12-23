@@ -8,7 +8,7 @@ import vault.local.STATUS_SEALED
 // valid targets so archived history restores; deleted properties and
 // missing inspections fall back to list roots; SEALED never restores
 // an edit route. Unrelated progress passes through untouched.
-suspend fun validatedTrail(session: LocalSession): List<Route> {
+suspend fun validatedTrail(session: LocalSession, keepWizard: Boolean = false): List<Route> {
     val progress = session.navigation.load()
     val inspectionId = progress.inspectionId?.takeIf { it.isNotBlank() }
     val inspection = inspectionId?.let { session.repository.getInspection(it) }
@@ -32,5 +32,6 @@ suspend fun validatedTrail(session: LocalSession): List<Route> {
             roomExists = roomExists,
             propertyExists = propertyExists,
         ),
+        keepWizard,
     )
 }

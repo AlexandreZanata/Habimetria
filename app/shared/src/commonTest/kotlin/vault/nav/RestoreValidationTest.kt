@@ -32,13 +32,13 @@ class RestoreValidationTest {
     }
 
     @Test
-    fun sealedInspectionRestoresReadOnlyReview() = runTest {
+    fun sealedInspectionRestoresItsConcludedPage() = runTest {
         val (_, session) = freshSession()
         val repo = session.repository
         val inspection = repo.createInspection(repo.createTenancy(repo.createProperty("Rua A, 1").id).id)
         session.navigation.save(NavigationProgress(inspection.id))
         session.db.inspectionDao().update(inspection.copy(status = STATUS_SEALED))
-        assertEquals(listOf(Route.Home, Route.Review(inspection.id)), validatedTrail(session))
+        assertEquals(listOf(Route.Home, Route.Concluded(inspection.id)), validatedTrail(session))
         session.close()
     }
 
@@ -48,7 +48,7 @@ class RestoreValidationTest {
         val prop = session.repository.createProperty("Rua B, 2")
         session.navigation.save(NavigationProgress(propertyId = prop.id))
         session.propertyRemoval.deleteEmpty(prop.id)
-        assertEquals(listOf(Route.Properties), validatedTrail(session))
+        assertEquals(listOf(Route.Home, Route.Properties), validatedTrail(session))
         session.close()
     }
 
@@ -61,7 +61,7 @@ class RestoreValidationTest {
         session.propertyRemoval.archive(prop.id)
         session.navigation.save(NavigationProgress(propertyId = prop.id))
         assertEquals(
-            listOf(Route.Properties, Route.PropertyDetail(prop.id)),
+            listOf(Route.Home, Route.Properties, Route.PropertyDetail(prop.id)),
             validatedTrail(session),
         )
         session.close()
