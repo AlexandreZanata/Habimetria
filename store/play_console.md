@@ -10,11 +10,12 @@ Menu names were read on 2026-12-23 and may differ a little.
 ## Before opening the Console
 
 - [ ] [Public pages](site/README.md) on the air, or no `Privacidade` link.
-- [ ] [Open decision on Google Drive](google_drive_setup.md#open-decision-googles-rule-on-backups) settled.
+- [x] [Google Drive](README.md#decision-google-drive-in-the-first-version) goes in the first version. Its
+      [setup](google_drive_setup.md) is ready before users receive the app.
 - [ ] **owner** Upload key created: [toolchain](../docs/05-mobile/toolchain.md#upload-key).
 - [ ] Signed bundle, with the policy address:
       `make release-aab ARGS="-Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/"`.
-- [ ] [Images](pt-BR/asset_checklist.md) ready.
+- [x] [Images](pt-BR/asset_checklist.md) ready.
 
 ## 1. Create the app — owner
 

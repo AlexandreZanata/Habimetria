@@ -31,12 +31,12 @@ Open, and owned by the owner:
 | Item | Why it blocks or matters |
 |---|---|
 | Last check of the application id `br.app.comerc.habimetria`, and free or paid | Permanent, or not reversible, after the first release |
-| App created in the existing account of the [publisher](../../../store/README.md#who-publishes) | Required to publish; confirm that it is an organization account, which has no tester period |
+| App created in the existing account of the [publisher](../../../store/README.md#who-publishes) | Required to publish. Checked on 2026-12-23: organization account, without the tester period |
 | Upload key created and stored | Required to upload |
 | Legal review of policy and terms, contact, and publishing the [public pages](../../../store/site/README.md) | Google requires the policy in the listing **and** inside the app |
-| Store images from the final interface | Required to publish |
+| Store images from the final interface | Ready in [images](../../../store/pt-BR/images/README.md); redo a capture when its screen changes |
 | Full journey of the signed build on real phones | No capture-to-PDF journey of the shrunk build is recorded yet |
-| Google's rule against backups to the Drive | The API terms ask for written consent and Google has not said whether this function counts; see the [open decision](../../../store/google_drive_setup.md#open-decision-googles-rule-on-backups) |
+| Google's rule against backups to the Drive | The API terms ask for written consent and Google has not said whether this function counts; the owner publishes with it, see the [decision](../../../store/google_drive_setup.md#decision-googles-rule-on-backups) |
 | Google Cloud projects, clients and brand check | Connecting fails without them; see [setup](../../../store/google_drive_setup.md) |
 | Answers of the Data safety form | Only the owner may answer; the proposal lists what is left to decide |
 | Connect, save, disconnect and reconnect on real phones | No run against Google is recorded yet |

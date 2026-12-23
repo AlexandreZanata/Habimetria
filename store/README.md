@@ -23,8 +23,7 @@ signed build in [toolchain](../docs/05-mobile/toolchain.md).
 
 ## Before publishing
 
-Settle the open decision on Google Drive first: it changes the policy, the
-terms and the home page, so it comes before the legal review.
+The texts below describe the version [with Google Drive](#decision-google-drive-in-the-first-version).
 
 1. **Legal review is required.** The privacy policy and the terms are drafts
    written with the code, not legal advice. A lawyer must review them for LGPD
@@ -69,13 +68,13 @@ that same account, so there is no new registration or fee.
   then the payments profile, `site/owner.json` and the pages. Google may remove
   the apps of an account whose data it can no longer verify.
 
-## Open decision: Google's rule on backups
+## Decision: Google Drive in the first version
 
-Google's API terms do not allow backup of user or app content to the Drive
-without its written consent, and we found no answer on whether saving one
-Report at the user's request counts. Publishing with the function carries that
-risk. The owner decides before the legal review: the facts and the options are
-in [google_drive_setup.md](google_drive_setup.md#open-decision-googles-rule-on-backups).
+Decided by the owner on 2026-12-23: the first version has the function. Google's
+API terms do not allow backup of user or app content to the Drive without its
+written consent, and we found no answer on whether saving one Report at the
+user's request counts. The facts, the risk and what to do if Google objects are
+in [google_drive_setup.md](google_drive_setup.md#decision-googles-rule-on-backups).
 
 To publish without it, build with `-Pvault.googleDrive=false` and take Google
 Drive out of the listing, the policy, the terms, the forms, the reviewer

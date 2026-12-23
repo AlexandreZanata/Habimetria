@@ -133,7 +133,10 @@ data in the development project:
 - If the use of Google data changes, update the policy and tell the users
   before.
 
-## Open decision: Google's rule on backups
+## Decision: Google's rule on backups
+
+The owner decided on 2026-12-23 that the first version is published **with**
+the feature, knowing the risk below.
 
 The [Drive API terms](https://developers.google.com/workspace/drive/api/terms)
 do not allow, without Google's prior written consent, "backup of user or app
@@ -142,20 +145,15 @@ Drive belongs to the user, that the scope is `drive.file` or that the user
 starts each saving. Developers asked in Google's forum since September 2026;
 we found no answer and no published way to request consent.
 
-What we chose because it is further from that text, which lowers the risk and
-does not remove it:
+Four rules keep the feature further from that text. They lower the risk and do
+not remove it, so a change that breaks one reopens this decision:
 
 - one Report at a time, each one after a tap, and never by itself;
 - original photos only when the user chooses them;
 - nothing is read back or restored;
 - the app, the listing and the forms never call it a backup.
 
-The options, all supported by the code as it is:
-
-| Option | Consequence |
-|---|---|
-| Publish with the feature | Google may still ask for a change or block the project. Reports on the phone and sharing do not depend on it |
-| Ask Google first | Publish with `-Pvault.googleDrive=false` meanwhile and turn it on in a later version |
-| Leave it out | Sharing the PDF to the Google Drive app keeps working and does not use the Drive API |
-
-Decision of the owner: [PREENCHER], date: [PREENCHER].
+If Google asks for a change or blocks the project, Reports on the phone and
+sharing the PDF keep working. Publish an update built with
+`-Pvault.googleDrive=false` and follow
+[publishing without it](README.md#decision-google-drive-in-the-first-version).

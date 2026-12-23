@@ -35,8 +35,8 @@ page. To open it: `python3 -m http.server 8911 --directory store/site/build/rasc
 
 ## Publish
 
-1. Settle the open decision on Google Drive and have the policy and the terms
-   reviewed by a lawyer: [before publishing](../README.md#before-publishing).
+1. Have the policy and the terms reviewed by a lawyer:
+   [before publishing](../README.md#before-publishing).
 2. Copy `owner.example.json` to `owner.json` and fill it with the data of the
    [publisher](../README.md#who-publishes). `privacy_email` appears only in the
    policy; `effective_date` is the day of the upload. `play_url` stays empty
