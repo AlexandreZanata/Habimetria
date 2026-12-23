@@ -7,12 +7,12 @@ import vault.local.db.LocalRoom
 import vault.local.db.LocalTenancy
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 // Scale budget gates (JVM host-relative, generous on purpose): catch 10x
 // regressions in CI, not timing noise. Device timings stay manual.
 // The print-only PerfProbe keeps its contract; this file asserts.
-
-private fun nowMs(): Long = System.currentTimeMillis()
 class ScaleBudgetTest {
     private fun largeInput(photos: Int): ManifestInput {
         val rooms = (0 until 5).map { i -> LocalRoom("r$i", "i1", "k$i", "Cômodo $i", i, "") }
@@ -39,14 +39,14 @@ class ScaleBudgetTest {
     @Test
     fun thousandEvidenceManifestAndHundredPhotoPaginationStayWithinBudget() {
         val input = largeInput(1000)
-        val manifestStart = nowMs()
+        val manifestStart = TimeSource.Monotonic.markNow()
         val manifest = canonicalManifestJson(input)
-        assertTrue(nowMs() - manifestStart < 5_000, "manifest 1000ev over budget")
+        assertTrue(manifestStart.elapsedNow() < 5.seconds, "manifest 1000ev over budget")
         assertTrue(manifest.isNotEmpty())
         val model = buildPdfModel("rep1", "Rua", input, "man1", "mhash", "key1") { 80 }
-        val paginateStart = nowMs()
+        val paginateStart = TimeSource.Monotonic.markNow()
         val pages = paginateModel(model) { ImageDims(800, 600) }
-        assertTrue(nowMs() - paginateStart < 10_000, "paginate 1000 photos over budget")
+        assertTrue(paginateStart.elapsedNow() < 10.seconds, "paginate 1000 photos over budget")
         assertTrue(pages.flatMap { it.items }.filterIsInstance<PageItem.Photo>().size == 1000)
     }
 }
