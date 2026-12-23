@@ -6,7 +6,7 @@ services:
     entrypoint: ["/account-mail"]
     environment:
       APP_ENV: ${APP_ENV:-development}
-      DATABASE_URL: ${DATABASE_URL:-postgres://vault:vault@postgres:5432/vault?sslmode=disable}
+      DATABASE_URL: ${DATABASE_URL:-postgres://vault:${POSTGRES_PASSWORD:-vault}@postgres:5432/vault?sslmode=disable}
       ACCOUNT_MAIL_ENABLED: ${ACCOUNT_MAIL_ENABLED:-false}
       ACCOUNT_MAIL_ORIGIN: ${ACCOUNT_MAIL_ORIGIN:-}
       ACCOUNT_MAIL_SMTP_ADDRESS: ${ACCOUNT_MAIL_SMTP_ADDRESS:-}
