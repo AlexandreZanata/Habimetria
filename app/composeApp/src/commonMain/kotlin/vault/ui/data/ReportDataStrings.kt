@@ -84,7 +84,7 @@ internal object ReportDataStrings {
 
     const val notStored =
         "O que você escreveu por último ainda não foi salvo. Confira o espaço livre no celular e tente de novo."
-    const val leaveAnyway = "Sair sem salvar esse dado"
+    const val leaveAnyway = "Sair sem salvar"
     const val fix = "Corrigir"
     const val leaveBody = "O que você digitou aí se perde se você sair agora. Todo o resto já está salvo."
 

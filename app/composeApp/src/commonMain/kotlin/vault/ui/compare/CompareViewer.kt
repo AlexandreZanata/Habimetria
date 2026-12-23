@@ -36,9 +36,10 @@ import androidx.compose.ui.window.DialogProperties
 import vault.local.LocalSession
 import vault.local.PositionPair
 import vault.ui.Strings
+import vault.ui.components.ButtonPair
 import vault.ui.components.ChipGroup
 import vault.ui.components.ChoiceChip
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 import vault.ui.components.rememberActionRunner
 import vault.ui.photos.ViewerBar
@@ -116,16 +117,16 @@ private fun PairPage(
             ) {
                 ViewModes(overlaid, both, onOverlay)
                 if (overlaid) {
-                    ChipGroup {
-                        QuietButton(CompareStrings.moreEntry, { share = (share + SHARE_STEP).coerceAtMost(1f) }, enabled = share < 1f)
-                        QuietButton(CompareStrings.moreExit, { share = (share - SHARE_STEP).coerceAtLeast(0f) }, enabled = share > 0f)
-                    }
+                    ButtonPair(
+                        { SecondaryButton(CompareStrings.moreEntry, { share = (share + SHARE_STEP).coerceAtMost(1f) }, enabled = share < 1f) },
+                        { SecondaryButton(CompareStrings.moreExit, { share = (share - SHARE_STEP).coerceAtLeast(0f) }, enabled = share > 0f) },
+                    )
                 }
                 TagChooser(session, tenancyId, pair, rememberActionRunner(), onChanged)
-                ChipGroup {
-                    QuietButton(CompareStrings.zoomIn, zoom::zoomIn, enabled = zoom.canZoomIn)
-                    QuietButton(CompareStrings.zoomOut, zoom::zoomOut, enabled = zoom.canZoomOut)
-                }
+                ButtonPair(
+                    { SecondaryButton(CompareStrings.zoomOut, zoom::zoomOut, enabled = zoom.canZoomOut) },
+                    { SecondaryButton(CompareStrings.zoomIn, zoom::zoomIn, enabled = zoom.canZoomIn) },
+                )
             }
         }
     }

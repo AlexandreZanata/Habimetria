@@ -49,9 +49,9 @@ edits the Rooms. It never changes the Property of an Inspection.
 - Inside a Room there is one checklist of five suggested shots: overview,
   walls, openings, floor, ceiling. The pinned button takes the next missing
   shot and moves on after it is saved. A finished row shows its count and
-  offers another photo. `Não tem neste cômodo` marks a category as not
-  applicable and can be undone.
-- `Fotografar um problema` is always available: camera first, then the
+  offers another photo. `Não tem aqui` marks a category as not applicable
+  (`Não tem neste cômodo`) and can be undone.
+- `Foto de problema` is always available: camera first, then the
   problem type. It records a Finding with its own photo, without a shot
   category, so it never counts as coverage. A Finding can also be added to
   any existing photo.

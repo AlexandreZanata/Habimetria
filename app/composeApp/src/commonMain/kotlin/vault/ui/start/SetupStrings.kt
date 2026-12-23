@@ -16,6 +16,8 @@ object SetupStrings {
     fun changeKind(target: String) =
         if (target == KIND_TECHNICAL) "Mudar para vistoria técnica" else "Mudar para vistoria de entrada"
 
+    fun changeKindAction(target: String) = if (target == KIND_TECHNICAL) "Mudar para técnica" else "Mudar para entrada"
+
     fun changeKindTitle(target: String) = changeKind(target) + "?"
 
     const val kindKeeps = "Os cômodos, as fotos, os problemas e os dados que você já escreveu continuam."

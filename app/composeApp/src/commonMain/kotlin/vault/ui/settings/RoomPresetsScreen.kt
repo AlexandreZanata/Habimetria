@@ -23,10 +23,10 @@ import vault.ui.components.BodyText
 import vault.ui.components.ConfirmDialog
 import vault.ui.components.ErrorNotice
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
 import vault.ui.components.RowDivider
 import vault.ui.components.RowsCard
 import vault.ui.components.ScrollScreen
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 import vault.ui.components.rememberActionRunner
 import vault.ui.components.rememberLoader
@@ -85,7 +85,7 @@ fun RoomPresetsScreen(container: AppContainer) {
         }
         if (value.names.size == 1) SupportingText(SettingsStrings.lastRoom)
         if (!restoring) ErrorNotice(action.error)
-        if (value.changed) QuietButton(SettingsStrings.originalRooms, { restoring = true }, enabled = !action.busy)
+        if (value.changed) SecondaryButton(SettingsStrings.originalRooms, { restoring = true }, enabled = !action.busy)
     }
 
     if (adding) {
@@ -111,7 +111,7 @@ fun RoomPresetsScreen(container: AppContainer) {
     if (restoring) {
         ConfirmDialog(
             title = SettingsStrings.originalRoomsTitle,
-            confirmLabel = SettingsStrings.originalRooms,
+            confirmLabel = SettingsStrings.useOriginalRooms,
             destructive = true,
             busy = action.busy,
             onDismiss = { restoring = false },

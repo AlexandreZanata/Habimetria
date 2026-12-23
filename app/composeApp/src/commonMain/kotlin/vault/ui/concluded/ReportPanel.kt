@@ -18,7 +18,6 @@ import vault.ui.components.Notice
 import vault.ui.components.NoticeKind
 import vault.ui.components.PanelCard
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
 import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 import vault.ui.inspection.InspectionStrings
@@ -41,7 +40,7 @@ internal fun ReportPanel(
             if (status.pages > 0) SupportingText(ConcludedStrings.page(status.page, status.pages))
             // It stops between two pages, so the tap is answered here.
             var cancelling by remember { mutableStateOf(false) }
-            QuietButton(
+            SecondaryButton(
                 if (cancelling) ConcludedStrings.cancellingPdf else ConcludedStrings.cancelPdf,
                 { cancelling = true; onCancel() }, enabled = !cancelling,
             )

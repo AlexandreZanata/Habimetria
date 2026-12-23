@@ -2,8 +2,10 @@ package vault.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -17,6 +19,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +76,7 @@ fun Notice(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (title != null) Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(text, style = MaterialTheme.typography.bodyMedium)
-                if (actionLabel != null) QuietButton(actionLabel, onAction)
+                if (actionLabel != null) NoticeAction(actionLabel, onAction)
             }
             if (onDismiss != null) {
                 IconButton(onDismiss) { Icon(Icons.Filled.Close, Strings.close, tint = look.ink) }
@@ -91,3 +94,10 @@ fun ErrorNotice(message: String?, modifier: Modifier = Modifier, onRetry: (() ->
         onAction = { onRetry?.invoke() },
     )
 }
+
+// Plain text on the colored ground: a bordered button would weigh more than
+// the message it belongs to.
+@Composable
+private fun NoticeAction(text: String, onClick: () -> Unit) = TextButton(
+    onClick, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp),
+) { Text(text, style = MaterialTheme.typography.titleSmall) }

@@ -7,7 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import vault.ui.components.PanelCard
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SectionTitle
 import vault.ui.components.SupportingText
 import vault.ui.components.SwitchRow
@@ -73,7 +73,7 @@ internal fun StandardTexts(form: ProfileForm, focus: FormFocus) {
             ProfileField(form, focus, input)
             val suggestion = suggestionFor(input)
             if (suggestion != null && form.draft.text(input).isBlank()) {
-                QuietButton(ReportDataStrings.useSuggestion, { form.draft.type(input, suggestion) })
+                SecondaryButton(ReportDataStrings.useSuggestion, { form.draft.type(input, suggestion) })
             }
         }
     }

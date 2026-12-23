@@ -24,11 +24,11 @@ import vault.ui.Strings
 import vault.ui.components.ChipGroup
 import vault.ui.components.ErrorNotice
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
 import vault.ui.components.RowDivider
 import vault.ui.components.RowsCard
 import vault.ui.components.ScreenHeading
 import vault.ui.components.ScrollScreen
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SectionTitle
 import vault.ui.components.SupportingText
 
@@ -62,7 +62,7 @@ internal fun RoomsQuestion(
         ChipGroup {
             offers.forEach { label -> OfferChip(label, enabled = !busy) { onChange { it.addRoom(label) } } }
         }
-        QuietButton(StartStrings.otherRoom, { naming = "" }, icon = Icons.Filled.Add, enabled = !busy)
+        SecondaryButton(StartStrings.otherRoom, { naming = "" }, icon = Icons.Filled.Add, enabled = !busy)
         if (rooms.isNotEmpty()) {
             SectionTitle(
                 StartStrings.roomsAdded(rooms.size),

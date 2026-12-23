@@ -70,5 +70,5 @@ object StartStrings {
     const val leaveTitle = "Sair sem criar a vistoria?"
     const val leaveBody = "O endereço e os cômodos que você preencheu aqui serão perdidos. Nenhuma foto foi tirada ainda."
     const val leaveConfirm = "Sair sem criar"
-    const val leaveStay = "Continuar preenchendo"
+    const val leaveStay = "Continuar aqui"
 }

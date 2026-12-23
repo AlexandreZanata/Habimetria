@@ -2,6 +2,7 @@ package vault.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.DatePicker
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import vault.local.formatIsoDate
 import vault.local.isoDateFromUtcMillis
 import vault.local.utcMillisFromIsoDate
@@ -73,17 +75,23 @@ fun DateField(
         DatePickerDialog(
             onDismissRequest = { open = false },
             confirmButton = {
-                QuietButton(Strings.confirm, enabled = state.selectedDateMillis != null, onClick = {
-                    state.selectedDateMillis?.let { onValueChange(isoDateFromUtcMillis(it)) }
-                    open = false
-                })
-            },
-            dismissButton = {
-                if (clearable && value.isNotBlank()) {
-                    QuietButton(Strings.notInformed, { onValueChange(""); open = false })
-                } else {
-                    QuietButton(Strings.cancel, { open = false })
-                }
+                ButtonPair(
+                    secondary = {
+                        if (clearable && value.isNotBlank()) {
+                            SecondaryButton(Strings.notInformed, { onValueChange(""); open = false })
+                        } else {
+                            SecondaryButton(Strings.cancel, { open = false })
+                        }
+                    },
+                    primary = {
+                        PrimaryButton(Strings.confirm, enabled = state.selectedDateMillis != null, onClick = {
+                            state.selectedDateMillis?.let { onValueChange(isoDateFromUtcMillis(it)) }
+                            open = false
+                        })
+                    },
+                    // The dialog already leaves 6 dp on the right and 8 dp below.
+                    modifier = Modifier.padding(start = 20.dp, end = 14.dp, bottom = 12.dp),
+                )
             },
         ) { DatePicker(state) }
     }

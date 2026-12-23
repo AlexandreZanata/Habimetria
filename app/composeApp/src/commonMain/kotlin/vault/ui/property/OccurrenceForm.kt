@@ -1,8 +1,6 @@
 package vault.ui.property
 
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,11 +10,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import vault.local.MAX_OCCURRENCE_TITLE
 import vault.ui.components.ActionRunner
+import vault.ui.components.ButtonPair
 import vault.ui.components.ErrorNotice
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
 import vault.ui.components.ScreenHeading
 import vault.ui.components.ScrollScreen
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 import vault.ui.components.VaultTextField
 
@@ -38,10 +37,10 @@ internal fun OccurrenceForm(
     ScrollScreen(
         footer = {
             ErrorNotice(saving.error)
-            PrimaryButton(
-                OccurrenceStrings.saveAndPhotograph, { save(true) }, icon = Icons.Outlined.PhotoCamera, enabled = !saving.busy,
+            ButtonPair(
+                secondary = { SecondaryButton(OccurrenceStrings.saveOnly, { save(false) }, enabled = !saving.busy) },
+                primary = { PrimaryButton(OccurrenceStrings.saveAndPhotograph, { save(true) }, enabled = !saving.busy) },
             )
-            QuietButton(OccurrenceStrings.saveOnly, { save(false) }, enabled = !saving.busy)
         },
     ) {
         ScreenHeading(OccurrenceStrings.new, OccurrenceStrings.formBody)

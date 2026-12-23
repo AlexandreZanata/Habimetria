@@ -23,8 +23,8 @@ import vault.ui.components.ErrorNotice
 import vault.ui.components.ListScreen
 import vault.ui.components.LoadingSkeleton
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
 import vault.ui.components.SearchField
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SectionTitle
 import vault.ui.components.SkeletonAction
 import vault.ui.components.SkeletonCard
@@ -85,7 +85,7 @@ fun HomeScreen(container: AppContainer) {
         section(HomeStrings.drafts, value.drafts, container, data::reload)
         section(HomeStrings.concluded, value.concluded, container, data::reload)
         if (maxOf(value.drafts.size, value.concluded.size) >= shown) {
-            item(key = "more") { QuietButton(HomeStrings.showMore, { shown += PAGE }) }
+            item(key = "more") { SecondaryButton(HomeStrings.showMore, { shown += PAGE }) }
         }
     }
 }

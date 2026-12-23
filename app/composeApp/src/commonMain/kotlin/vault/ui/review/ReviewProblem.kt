@@ -3,7 +3,6 @@ package vault.ui.review
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -23,8 +22,9 @@ import vault.local.LocalSession
 import vault.local.db.LocalEvidence
 import vault.ui.Strings
 import vault.ui.components.BodyText
+import vault.ui.components.ButtonPair
 import vault.ui.components.PanelCard
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.StoredPhoto
 import vault.ui.components.SupportingText
 import vault.ui.photos.PhotosStrings
@@ -54,14 +54,18 @@ internal fun ReviewProblem(
         }
     }
     // Read aloud, each button says which problem it is about.
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuietButton(
-            Strings.edit, onEdit, Modifier.semantics { contentDescription = ReviewStrings.editProblem(row.label, row.roomLabel) },
-            icon = Icons.Outlined.Edit, enabled = enabled,
-        )
-        QuietButton(
-            Strings.remove, onRemove, Modifier.semantics { contentDescription = ReviewStrings.removeProblem(row.label, row.roomLabel) },
-            icon = Icons.Outlined.DeleteOutline, enabled = enabled, destructive = true,
-        )
-    }
+    ButtonPair(
+        secondary = {
+            SecondaryButton(
+                Strings.remove, onRemove, Modifier.semantics { contentDescription = ReviewStrings.removeProblem(row.label, row.roomLabel) },
+                icon = Icons.Outlined.DeleteOutline, enabled = enabled, destructive = true,
+            )
+        },
+        primary = {
+            SecondaryButton(
+                Strings.edit, onEdit, Modifier.semantics { contentDescription = ReviewStrings.editProblem(row.label, row.roomLabel) },
+                icon = Icons.Outlined.Edit, enabled = enabled,
+            )
+        },
+    )
 }

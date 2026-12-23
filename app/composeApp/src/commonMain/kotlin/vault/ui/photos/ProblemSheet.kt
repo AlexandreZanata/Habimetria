@@ -20,6 +20,7 @@ import vault.local.LocalSession
 import vault.local.ProblemOption
 import vault.ui.AppContainer
 import vault.ui.components.BodyText
+import vault.ui.components.ButtonPair
 import vault.ui.components.ChipGroup
 import vault.ui.components.ChoiceChip
 import vault.ui.components.ConfirmDialog
@@ -27,7 +28,7 @@ import vault.ui.components.ErrorNotice
 import vault.ui.components.LoadedContent
 import vault.ui.components.LoadingSkeleton
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SkeletonAction
 import vault.ui.components.StoredPhoto
 import vault.ui.components.SupportingText
@@ -95,19 +96,20 @@ fun ProblemSheet(
         )
         if (!removing) ErrorNotice(action.error)
         if (code == null) SupportingText(PhotosStrings.chooseType)
-        PrimaryButton(PhotosStrings.saveProblem, enabled = code != null && !action.busy, onClick = {
-            code?.let { chosen ->
-                commit {
-                    if (finding == null) repository.addFindingWithCode(roomId, evidenceId, chosen, note.trim())
-                    else repository.updateFinding(finding.findingId, chosen, note.trim())
+        val save = @Composable {
+            PrimaryButton(PhotosStrings.saveProblem, enabled = code != null && !action.busy, onClick = {
+                code?.let { chosen ->
+                    commit {
+                        if (finding == null) repository.addFindingWithCode(roomId, evidenceId, chosen, note.trim())
+                        else repository.updateFinding(finding.findingId, chosen, note.trim())
+                    }
                 }
-            }
-        })
-        if (finding != null) {
-            QuietButton(
-                PhotosStrings.removeProblem, { removing = true }, Modifier.fillMaxWidth(),
-                enabled = !action.busy, destructive = true,
-            )
+            })
+        }
+        if (finding == null) {
+            save()
+        } else {
+            ButtonPair({ SecondaryButton(PhotosStrings.removeProblem, { removing = true }, enabled = !action.busy, destructive = true) }, save)
         }
     }
     if (removing && finding != null) {

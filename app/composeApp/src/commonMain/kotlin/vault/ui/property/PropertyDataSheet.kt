@@ -14,9 +14,10 @@ import vault.local.MAX_NICKNAME
 import vault.local.db.LocalProperty
 import vault.ui.AppContainer
 import vault.ui.Strings
+import vault.ui.components.ButtonPair
 import vault.ui.components.ErrorNotice
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 import vault.ui.components.VaultSheet
 import vault.ui.components.VaultTextField
@@ -74,9 +75,8 @@ internal fun PropertyDataSheet(
             )
         }
         ErrorNotice(action.error)
-        PrimaryButton(
-            if (action.busy) Strings.saving else Strings.save,
-            {
+        val save = @Composable {
+            PrimaryButton(if (action.busy) Strings.saving else Strings.save, enabled = !action.busy, onClick = {
                 tried = true
                 if (invalid.isEmpty()) {
                     action.run {
@@ -90,18 +90,12 @@ internal fun PropertyDataSheet(
                         onSaved()
                     }
                 }
-            },
-            enabled = !action.busy,
-        )
+            })
+        }
         if (unsaved) {
-            QuietButton(
-                PropertyStrings.discard,
-                {
-                    onTyped(null)
-                    onDismiss()
-                },
-                enabled = !action.busy,
-            )
+            ButtonPair({ SecondaryButton(PropertyStrings.discard, { onTyped(null); onDismiss() }, enabled = !action.busy) }, save)
+        } else {
+            save()
         }
     }
 }

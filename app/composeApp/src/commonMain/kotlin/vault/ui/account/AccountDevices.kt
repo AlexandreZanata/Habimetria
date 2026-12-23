@@ -8,11 +8,11 @@ import androidx.compose.runtime.setValue
 import vault.account.AccountProfile
 import vault.local.deviceUtcOffsetMinutes
 import vault.local.formatDeviceDate
+import vault.ui.components.ButtonPair
 import vault.ui.components.BodyText
 import vault.ui.components.ConfirmDialog
 import vault.ui.components.LoadingSkeleton
 import vault.ui.components.PanelCard
-import vault.ui.components.QuietButton
 import vault.ui.components.ScreenHeading
 import vault.ui.components.SecondaryButton
 import vault.ui.components.SectionTitle
@@ -41,11 +41,13 @@ internal fun AccountDevices(state: AccountState, profile: AccountProfile) {
                     AccountStrings.platform(device.platform), formatDeviceDate(device.lastUsedAt, deviceUtcOffsetMinutes()),
                 ),
             )
-            QuietButton(AccountStrings.endSession, { ending = device.id }, enabled = !state.busy, destructive = true)
+            SecondaryButton(AccountStrings.endSession, { ending = device.id }, enabled = !state.busy, destructive = true)
         }
     }
-    QuietButton(AccountStrings.refreshDevices, state::refresh, enabled = !state.busy)
-    SecondaryButton(AccountStrings.signOut, state::signOut, enabled = !state.busy)
+    ButtonPair(
+        secondary = { SecondaryButton(AccountStrings.signOut, state::signOut, enabled = !state.busy) },
+        primary = { SecondaryButton(AccountStrings.refreshDevices, state::refresh, enabled = !state.busy) },
+    )
 
     devices?.firstOrNull { it.id == ending }?.let { device ->
         ConfirmDialog(

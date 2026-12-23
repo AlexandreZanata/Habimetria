@@ -4,8 +4,6 @@ Behavior: [capture-flow.md](../../../../../../../../docs/02-product/capture-flow
 
 - [EntryComparison.kt](EntryComparison.kt): How this shot looked at the entry,
   so the same angle can be repeated.
-- [FooterActions.kt](FooterActions.kt): The main action and the one that is
-  always available.
 - [NextAction.kt](NextAction.kt): The single pinned action of the Room list
   and of one Room.
 - [PhotoDetailsStrings.kt](PhotoDetailsStrings.kt): What the phone informed

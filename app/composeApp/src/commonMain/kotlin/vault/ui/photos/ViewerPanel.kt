@@ -20,9 +20,9 @@ import vault.local.FindingRow
 import vault.local.db.LocalEvidence
 import vault.ui.components.ActionRow
 import vault.ui.components.ActionRunner
-import vault.ui.components.ChipGroup
+import vault.ui.components.ButtonPair
 import vault.ui.components.ErrorNotice
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 
 // What is known about the photo on screen and what can be done with it.
@@ -41,17 +41,23 @@ internal fun ViewerPanel(
             problems.forEach { ProblemLine(it, onEdit = if (editable) ({ state.editing = it.findingId }) else null) }
             if (problems.isEmpty()) SupportingText(PhotosStrings.noProblemInPhoto, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             if (editable) {
-                ChipGroup(Modifier.padding(horizontal = 4.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (photo.roomId != null) {
-                        QuietButton(
+                        SecondaryButton(
                             PhotosStrings.registerProblem, { state.marking = true },
                             icon = Icons.Outlined.ReportProblem, enabled = !action.busy,
                         )
                     }
-                    QuietButton(PhotosStrings.rotate, onTurn, icon = Icons.AutoMirrored.Outlined.RotateRight, enabled = !action.busy)
-                    QuietButton(
-                        PhotosStrings.deletePhoto, { state.deleting = true },
-                        icon = Icons.Outlined.DeleteOutline, enabled = !action.busy, destructive = true,
+                    ButtonPair(
+                        secondary = {
+                            SecondaryButton(
+                                PhotosStrings.deletePhoto, { state.deleting = true },
+                                icon = Icons.Outlined.DeleteOutline, enabled = !action.busy, destructive = true,
+                            )
+                        },
+                        primary = {
+                            SecondaryButton(PhotosStrings.rotate, onTurn, icon = Icons.AutoMirrored.Outlined.RotateRight, enabled = !action.busy)
+                        },
                     )
                 }
                 if (!state.deleting) ErrorNotice(action.error, Modifier.padding(horizontal = 16.dp))

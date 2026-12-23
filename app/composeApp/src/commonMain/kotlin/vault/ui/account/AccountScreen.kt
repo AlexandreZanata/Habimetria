@@ -18,8 +18,8 @@ import vault.ui.components.ConfirmDialog
 import vault.ui.components.ErrorNotice
 import vault.ui.components.Notice
 import vault.ui.components.NoticeKind
-import vault.ui.components.QuietButton
 import vault.ui.components.ScrollScreen
+import vault.ui.components.SecondaryButton
 
 // The optional hosted account. The address of the service belongs to the
 // build; the user is never asked for one.
@@ -48,7 +48,7 @@ fun AccountScreen(factory: ((String) -> AccountSessions)?) {
             else -> AccountDevices(state, profile)
         }
         if (state.opened && state.busy) BusyStatus(AccountStrings.working)
-        if (state.canForget) QuietButton(AccountStrings.forgetCredentials, { forgetting = true }, enabled = !state.busy, destructive = true)
+        if (state.canForget) SecondaryButton(AccountStrings.forgetCredentials, { forgetting = true }, enabled = !state.busy, destructive = true)
     }
     if (forgetting) {
         ConfirmDialog(

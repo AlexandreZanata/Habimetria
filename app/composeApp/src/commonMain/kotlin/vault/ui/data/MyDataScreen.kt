@@ -15,9 +15,9 @@ import vault.ui.components.BodyText
 import vault.ui.components.ConfirmDialog
 import vault.ui.components.ErrorNotice
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
 import vault.ui.components.ScreenHeading
 import vault.ui.components.ScrollScreen
+import vault.ui.components.SecondaryButton
 import vault.ui.components.rememberActionRunner
 import vault.ui.components.rememberLoader
 import vault.ui.shell.BackInterceptor
@@ -63,7 +63,7 @@ private fun MyDataForm(container: AppContainer, form: ProfileForm) {
         CouncilCard(form, focus)
         StandardTexts(form, focus)
         if (draft.value != AuthorProfile()) {
-            QuietButton(MyDataStrings.erase, { erasing = true }, icon = Icons.Outlined.DeleteOutline, destructive = true)
+            SecondaryButton(MyDataStrings.erase, { erasing = true }, icon = Icons.Outlined.DeleteOutline, destructive = true)
         }
     }
 

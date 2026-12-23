@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,8 +25,9 @@ import vault.ui.AppContainer
 import vault.ui.capture.CaptureRequest
 import vault.ui.capture.CaptureState
 import vault.ui.components.BusyStatus
+import vault.ui.components.ButtonPair
 import vault.ui.components.PanelCard
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.StoredPhoto
 import vault.ui.components.SupportingText
 import vault.ui.photos.CaptureFailureNotice
@@ -75,11 +73,10 @@ internal fun OccurrenceCard(
         }
         CaptureFailureNotice(container) { it.isFor(row) }
         if (savingHere) BusyStatus(OccurrenceStrings.savingPhoto)
-        QuietButton(
-            if (total == 0) OccurrenceStrings.addPhoto else OccurrenceStrings.addAnotherPhoto,
-            onPhotograph, icon = Icons.Outlined.PhotoCamera, enabled = !photoBusy,
+        ButtonPair(
+            secondary = { SecondaryButton(OccurrenceStrings.delete, onDelete, enabled = !photoBusy, destructive = true) },
+            primary = { SecondaryButton(OccurrenceStrings.addPhoto, onPhotograph, enabled = !photoBusy) },
         )
-        QuietButton(OccurrenceStrings.delete, onDelete, icon = Icons.Outlined.Delete, enabled = !photoBusy, destructive = true)
     }
 }
 

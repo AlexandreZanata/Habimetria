@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,8 +16,8 @@ import vault.local.formatDeviceTime
 import vault.ui.AppContainer
 import vault.ui.Strings
 import vault.ui.components.ActionRow
+import vault.ui.components.ButtonPair
 import vault.ui.components.ErrorNotice
-import vault.ui.components.QuietButton
 import vault.ui.components.RowDivider
 import vault.ui.components.RowsCard
 import vault.ui.components.SecondaryButton
@@ -62,17 +61,21 @@ private fun VersionSheet(
             ErrorNotice(AdvancedStrings.versionAltered)
         } else {
             ErrorNotice(sharing.problem)
-            SecondaryButton(
-                if (sharing.sharing) ConcludedStrings.checkingPdf else Strings.sharePdf, { sharing.share(report.id) },
-                icon = Icons.Outlined.Share, enabled = !sharing.busy,
+            ButtonPair(
+                secondary = { SecondaryButton(Strings.openPdf, { sharing.open(report.id) }, enabled = !sharing.busy) },
+                primary = {
+                    SecondaryButton(
+                        if (sharing.sharing) ConcludedStrings.checkingPdf else Strings.sharePdf,
+                        { sharing.share(report.id) }, enabled = !sharing.busy,
+                    )
+                },
             )
-            SecondaryButton(Strings.openPdf, { sharing.open(report.id) }, icon = Icons.Outlined.PictureAsPdf, enabled = !sharing.busy)
             SecondaryButton(AdvancedStrings.zipOfVersion, { zipping = true }, icon = Icons.Outlined.FolderZip, enabled = !sharing.busy)
         }
         ErrorNotice(copies.error, onRetry = copies::reload)
         SignedCopies(container, report, copies.value.orEmpty())
         DeclarationsSection(container, report, onDeclare = null)
-        QuietButton(
+        SecondaryButton(
             AdvancedStrings.deleteThisPdf, { deleting = true },
             icon = Icons.Outlined.DeleteOutline, destructive = true, enabled = !sharing.busy,
         )

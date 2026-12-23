@@ -25,7 +25,7 @@ internal fun KindChangeDialog(
     val action = rememberActionRunner()
     ConfirmDialog(
         title = SetupStrings.changeKindTitle(target),
-        confirmLabel = SetupStrings.changeKind(target),
+        confirmLabel = SetupStrings.changeKindAction(target),
         busy = action.busy,
         onDismiss = onDismiss,
         onConfirm = {

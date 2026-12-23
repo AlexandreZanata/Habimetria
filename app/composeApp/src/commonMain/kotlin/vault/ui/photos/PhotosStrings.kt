@@ -16,7 +16,7 @@ object PhotosStrings {
     const val removeRoom = "Remover cômodo"
     const val roomRemoved = "Cômodo removido"
     const val reviewAction = "Revisar vistoria"
-    const val reviewWithGaps = "Revisar mesmo faltando fotos"
+    const val reviewWithGaps = "Revisar assim mesmo"
     const val reportData = "Dados do relatório"
     const val reportDataHelp = "Você pode preencher agora ou antes de finalizar."
 
@@ -26,8 +26,10 @@ object PhotosStrings {
 
     const val shotMissing = "Falta fotografar"
     const val notApplicable = "Não tem neste cômodo"
+    const val notHere = "Não tem aqui"
+    const val photograph = "Fotografar"
     const val anotherPhoto = "Mais uma foto"
-    const val photographProblem = "Fotografar um problema"
+    const val photographProblem = "Foto de problema"
     const val waitingPhoto = "Aguardando a foto…"
     const val photoSaved = "Foto salva neste celular"
     const val photoSavedWithoutProblem = "Foto salva neste celular, sem problema marcado."
@@ -89,7 +91,10 @@ object PhotosStrings {
 
     fun anotherPhotoOf(shot: ShotCategory) = "${Strings.shot(shot)}: mais uma foto"
 
-    fun notApplicableTo(shot: ShotCategory) = "${Strings.shot(shot)}: não tem neste cômodo"
+    fun notApplicableTo(shot: ShotCategory) = "$notHere: ${Strings.shot(shot).lowercase()}"
+
+    // Short enough for half of a narrow phone.
+    fun photoOf(shot: ShotCategory) = "Foto: ${Strings.shot(shot).lowercase()}"
 
     fun undoNotApplicable(shot: ShotCategory) = "${Strings.shot(shot)}: desfazer, tem neste cômodo"
 
@@ -117,7 +122,7 @@ object PhotosStrings {
 
     const val removeBlocked = "Para não perder nada por engano, apague antes as fotos deste cômodo. Toque em cada foto para ver a opção."
 
-    fun openRoom(room: String) = "Abrir $room"
+    const val openRoom = "Abrir cômodo"
 
     fun problemsSaved(labels: List<String>) =
         if (labels.size == 1) "Problema salvo: ${labels.single()}" else "Problemas salvos: ${Strings.joined(labels)}"

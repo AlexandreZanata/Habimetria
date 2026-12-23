@@ -12,7 +12,7 @@ import vault.local.db.LocalEvidence
 import vault.ui.Strings
 import vault.ui.components.Notice
 import vault.ui.components.NoticeKind
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 
 // Says that the photo is safe, right where it was taken, and stays until
@@ -33,7 +33,7 @@ internal fun SavedPhoto(problems: List<FindingRow>, photo: LocalEvidence, enable
             onAction = { if (enabled) actions.undoPhoto(photo) },
         )
         if (guided) SupportingText(PhotosStrings.sawProblem)
-        QuietButton(
+        SecondaryButton(
             PhotosStrings.registerProblem, { actions.registerProblem(photo.id) },
             icon = Icons.Outlined.ReportProblem, enabled = enabled,
         )

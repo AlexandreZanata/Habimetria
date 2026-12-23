@@ -24,9 +24,9 @@ import vault.ui.Strings
 import vault.ui.components.ActionRow
 import vault.ui.components.LoadedContent
 import vault.ui.components.LoadingSkeleton
-import vault.ui.components.QuietButton
 import vault.ui.components.RowDivider
 import vault.ui.components.RowsCard
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SectionTitle
 import vault.ui.components.SkeletonCard
 import vault.ui.components.SkeletonLine
@@ -89,7 +89,7 @@ fun InspectionSetupSheet(container: AppContainer, inspectionId: String, onDismis
                     onMove = { row, index -> action.run { change { container.session.repository.moveRoom(row.room.id, index) } } },
                     onRemove = { removing = it.room.id },
                 )
-                QuietButton(Strings.close, onDismiss, Modifier.fillMaxWidth())
+                SecondaryButton(Strings.close, onDismiss, Modifier.fillMaxWidth())
             }
         }
     }

@@ -68,7 +68,7 @@ internal fun RemoveRoomDialog(
     if (progress.photoCount > 0) {
         ConfirmDialog(
             title = PhotosStrings.removeBlockedTitle(room.label, progress.photoCount),
-            confirmLabel = PhotosStrings.openRoom(room.label),
+            confirmLabel = PhotosStrings.openRoom,
             onConfirm = { onDismiss(); onOpenRoom() },
             onDismiss = onDismiss,
         ) { BodyText(PhotosStrings.removeBlocked) }

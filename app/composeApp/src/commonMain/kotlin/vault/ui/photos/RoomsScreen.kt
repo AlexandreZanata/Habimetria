@@ -31,10 +31,10 @@ import vault.nav.roomsColumns
 import vault.nav.windowClassFor
 import vault.ui.AppContainer
 import vault.ui.components.ActionRow
+import vault.ui.components.ButtonPair
 import vault.ui.components.ErrorNotice
 import vault.ui.components.ListScreen
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
 import vault.ui.components.RowsCard
 import vault.ui.components.ScreenHeading
 import vault.ui.components.SecondaryButton
@@ -129,21 +129,22 @@ private fun RoomsContent(container: AppContainer, snapshot: JourneySnapshot, loa
 @Composable
 private fun HubFooter(snapshot: JourneySnapshot, onAdd: () -> Unit, onOpen: (LocalRoom) -> Unit, onReview: () -> Unit) {
     val next = hubAction(snapshot)
-    FooterActions(
-        primary = { modifier ->
-            when (next) {
-                is NextAction.OpenRoom -> PrimaryButton(
-                    if (next.started) PhotosStrings.continueIn(next.room.label) else PhotosStrings.photographRoom(next.room.label),
-                    { onOpen(next.room) }, modifier, Icons.Outlined.PhotoCamera,
-                )
-                NextAction.AddRoom -> PrimaryButton(RoomStrings.addTitle, onAdd, modifier, Icons.Outlined.Add)
-                else -> PrimaryButton(PhotosStrings.reviewAction, onReview, modifier)
-            }
-        },
-        secondary = if (!canReviewWithGaps(snapshot)) null else {
-            { modifier -> QuietButton(PhotosStrings.reviewWithGaps, onReview, modifier.fillMaxWidth()) }
-        },
-    )
+    val gaps = canReviewWithGaps(snapshot)
+    val primary = @Composable {
+        when (next) {
+            is NextAction.OpenRoom -> PrimaryButton(
+                if (next.started) PhotosStrings.continueIn(next.room.label) else PhotosStrings.photographRoom(next.room.label),
+                { onOpen(next.room) }, icon = if (gaps) null else Icons.Outlined.PhotoCamera,
+            )
+            NextAction.AddRoom -> PrimaryButton(RoomStrings.addTitle, onAdd, icon = Icons.Outlined.Add)
+            else -> PrimaryButton(PhotosStrings.reviewAction, onReview)
+        }
+    }
+    if (gaps) {
+        ButtonPair({ SecondaryButton(PhotosStrings.reviewWithGaps, onReview) }, primary)
+    } else {
+        primary()
+    }
 }
 
 private fun hubBody(snapshot: JourneySnapshot): String = when (hubAction(snapshot)) {

@@ -16,7 +16,7 @@ import vault.ui.components.ActionRunner
 import vault.ui.components.ChipGroup
 import vault.ui.components.ChoiceChip
 import vault.ui.components.ErrorNotice
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SectionTitle
 
 // From "nothing" to "most", the order a person thinks in.
@@ -40,8 +40,8 @@ internal fun TagChooser(session: LocalSession, tenancyId: String?, pair: Positio
         TAG_ORDER.forEach { tag ->
             ChoiceChip(CompareStrings.tag(tag), pair.tag == tag, { change(tag) }, enabled = !action.busy)
         }
-        if (pair.tag != null) QuietButton(CompareStrings.clearTag, { change(null) }, enabled = !action.busy)
     }
+    if (pair.tag != null) SecondaryButton(CompareStrings.clearTag, { change(null) }, enabled = !action.busy)
     ErrorNotice(action.error)
 }
 

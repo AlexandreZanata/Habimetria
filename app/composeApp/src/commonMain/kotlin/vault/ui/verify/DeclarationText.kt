@@ -35,8 +35,8 @@ object DeclarationText {
     const val notChecked = "Não conferido. Precisa de internet."
     const val noTime = "Não há"
     const val externalTime = "Há um carimbo guardado, não conferido aqui"
-    const val showDetails = "Ver detalhes técnicos"
-    const val hideDetails = "Ocultar detalhes técnicos"
+    const val showDetails = "Ver detalhes"
+    const val hideDetails = "Ocultar detalhes"
 
     fun deviceClock(time: String) = "$time, pelo relógio do aparelho"
 

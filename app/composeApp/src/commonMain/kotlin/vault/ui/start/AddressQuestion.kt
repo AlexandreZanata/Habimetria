@@ -19,9 +19,9 @@ import vault.ui.Strings
 import vault.ui.components.ChoiceField
 import vault.ui.components.ErrorNotice
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
 import vault.ui.components.ScreenHeading
 import vault.ui.components.ScrollScreen
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 import vault.ui.components.VaultTextField
 
@@ -126,7 +126,7 @@ private fun keyboardFor(field: AddressField, last: Boolean) = KeyboardOptions(
 )
 
 @Composable
-private fun NoNumberButton(onClick: () -> Unit) = QuietButton(
+private fun NoNumberButton(onClick: () -> Unit) = SecondaryButton(
     AddressStrings.noNumber, onClick,
     Modifier.semantics { contentDescription = AddressStrings.noNumberAction },
 )

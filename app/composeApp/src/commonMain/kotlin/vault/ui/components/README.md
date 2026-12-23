@@ -3,7 +3,8 @@
 Use these before writing another one: [design system](../../../../../../../../docs/05-mobile/design-system.md).
 
 - [Badges.kt](Badges.kt): Status badges: one word with an icon.
-- [Buttons.kt](Buttons.kt): Primary, secondary and quiet buttons.
+- [ButtonPair.kt](ButtonPair.kt): Two actions in equal halves of the width.
+- [Buttons.kt](Buttons.kt): The filled button and the bordered one.
 - [Cards.kt](Cards.kt): Cards and rows that lead somewhere.
 - [Chips.kt](Chips.kt): Choices that show a check, never color alone.
 - [Dialogs.kt](Dialogs.kt): Confirmation dialog and bottom sheet.

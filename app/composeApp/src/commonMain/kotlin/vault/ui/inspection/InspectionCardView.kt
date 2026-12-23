@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import vault.local.FinishState
 import vault.local.InspectionCard
@@ -34,6 +36,7 @@ import vault.nav.Route
 import vault.ui.AppContainer
 import vault.ui.Strings
 import vault.ui.components.BusyStatus
+import vault.ui.components.ButtonPair
 import vault.ui.components.ErrorNotice
 import vault.ui.components.FilePhoto
 import vault.ui.components.PanelCard
@@ -96,23 +99,35 @@ private fun ConcludedActions(container: AppContainer, card: InspectionCard, onEx
     val report = remember(container) { ReportHandOff(container.session, container.documents) }
     var problem by remember(id) { mutableStateOf<String?>(null) }
     val running = finishing as? FinishState.Running
-    when {
-        running != null -> BusyStatus(
+    val exit: (@Composable () -> Unit)? = if (!card.awaitsExit) null else {
+        { SecondaryButton(InspectionStrings.exitTitle, onExit, Modifier.semantics { contentDescription = Strings.startExit }) }
+    }
+    val main: (@Composable () -> Unit)? = when {
+        running != null -> null
+        card.readyReportId != null || finishing is FinishState.Ready -> {
+            { SecondaryButton(Strings.sharePdf, { action.run { problem = report.share(id) } }, enabled = !action.busy) }
+        }
+        else -> {
+            {
+                PrimaryButton(Strings.generatePdf, {
+                    container.finishing.generate(id)
+                    container.navigator.navigate(Route.Concluded(id))
+                })
+            }
+        }
+    }
+    if (running != null) {
+        BusyStatus(
             InspectionStrings.generating,
             progress = if (running.pages > 0) running.page / running.pages.toFloat() else null,
         )
-        card.readyReportId != null || finishing is FinishState.Ready ->
-            SecondaryButton(Strings.sharePdf, { action.run { problem = report.share(id) } }, enabled = !action.busy)
-        else -> PrimaryButton(Strings.generatePdf, {
-            container.finishing.generate(id)
-            container.navigator.navigate(Route.Concluded(id))
-        })
     }
     ErrorNotice(problem ?: action.error)
-    if (card.inspection.kind == KIND_ENTRY && !card.hasLinkedExit && card.inspection.tenancyId != null && !card.propertyArchived) {
-        SecondaryButton(Strings.startExit, onExit)
-    }
+    if (main != null && exit != null) ButtonPair(exit, main) else (main ?: exit)?.invoke()
 }
+
+private val InspectionCard.awaitsExit: Boolean
+    get() = inspection.kind == KIND_ENTRY && !hasLinkedExit && inspection.tenancyId != null && !propertyArchived
 
 @Composable
 private fun CardMenu(label: String, onDelete: () -> Unit) {

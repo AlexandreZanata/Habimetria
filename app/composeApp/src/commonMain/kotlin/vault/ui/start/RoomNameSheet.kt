@@ -16,7 +16,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import vault.ui.components.ErrorNotice
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.VaultSheet
 import vault.ui.components.VaultTextField
 import vault.ui.components.rememberActionRunner
@@ -62,7 +62,7 @@ fun RoomNameSheet(
             keyboardActions = KeyboardActions(onDone = { confirm() }),
         )
         if (problem is RoomNameProblem.Taken) {
-            QuietButton(RoomStrings.use(problem.free), { name = problem.free })
+            SecondaryButton(RoomStrings.use(problem.free), { name = problem.free })
         }
         ErrorNotice(action.error)
         PrimaryButton(confirmLabel, { confirm() }, enabled = !action.busy)

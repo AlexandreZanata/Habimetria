@@ -23,9 +23,9 @@ import vault.local.LocalSession
 import vault.local.ShotCategory
 import vault.ui.Strings
 import vault.ui.brand.brand
-import vault.ui.components.ChipGroup
+import vault.ui.components.ButtonPair
 import vault.ui.components.PanelCard
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 
 // One suggested shot: what to photograph, the photos already taken and,
@@ -73,25 +73,34 @@ private fun ShotState(count: Int, notApplicable: Boolean) {
 }
 
 @Composable
-private fun ShotButtons(shot: ShotCategory, taken: Boolean, notApplicable: Boolean, enabled: Boolean, actions: RoomActions) = ChipGroup {
+private fun ShotButtons(shot: ShotCategory, taken: Boolean, notApplicable: Boolean, enabled: Boolean, actions: RoomActions) {
     if (notApplicable) {
-        QuietButton(
+        SecondaryButton(
             Strings.undo, { actions.setApplicable(shot, true) }, enabled = enabled,
             modifier = Modifier.semantics { contentDescription = PhotosStrings.undoNotApplicable(shot) },
         )
-    } else {
-        QuietButton(
-            if (taken) PhotosStrings.anotherPhoto else PhotosStrings.photograph(shot),
-            { actions.photograph(shot) },
-            icon = if (taken) Icons.Outlined.AddAPhoto else Icons.Outlined.PhotoCamera,
-            enabled = enabled,
-            modifier = if (taken) Modifier.semantics { contentDescription = PhotosStrings.anotherPhotoOf(shot) } else Modifier,
+        return
+    }
+    if (taken) {
+        SecondaryButton(
+            PhotosStrings.anotherPhoto, { actions.photograph(shot) },
+            Modifier.semantics { contentDescription = PhotosStrings.anotherPhotoOf(shot) }, Icons.Outlined.AddAPhoto, enabled,
         )
-        if (!taken) {
-            QuietButton(
-                PhotosStrings.notApplicable, { actions.setApplicable(shot, false) }, enabled = enabled,
+        return
+    }
+    // The card says which shot; read aloud, each button says it too.
+    ButtonPair(
+        secondary = {
+            SecondaryButton(
+                PhotosStrings.notHere, { actions.setApplicable(shot, false) }, enabled = enabled,
                 modifier = Modifier.semantics { contentDescription = PhotosStrings.notApplicableTo(shot) },
             )
-        }
-    }
+        },
+        primary = {
+            SecondaryButton(
+                PhotosStrings.photograph, { actions.photograph(shot) },
+                Modifier.semantics { contentDescription = PhotosStrings.photograph(shot) }, Icons.Outlined.PhotoCamera, enabled,
+            )
+        },
+    )
 }

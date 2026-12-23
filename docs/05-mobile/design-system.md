@@ -63,7 +63,16 @@ new look extends the component instead of drawing its own.
 - `ScrollScreen` / `ListScreen`: the only content wrappers. Padding, keyboard
   and the pinned `footer` with the screen's single primary action.
 - `ScreenHeading`, `SectionTitle`, `BodyText`, `SupportingText`.
-- `PrimaryButton` (one per screen), `SecondaryButton`, `QuietButton`.
+- `PrimaryButton` (filled, one per screen) and `SecondaryButton` (surface
+  ground, 1 dp border; `destructive` uses the error ink). Both take the
+  width they are given. No action is a bare text button, except the one
+  inside a `Notice`.
+- `ButtonPair` for two actions about the same thing, in dialogs, sheets,
+  cards and pinned footers: half of the width each inside the margins, 8 dp
+  apart, same height. The main action is on the right. A label stays on one
+  line; when one does not fit its half (long Room name, large font), both
+  take the whole width with the main action on top. Labels are written to
+  fit at 360 dp and 1.0x font scale; Room names are the exception.
 - `PanelCard`, `RowsCard` with `ActionRow` and `RowDivider`, `FeaturedPanel`
   (at most one per screen).
 - `VaultTextField` with helper and error under the field, `DateField`,

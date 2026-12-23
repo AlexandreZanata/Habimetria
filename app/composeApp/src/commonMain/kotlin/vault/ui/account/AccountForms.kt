@@ -10,8 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import vault.ui.components.ButtonPair
 import vault.ui.components.PrimaryButton
-import vault.ui.components.QuietButton
 import vault.ui.components.ScreenHeading
 import vault.ui.components.SecondaryButton
 import vault.ui.components.VaultTextField
@@ -69,10 +69,15 @@ internal fun AccountForms(state: AccountState) {
         enabled = !state.busy,
     )
     if (mode == AccountMode.LOGIN && state.hasSaved) {
-        SecondaryButton(AccountStrings.resume, state::resume, enabled = !state.busy)
-        QuietButton(AccountStrings.signOutHere, state::signOut, enabled = !state.busy)
+        ButtonPair(
+            secondary = { SecondaryButton(AccountStrings.signOutHere, state::signOut, enabled = !state.busy) },
+            primary = { SecondaryButton(AccountStrings.resume, state::resume, enabled = !state.busy) },
+        )
     }
-    mode.others().forEach { (next, label) -> QuietButton(label, { show(next) }, enabled = !state.busy) }
+    val links = mode.others().map { (next, label) ->
+        @Composable { SecondaryButton(label, { show(next) }, enabled = !state.busy) }
+    }
+    if (links.size == 2) ButtonPair(links[1], links[0]) else links.forEach { it() }
 }
 
 private fun AccountMode.others(): List<Pair<AccountMode, String>> = when (this) {

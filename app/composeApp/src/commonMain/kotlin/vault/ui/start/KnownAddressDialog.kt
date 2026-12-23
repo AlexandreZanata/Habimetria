@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import vault.local.db.LocalProperty
 import vault.ui.components.BodyText
 import vault.ui.components.ConfirmDialog
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 
 // The typed address is already registered. Only the user knows whether it
@@ -25,5 +25,5 @@ internal fun KnownAddressDialog(
     BodyText(property.displayName)
     property.addressBelowName?.let { SupportingText(it) }
     SupportingText(AddressStrings.knownBody)
-    QuietButton(AddressStrings.registerAnyway, onRegisterAnyway)
+    SecondaryButton(AddressStrings.registerAnyway, onRegisterAnyway)
 }

@@ -11,7 +11,7 @@ import vault.local.ReportIssueKind
 import vault.ui.components.CheckRow
 import vault.ui.components.ChipGroup
 import vault.ui.components.ChoiceChip
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 
 // What every part of the report form needs. `asked` is true once the user
 // wants to see what is missing.
@@ -37,7 +37,7 @@ internal fun ReportInputField(view: ReportView, input: ReportInput, answered: Bo
 @Composable
 internal fun SuggestedText(view: ReportView, input: ReportInput, text: String?) {
     if (text == null || view.draft.text(input).isNotBlank()) return
-    QuietButton(ReportDataStrings.useSuggestion, { view.draft.type(input, text) })
+    SecondaryButton(ReportDataStrings.useSuggestion, { view.draft.type(input, text) })
 }
 
 // Common answers for a short field, which stays open to any other text.

@@ -14,7 +14,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +22,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import vault.ui.brand.brand
 
-private val LabelPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+// Side by side, two labels need every point of their half: ButtonPair.kt.
+private val LabelPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp)
+private val ButtonHeight = 52.dp
 
 // The one filled button of a screen. Its label names what happens next.
 @Composable
@@ -41,31 +42,14 @@ fun PrimaryButton(
         colors = colors,
         shape = MaterialTheme.shapes.medium,
         contentPadding = LabelPadding,
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = ButtonHeight),
     ) { ButtonLabel(text, icon) }
 }
 
+// Every other action. The light ground and the thin border keep it a button
+// on a page, on a card and in a dialog alike.
 @Composable
 fun SecondaryButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    enabled: Boolean = true,
-) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = LabelPadding,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (enabled) 1f else 0.4f)),
-        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
-    ) { ButtonLabel(text, icon) }
-}
-
-// Low-emphasis action beside or below the main one.
-@Composable
-fun QuietButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -74,12 +58,17 @@ fun QuietButton(
     destructive: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    TextButton(
+    OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
-        colors = ButtonDefaults.textButtonColors(contentColor = if (destructive) colors.error else colors.primary),
-        modifier = modifier.heightIn(min = 48.dp),
+        contentPadding = LabelPadding,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = colors.surface,
+            contentColor = if (destructive) colors.error else colors.primary,
+        ),
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = if (enabled) 1f else 0.4f)),
+        modifier = modifier.fillMaxWidth().heightIn(min = ButtonHeight),
     ) { ButtonLabel(text, icon) }
 }
 

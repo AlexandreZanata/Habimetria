@@ -42,6 +42,7 @@ object SettingsStrings {
     const val renameRoom = "Mudar o nome do cômodo"
     const val lastRoom = "Deixe pelo menos um cômodo na lista."
     const val originalRooms = "Voltar à lista original"
+    const val useOriginalRooms = "Usar a original"
     const val originalRoomsTitle = "Voltar à lista original?"
     const val originalRoomsBody = "Os nomes que você adicionou ou mudou saem da lista de sugestões. As vistorias não mudam."
     const val originalRoomsDone = "Lista original de volta"

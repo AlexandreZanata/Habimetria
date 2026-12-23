@@ -10,8 +10,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import vault.local.DeclarationCheck
 import vault.local.deviceUtcOffsetMinutes
+import vault.ui.components.ButtonPair
 import vault.ui.components.PanelCard
-import vault.ui.components.QuietButton
+import vault.ui.components.SecondaryButton
 import vault.ui.components.SupportingText
 
 // One declaration of a Report. `onCompare` appears while the person who
@@ -27,8 +28,14 @@ internal fun DeclarationCard(item: DeclarationCheck, known: SignerKnown, onCompa
         if (item.note.isNotBlank()) SupportingText(item.note)
         DetailLines(declarationLines(item, known, offset))
         if (details) DetailLines(technicalLines(item))
-        QuietButton(if (details) DeclarationText.hideDetails else DeclarationText.showDetails, { details = !details })
-        if (known == SignerKnown.UNKNOWN && item.valid && onCompare != null) QuietButton(IssuerStrings.compareAction, onCompare)
+        val toggle = @Composable {
+            SecondaryButton(if (details) DeclarationText.hideDetails else DeclarationText.showDetails, { details = !details })
+        }
+        if (known == SignerKnown.UNKNOWN && item.valid && onCompare != null) {
+            ButtonPair(toggle, { SecondaryButton(IssuerStrings.compareAction, onCompare) })
+        } else {
+            toggle()
+        }
     }
 }
 

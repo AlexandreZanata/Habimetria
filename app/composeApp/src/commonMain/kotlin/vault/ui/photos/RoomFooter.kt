@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import vault.local.ShotCategory
 import vault.local.db.LocalRoom
 import vault.ui.brand.brand
+import vault.ui.components.ButtonPair
 import vault.ui.components.PrimaryButton
 import vault.ui.components.SecondaryButton
 
@@ -37,20 +36,17 @@ internal fun RoomFooter(
     val next = roomAction(data.snapshot.rooms, data.room.id)
     val ready = enabled && !waiting
     if (next !is NextAction.Photograph) RoomReady(data.room.label)
-    FooterActions(
-        primary = { modifier ->
+    ButtonPair(
+        secondary = { SecondaryButton(PhotosStrings.photographProblem, { onPhotograph(null) }, enabled = ready) },
+        primary = {
             when {
-                waiting -> PrimaryButton(PhotosStrings.waitingPhoto, {}, modifier, Icons.Outlined.PhotoCamera, enabled = false)
-                next is NextAction.Photograph -> PrimaryButton(
-                    PhotosStrings.photograph(next.shot), { onPhotograph(next.shot) }, modifier, Icons.Outlined.PhotoCamera, ready,
-                )
+                waiting -> PrimaryButton(PhotosStrings.waitingPhoto, {}, enabled = false)
+                next is NextAction.Photograph ->
+                    PrimaryButton(PhotosStrings.photoOf(next.shot), { onPhotograph(next.shot) }, enabled = ready)
                 next is NextAction.OpenRoom ->
-                    PrimaryButton(PhotosStrings.goTo(next.room.label), { onOpenRoom(next.room) }, modifier, enabled = ready)
-                else -> PrimaryButton(PhotosStrings.reviewAction, onReview, modifier, enabled = ready)
+                    PrimaryButton(PhotosStrings.goTo(next.room.label), { onOpenRoom(next.room) }, enabled = ready)
+                else -> PrimaryButton(PhotosStrings.reviewAction, onReview, enabled = ready)
             }
-        },
-        secondary = { modifier ->
-            SecondaryButton(PhotosStrings.photographProblem, { onPhotograph(null) }, modifier, Icons.Outlined.ReportProblem, ready)
         },
     )
 }

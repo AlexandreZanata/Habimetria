@@ -3,7 +3,6 @@ package vault.ui.property
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -18,11 +17,11 @@ import vault.local.db.LocalProperty
 import vault.ui.AppContainer
 import vault.ui.Strings
 import vault.ui.components.BodyText
-import vault.ui.components.ChipGroup
+import vault.ui.components.ButtonPair
 import vault.ui.components.ConfirmDialog
 import vault.ui.components.ErrorNotice
-import vault.ui.components.QuietButton
 import vault.ui.components.ScreenHeading
+import vault.ui.components.SecondaryButton
 import vault.ui.components.rememberActionRunner
 
 private const val COVER_RATIO = 2f
@@ -40,8 +39,8 @@ internal fun PropertyHeader(container: AppContainer, property: LocalProperty) {
         contentDescription = PropertyStrings.coverDescription,
         maxEdge = PREVIEW_MAX_EDGE,
     )
-    ChipGroup {
-        QuietButton(
+    val choose = @Composable {
+        SecondaryButton(
             when {
                 action.busy -> Strings.saving
                 hasCover -> PropertyStrings.changeCover
@@ -52,15 +51,14 @@ internal fun PropertyHeader(container: AppContainer, property: LocalProperty) {
                     if (container.chooseCover(property.id) == CoverOutcome.UNUSABLE) action.error = PropertyStrings.coverFailed
                 }
             },
-            icon = Icons.Outlined.PhotoLibrary,
+            icon = if (hasCover) null else Icons.Outlined.PhotoLibrary,
             enabled = !action.busy,
         )
-        if (hasCover) {
-            QuietButton(
-                PropertyStrings.removeCover, { removing = true }, icon = Icons.Outlined.DeleteOutline,
-                enabled = !action.busy, destructive = true,
-            )
-        }
+    }
+    if (hasCover) {
+        ButtonPair({ SecondaryButton(PropertyStrings.removeCover, { removing = true }, enabled = !action.busy, destructive = true) }, choose)
+    } else {
+        choose()
     }
     if (!removing) ErrorNotice(action.error)
     ScreenHeading(property.nickname.ifBlank { property.address }, property.address.takeIf { property.nickname.isNotBlank() })

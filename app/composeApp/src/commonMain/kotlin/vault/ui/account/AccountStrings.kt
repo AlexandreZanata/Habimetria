@@ -18,11 +18,11 @@ object AccountStrings {
     const val passwordRule = "Use pelo menos 15 caracteres."
     const val proof = "Link ou código recebido por e-mail"
 
-    const val resume = "Continuar com a conta salva"
-    const val signOutHere = "Sair da conta neste celular"
-    const val haveVerification = "Já recebi o código de verificação"
-    const val haveRecovery = "Já recebi o código de recuperação"
-    const val forgotten = "Esqueci minha senha"
+    const val resume = "Usar conta salva"
+    const val signOutHere = "Sair da conta"
+    const val haveVerification = "Já tenho o código"
+    const val haveRecovery = "Já tenho o código"
+    const val forgotten = "Esqueci a senha"
     const val backToLogin = "Voltar para entrar"
 
     fun title(mode: AccountMode): String = when (mode) {
@@ -47,13 +47,13 @@ object AccountStrings {
 
     const val signedOut = "Você saiu da conta."
     const val signedOutLocally = "A conta saiu deste celular. Não foi possível confirmar a saída no servidor."
-    const val signOut = "Sair desta conta"
+    const val signOut = "Sair da conta"
 
     const val myAccount = "Minha conta"
     const val devices = "Aparelhos conectados"
     const val noDevices = "Nenhum aparelho conectado."
     const val devicesNotLoaded = "Atualize para ver os aparelhos."
-    const val refreshDevices = "Atualizar aparelhos"
+    const val refreshDevices = "Atualizar lista"
     const val endSession = "Encerrar acesso"
     const val endSessionTitle = "Encerrar acesso deste aparelho?"
 
