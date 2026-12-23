@@ -15,7 +15,7 @@ Commit: `fix(billing): qualify failure and renewal recovery`.
 
 ## C50 — Qualify free-local and private-collection regressions
 
-Run all free capabilities with no account, expired/revoked plan, disabled
+Run all on-device capabilities with no account, expired/revoked plan, disabled
 network/billing and old data. Validate manifest/PDF bytes, original hashes,
 server isolation and truthful sync states. Restore a full synthetic collection.
 Commit: `app(local): qualify free workflow under billing failures`.

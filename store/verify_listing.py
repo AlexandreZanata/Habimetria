@@ -11,10 +11,12 @@ LIMITS = {
     "release_notes/*.txt": 500,
 }
 # The texts may say what the app does not replace, so `laudo técnico` and
-# `orientação jurídica` are allowed; a claim of legal weight is not.
+# `orientação jurídica` are allowed; a claim of legal weight is not. Saving to
+# Google Drive is never presented as a backup: Google does not allow that use.
 FORBIDDEN = re.compile(
     r"validade (jurídica|legal)|valor (jurídico|legal)|\bprovas?\b|\bcertificad[oa]s?\b"
-    r"|laudo oficial|\bABNT\b|à prova de|100% segur[oa]|\bgarantid[oa]s?\b",
+    r"|laudo oficial|\bABNT\b|à prova de|100% segur[oa]|\bgarantid[oa]s?\b"
+    r"|\bback-?ups?\b|cópias? de segurança",
     re.IGNORECASE,
 )
 

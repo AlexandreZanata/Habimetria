@@ -1,7 +1,9 @@
 # Store Texts — Google Play, pt-BR
 
-Source of the public texts for the local-only Android app. Nothing here is
-published automatically. The compliance checklist is in
+Source of the public texts for the Android app: local work, plus one optional
+function that uses the internet, saving a concluded Report in the user's own
+[Google Drive](../docs/02-product/google_drive.md). Nothing here is published
+automatically. The compliance checklist is in
 [store compliance](../docs/06-roadmap/commercial/store_compliance.md) and the
 signed build in [toolchain](../docs/05-mobile/toolchain.md).
 
@@ -13,6 +15,8 @@ signed build in [toolchain](../docs/05-mobile/toolchain.md).
 | [terms.md](pt-BR/terms.md) | Terms of use |
 | [data_safety.md](pt-BR/data_safety.md) | Answers for the Data safety and App content forms |
 | [asset_checklist.md](pt-BR/asset_checklist.md) | Images still to be made, with sizes |
+| [reviewer_access.md](reviewer_access.md) | English instructions for the people who review the app at Google Play |
+| [google_drive_setup.md](google_drive_setup.md) | What the owner prepares at Google before the connection works |
 | [verify_listing.py](verify_listing.py) | `make verify-store`: character limits and forbidden claims |
 
 ## Before publishing
@@ -29,6 +33,22 @@ signed build in [toolchain](../docs/05-mobile/toolchain.md).
    `-Pvault.privacyPolicyUrl=https://...` and `Ajustes > Privacidade` opens it.
 4. Decide the application id and whether the app stays free. Both are hard to
    undo after the first release; see the toolchain document.
+5. Prepare the Google Drive connection with
+   [google_drive_setup.md](google_drive_setup.md). The home page, the policy
+   and the terms must be public before Google checks the brand.
+6. Answer the Data safety form yourself. [data_safety.md](pt-BR/data_safety.md)
+   proposes the cautious answer and lists what is left to decide.
+
+## Open decision: Google's rule on backups
+
+Google's API terms do not allow backup of user or app content to the Drive
+without its written consent, and we found no answer on whether saving one
+Report at the user's request counts. Publishing with the function carries that
+risk. The owner decides before the first upload: the facts and the options are
+in [google_drive_setup.md](google_drive_setup.md#open-decision-googles-rule-on-backups).
+
+To publish without it, build with `-Pvault.googleDrive=false` and take Google
+Drive out of the listing, the policy, the terms and the forms.
 
 ## Statements that must stay true
 
@@ -37,19 +57,28 @@ true, change the texts and the forms first.
 
 | Statement | What makes it true |
 |---|---|
-| No internet permission, nothing is sent | No `INTERNET` in the merged release manifest |
-| No account | `HostedService.ORIGIN` is null, so no entry point exists |
+| Habimetria receives nothing | `HostedService.ORIGIN` is null; the only network code in use is `vault.drive`, which talks to Google |
+| The internet is used only to save in Google Drive | `INTERNET`, `ACCESS_NETWORK_STATE` and `RECEIVE_BOOT_COMPLETED` come only from `src/androidDrive/AndroidManifest.xml`; no library adds another one to the merged release manifest |
+| Nothing goes to Google Drive without a tap on that Report | `DriveExport.save` and `retry` are called only from the panel of the concluded page, in `vault.ui.drive` |
+| The app reaches only files it created there, and reads the account e-mail | The single scope `drive.file`; `DriveApi.account` asks only for `user(emailAddress)` |
+| The Google authorization is not stored by the app | `state.json` holds no token and no upload address |
+| `Desconectar` gives the permission back and leaves the files there | `DriveExport.disconnect`, also called by the full erase |
+| No Habimetria account | `HostedService.ORIGIN` is null, so no entry point exists |
 | Location is optional | Requested when photographing; refusal keeps every function |
 | The camera app may write a position into the photo, which the Report shows | `readExifGps` and `reportClaimLines` in the shared module |
 | No camera permission | The system camera app takes the photo |
-| Files leave only by sharing | System share sheet, one file at a time, chosen by the user |
+| Files leave only by sharing or by saving in Google Drive | System share sheet, one file at a time, or `vault.drive`; both chosen by the user |
 | `Abrir PDF` gives the file to the phone's PDF reader | `AndroidDocuments.open`, read access to that file only |
 | A received ZIP is deleted after the check | `ReceivedReportCheck`; leftovers are swept on a later start |
 | Certificate file and password are not stored; its identity is | `CertificateDraft`, `ReportDeclarations` |
-| Uninstalling erases everything | Private app storage only; backup and device transfer are off |
+| Uninstalling erases everything on the phone | Private app storage only; Android backup and device transfer are off |
 | `Apagar todos os dados deste celular` exists in `Ajustes > Privacidade` and keeps only the signing key | `EraseEverything` in the shared module and `PrivacyScreen` |
 | A concluded Inspection can be deleted, an entry only after its exit | Deletion with confirmation on the concluded page and in the lists |
 | A problem registered after the Inspection can be deleted with its photos | `OccurrenceRemovalRepository`, `Problemas depois da vistoria` |
 
 Never claim legal validity, proof, certification, ABNT conformity or cloud
-backup, in texts or images.
+backup, in texts or images. Never say that photos are safe if the phone is
+lost: only what was shared or saved elsewhere survives, and the app does not
+bring it back. Write `Google Drive` in full, `Google Drive™` at the first
+mention of each public text, with the attribution line where there is room
+([brand rules](https://developers.google.com/workspace/drive/api/guides/branding)).

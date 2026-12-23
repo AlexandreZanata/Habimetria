@@ -1,21 +1,57 @@
 # Respostas para o Google Play Console
 
-Valem para a versão local: sem conta, sem permissão de internet e sem SDK de
-terceiros que envie dados. Se uma versão futura mudar qualquer desses pontos,
-refaça tudo antes de enviar.
+Proposta para a versão local com a função opcional `Salvar no Google Drive`.
+**Quem responde ao formulário é o responsável pela publicação**, e só ele
+responde pela exatidão: confira cada linha na versão que será enviada. Se a
+função for desligada ou mudar, refaça tudo antes de enviar.
 
 ## Segurança dos dados
 
 | Pergunta | Resposta | Motivo |
 |---|---|---|
-| O app coleta ou compartilha algum dos tipos de dados exigidos? | Não | Coletar é enviar dados para fora do aparelho. O app não tem permissão de internet. |
-| Os dados são criptografados em trânsito? | Não se aplica | Não há envio. |
-| O app permite criar conta? | Não | Não há conta. |
-| Existe forma de pedir a exclusão dos dados? | Não se aplica | Não há dados conosco. No celular, o usuário apaga no app ou desinstala. |
+| O app coleta ou compartilha algum dos tipos de dados exigidos? | Sim | Para o Google, coletar é enviar dados para fora do aparelho, mesmo que nós não os recebamos. |
+| Os dados são criptografados em trânsito? | Sim | O envio usa só HTTPS. |
+| O app permite criar conta? | Não | Não há conta do Habimetria. A Conta do Google já é do usuário. |
+| Existe forma de pedir a exclusão dos dados? | Não | Nada fica conosco para excluir. O usuário apaga no celular e no Google Drive dele. |
 
-O envio do PDF ou do ZIP pelo menu de compartilhamento é iniciado pelo
-usuário, que escolhe o destino. A política do Google não trata esse caso como
-compartilhamento feito pelo app.
+### Tipos de dados a declarar
+
+| Tipo | Coletado | Compartilhado | Obrigatório | Finalidade |
+|---|---|---|---|---|
+| Fotos e vídeos: `Fotos` | Sim | Não | Não, o usuário escolhe | Funcionalidade do app |
+| Arquivos e documentos: `Arquivos e documentos` | Sim | Não | Não, o usuário escolhe | Funcionalidade do app |
+
+Processamento temporário (só na memória): não, porque os arquivos ficam
+guardados na conta do usuário.
+
+### Por que esta resposta
+
+- A ajuda do Google dispensa declarar o envio direto para o armazenamento do
+  próprio usuário, como o Google Drive, quando o app nunca coleta nem acessa
+  os dados, e avisa que isso depende de como o app foi feito.
+- O Habimetria não encaixa com clareza: nós não recebemos nada, mas o app lê as
+  fotos e monta o PDF que envia. Declarar é a resposta mais cautelosa. Declarar
+  `Não` é defensável, com mais risco.
+- `Compartilhado` é `Não` porque o envio parte de um toque do usuário, depois
+  de uma tela que explica o que vai e para onde. O mesmo vale para o menu de
+  compartilhamento do Android.
+
+### Para o responsável decidir
+
+O PDF pode levar outros dados, e o endereço aparece no nome da pasta. O Google
+pede para declarar também um tipo que o app recolhe de propósito dentro de
+outro. Com a revisão jurídica, decida se declara, do mesmo modo que os dois
+acima:
+
+- `Nome`, `Endereço de e-mail`, `Número de telefone`, `Endereço` e `Outras
+  informações` (CPF e registro profissional), se preenchidos no relatório;
+- `Localização precisa` e `Localização aproximada`, se registradas nas fotos.
+
+O e-mail da Conta do Google não entra: o app o recebe do Google, guarda só no
+celular e não o envia. Confira também, no Google Play SDK Index, o que o
+`play-services-auth` informa: não encontramos uma página do Google sobre ele.
+
+A resposta deve combinar com a [política de privacidade](privacy_policy.md).
 
 ## Conteúdo do app
 
@@ -23,12 +59,13 @@ compartilhamento feito pelo app.
 |---|---|
 | Política de privacidade | [PREENCHER: endereço público da política] |
 | Anúncios | Não, o app não tem anúncios |
-| Detalhes de login | Todas as funções estão disponíveis sem acesso especial |
+| Detalhes de login | Uma função opcional usa uma Conta do Google; o resto não pede acesso. Cole as [instruções em inglês](../reviewer_access.md) |
 | Público-alvo | 18 anos ou mais |
 | Atrai crianças sem querer? | Não |
 | ID de publicidade | Não usa |
 | App de notícias, governo, saúde ou serviços financeiros | Não |
 | Localização em segundo plano | Não usa; só com o app aberto, no momento da foto |
+| Serviço em primeiro plano | Não usa |
 | Fotos e vídeos (`READ_MEDIA_*`) | Não pede |
 | Compras no app | Não |
 
@@ -44,4 +81,7 @@ digitais: não.
 - Categoria: Casa e decoração ou Produtividade
   [PREENCHER: escolha do responsável].
 - E-mail de contato, obrigatório e público: [PREENCHER: e-mail].
-- Site e telefone: opcionais.
+- Site: opcional para a loja, mas o Google pede uma página inicial pública para
+  a conexão com o Google Drive. Veja a
+  [preparação](../google_drive_setup.md).
+- Telefone: opcional.

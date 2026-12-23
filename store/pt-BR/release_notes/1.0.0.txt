@@ -3,4 +3,5 @@ Primeira versão do Habimetria:
 • Registro de problemas com foto, tipo e observação.
 • Comparação entre a entrada e a saída.
 • Relatório em PDF para compartilhar.
-• Tudo no celular, sem conta e sem internet.
+• Opção de salvar o relatório no seu próprio Google Drive™.
+• Vistoria e relatório feitos no celular, sem criar conta e sem internet.

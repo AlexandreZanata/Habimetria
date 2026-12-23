@@ -1,25 +1,30 @@
 # Store Compliance — Official Sources and Recheck Gates
 
-Checked 2026-11-11; local-only release checked 2026-12-23. Target market:
+Checked 2026-11-11; first release checked 2026-12-23. Target market:
 Brazil initially. This checklist and implementation do not guarantee store
 approval. Recheck on every submission. Policy exceptions and external-billing
 programs vary by storefront; baseline uses native store purchases for monthly
 digital services.
 
-## First release: local-only Android app
+## First release: local Android app with Google Drive saving
 
-The app without account, purchases or network permission can be published
-before any commercial slice. The commerce, verification and account sections
-below then do not apply. Texts, forms and the image list are in
+The app without Habimetria account or purchases can be published before any
+commercial slice. The commerce, verification and account sections below then
+do not apply. It uses the network for one optional function: saving a Report
+in the user's own [Google Drive](../../02-product/google_drive.md), without a
+Habimetria server. Texts, forms and the image list are in
 [store/](../../../store/README.md); build and signing are in
 [toolchain](../../05-mobile/toolchain.md).
 
 Ready in the repository, code-verified only:
 
 - Bundle with R8, signed from outside values; versions from properties.
-- Permissions: approximate and precise location, asked when photographing.
-- Data safety answers for "no data collected or shared", listing within the
-  limits, drafts of the privacy policy and terms, license inventory.
+- Permissions: approximate and precise location, asked when photographing;
+  `INTERNET`, `ACCESS_NETWORK_STATE` and `RECEIVE_BOOT_COMPLETED`, granted at
+  install, for Google Drive. Check the merged manifest of the final build.
+- Proposed Data safety answers that declare `Photos` and `Files and docs` as
+  collected, optional and not shared; English reviewer instructions; listing
+  within the limits, drafts of the privacy policy and terms, license inventory.
 
 Open, and owned by the owner:
 
@@ -31,13 +36,23 @@ Open, and owned by the owner:
 | Legal review of policy and terms, public address, contact | Google requires the policy in the listing **and** inside the app |
 | Store images from the final interface | Required to publish |
 | Full journey of the signed build on real phones | No capture-to-PDF journey of the shrunk build is recorded yet |
+| Google's rule against backups to the Drive | The API terms ask for written consent and Google has not said whether this function counts; see the [open decision](../../../store/google_drive_setup.md#open-decision-googles-rule-on-backups) |
+| Google Cloud projects, clients and brand check | Connecting fails without them; see [setup](../../../store/google_drive_setup.md) |
+| Answers of the Data safety form | Only the owner may answer; the proposal lists what is left to decide |
+| Connect, save, disconnect and reconnect on real phones | No run against Google is recorded yet |
 
-If a later build adds `INTERNET`, an account or an SDK that sends data, the
-Data safety form, the policy and the listing change before that upload.
+If a later build adds an account, an SDK that sends data or another use of the
+network or of Google data, the Data safety form, the policy and the listing
+change before that upload.
 
 Sources read on 2026-12-23: Google
 [data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en),
 [app content](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en),
+[sign-in details](https://support.google.com/googleplay/android-developer/answer/15748846?hl=en),
+[API user data policy](https://developers.google.com/terms/api-services-user-data-policy),
+[Workspace user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy),
+[Drive API terms](https://developers.google.com/workspace/drive/api/terms),
+[Drive brand rules](https://developers.google.com/workspace/drive/api/guides/branding),
 [listing limits](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) and
 [preview assets](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en).
 

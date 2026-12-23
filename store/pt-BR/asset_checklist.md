@@ -37,3 +37,5 @@ downloads nem frase sobre validade do relatório.
 - Use endereço, nomes e fotos fictícios. Nada de CPF, telefone, rosto, placa
   de carro ou localização real.
 - Deixe a barra de status limpa: sem notificações nem nome de operadora.
+- Se o `Google Drive` aparecer, escreva o nome completo, não mude o ícone do
+  Google e não mostre o e-mail de uma conta real.

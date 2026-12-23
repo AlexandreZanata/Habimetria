@@ -11,8 +11,9 @@ use o app.
 ## 1. O que o app faz
 
 O Habimetria ajuda a registrar o estado de um imóvel com fotos e anotações e
-a gerar um relatório em PDF. Ele funciona no seu celular, sem conta e sem
-internet. Todas as funções desta versão são gratuitas.
+a gerar um relatório em PDF. Ele funciona no seu celular, sem conta própria e
+sem internet. Só uma função, opcional, usa a internet: salvar um relatório
+concluído no seu Google Drive™. Todas as funções desta versão são gratuitas.
 
 ## 2. O que o app não faz
 
@@ -40,33 +41,47 @@ internet. Todas as funções desta versão são gratuitas.
 
 ## 4. Guarde uma cópia
 
-As vistorias ficam só no seu celular. Perder ou trocar o aparelho,
-desinstalar o app ou apagar os dados remove as vistorias, e nós não temos como
-recuperá-las. Compartilhe o PDF e guarde uma cópia em outro lugar.
+As vistorias ficam no seu celular. Perder ou trocar o aparelho, desinstalar o
+app ou apagar os dados remove as vistorias, e nós não temos como recuperá-las.
+Compartilhe o PDF ou salve-o no seu Google Drive e confira se ele está lá.
 
-## 5. Seus registros são seus
+## 5. Google Drive
+
+- É opcional. Você precisa de uma Conta do Google com espaço livre, e valem os
+  termos do Google para o que fica guardado nela.
+- O app salva só os relatórios concluídos que você pedir, um por vez. Rascunhos
+  e o restante do app não são salvos.
+- Os arquivos salvos servem para abrir, consultar e enviar. O app não os traz
+  de volta para o celular nem refaz uma vistoria a partir deles.
+- A função depende do Google e pode ficar indisponível. O resto do app continua
+  funcionando.
+- Cabe a você decidir quem pode ver a pasta no seu Google Drive.
+- Google Drive é uma marca da Google LLC. O Google não é responsável pelo
+  Habimetria.
+
+## 6. Seus registros são seus
 
 Fotos, anotações e relatórios pertencem a você ou a quem tiver direitos sobre
 eles. Nós não recebemos nem usamos esse conteúdo.
 
-## 6. Licença do app
+## 7. Licença do app
 
 O código do Habimetria é distribuído sob a Habimetria Visible Attribution
 License 1.0. Componentes de terceiros têm licenças próprias, listadas em
 `Licenças`, dentro do app.
 
-## 7. Responsabilidade
+## 8. Responsabilidade
 
 Trabalhamos para que o app funcione bem, mas ele pode ter falhas ou não ser
 compatível com algum aparelho. Nada nestes termos exclui direitos que a lei
 garante a você, inclusive os do Código de Defesa do Consumidor.
 
-## 8. Mudanças
+## 9. Mudanças
 
 Podemos atualizar estes termos quando o app mudar. A versão em vigor está
 sempre em [PREENCHER: endereço público desta página].
 
-## 9. Lei aplicável
+## 10. Lei aplicável
 
 Estes termos seguem a lei brasileira. Vale o foro do domicílio do consumidor.
 Para os demais casos: [PREENCHER: foro, após revisão jurídica].
