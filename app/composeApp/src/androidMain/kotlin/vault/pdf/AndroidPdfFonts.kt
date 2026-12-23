@@ -18,6 +18,10 @@ internal class AndroidPdfFonts : PdfTextMetrics {
             TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
                 textSize = kind.size.toFloat()
                 typeface = faces.getValue(kind.weight)
+                // The font joins "fi" and swaps "(", ")" and "-" next to
+                // capitals and digits. Those shapes are lost when the PDF is
+                // searched, copied or read aloud: "A12345-6" lost its dash.
+                fontFeatureSettings = "'liga' 0, 'calt' 0"
             }
         }
     }

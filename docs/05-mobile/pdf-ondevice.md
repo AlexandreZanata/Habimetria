@@ -43,6 +43,10 @@ Changing height changes width to preserve the oriented aspect ratio. Images
 are derivatives up to 1600 px; layout identity is local-pdf/v6. Presentation
 is selected before seal; new rendering requires a new Report ID/version.
 
+The text layer keeps every character that was typed. On Android the font's
+ligatures and contextual alternates are off, because their shapes ("fi",
+"(", ")", "-") are lost when the PDF is searched, copied or read aloud.
+
 Native Manrope font metrics feed the shared A4 plan before drawing. The
 cover, identification, overview, individual photo pages and technical
 details follow the Habimetria visual model. Sections are numbered without
