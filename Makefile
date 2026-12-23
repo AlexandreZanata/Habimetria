@@ -1,4 +1,4 @@
-.PHONY: verify verify-infra verify-commerce-config verify-mobile verify-release verify-store verify-ios-macos verify-all bench bench-apk release-apk release-aab audit up down test test-integration vet fmt-check cover secrets
+.PHONY: verify verify-infra verify-commerce-config verify-mobile verify-release verify-store site site-publish verify-ios-macos verify-all bench bench-apk release-apk release-aab audit up down test test-integration vet fmt-check cover secrets
 
 verify: vet fmt-check test
 
@@ -18,9 +18,17 @@ verify-mobile:
 verify-release:
 	cd app && ./gradlew :composeApp:lintRelease :composeApp:testReleaseUnitTest :composeApp:bundleRelease
 
-# Character limits and forbidden claims of the Play listing texts.
+# Limits and forbidden claims of the Play listing texts, and the public pages.
 verify-store:
 	python3 store/verify_listing.py
+	python3 store/site/site_test.py
+
+# Public pages: a draft to look at, or the folder to upload. Neither publishes.
+site:
+	python3 store/site/build.py
+
+site-publish:
+	python3 store/site/build.py --publish
 
 # Signed when the HABIMETRIA_KEYSTORE_* and HABIMETRIA_KEY_* values are set,
 # unsigned otherwise; the build prints which. See docs/05-mobile/toolchain.md.

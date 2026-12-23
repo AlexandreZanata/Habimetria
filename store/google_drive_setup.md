@@ -6,8 +6,8 @@ certificate, so no client ID, secret or key goes into the repository. How the
 feature behaves: [Google Drive](../docs/02-product/google_drive.md).
 
 Google's pages were read in December 2026; the consoles themselves were not
-opened. Menu names may differ a little. Values of the owner are written as
-`[PREENCHER]` and stay out of this public repository.
+opened. Menu names may differ a little. Personal values of the owner are written
+as `[PREENCHER]` and stay out of this public repository.
 
 ## What the app shows until this is done
 
@@ -25,13 +25,14 @@ Google does not know this application id and signature.
 
 | Needed | Value |
 |---|---|
-| Final application id (`vault.applicationId`), permanent after the first upload | [PREENCHER] |
-| Domain controlled by the owner | [PREENCHER] |
-| Public home page of the app, without login, on that domain | [PREENCHER] |
-| Privacy policy on the same domain, linked from the home page | [PREENCHER] |
-| Terms of use on the same domain | [PREENCHER] |
+| Final application id (`vault.applicationId`), permanent after the first upload | `br.app.comerc.habimetria` |
+| Domain controlled by the owner | `comerc.app.br` |
+| Public home page of the app, without login, on that domain | `https://habimetria.comerc.app.br/`, once [published](site/README.md) |
+| Privacy policy on the same domain, linked from the home page | `https://habimetria.comerc.app.br/privacidade/` |
+| Terms of use on the same domain | `https://habimetria.comerc.app.br/termos/` |
 | Support e-mail | [PREENCHER] |
 | Google account that will own the projects, with two-step verification | [PREENCHER] |
+| Play Console account with the app created in it, for the production client only | See [who publishes](README.md#open-decision-who-publishes) |
 
 A Google Play page is not accepted as home page. The policy address must be
 the same in the home page, in Google Cloud, in Play Console and in
@@ -69,6 +70,9 @@ The Drive API is free at this use and needs no billing account.
 | Production | every Play app signing key | Play Console, page `Play app signing`, section `App signing key` |
 | Production | upload key, only for release builds installed outside Play | `keytool -list -v -keystore <file>.p12 -alias upload` |
 
+- The development project can be done now. The production client waits for the
+  app in Play Console. If its page shows no key yet, upload the signed bundle to
+  the internal test first; that upload makes the application id permanent.
 - Google signs what users install, so the upload key alone is not enough. New
   apps may have three app signing keys: register each one, one client per
   SHA-1.
@@ -89,9 +93,10 @@ Without the brand check users see the domain instead of the name and logo on
 Google's screen. Google's help calls it optional for this scope; its OAuth
 policies ask for it in every production app. Do it before launch.
 
-1. In [Search Console](https://search.google.com/search-console) add the domain
-   as a `Domain` property and create the DNS record it shows, usually `TXT`.
-   The record must stay there. Use an account that is Owner or Editor of the
+1. In [Search Console](https://search.google.com/search-console) add
+   `comerc.app.br` as a `Domain` property, which also covers the name below it,
+   and create in Cloudflare the DNS record it shows, usually `TXT`. The record
+   must stay there. Use an account that is Owner or Editor of the
    production project.
 2. In `Branding` fill home page, privacy policy, terms, authorized domain and
    the logo: square, 120 x 120 px, up to 1 MB, JPG, PNG or BMP.

@@ -17,38 +17,63 @@ signed build in [toolchain](../docs/05-mobile/toolchain.md).
 | [asset_checklist.md](pt-BR/asset_checklist.md) | Images still to be made, with sizes |
 | [reviewer_access.md](reviewer_access.md) | English instructions for the people who review the app at Google Play |
 | [google_drive_setup.md](google_drive_setup.md) | What the owner prepares at Google before the connection works |
+| [site/](site/README.md) | Public pages: home, policy and terms, built from the texts above |
 | [verify_listing.py](verify_listing.py) | `make verify-store`: character limits and forbidden claims |
 
 ## Before publishing
 
+Settle the two open decisions below first. Who publishes goes into the policy
+and the terms; the answer on Google Drive changes them and the home page. Both
+come before the legal review.
+
 1. **Legal review is required.** The privacy policy and the terms are drafts
    written with the code, not legal advice. A lawyer must review them for LGPD
    and consumer law before they are published.
-2. Fill every `[PREENCHER: ...]` field: publisher name, contact, effective
-   date, public address of the pages and jurisdiction. `make verify-store`
-   counts what is left. Fill them in the published copy: this repository is
-   public, so personal identifiers should not be committed here.
-3. Host both pages on an ordinary public web page (not a PDF, no login). Play
-   requires the policy link in the listing **and** inside the app: build with
-   `-Pvault.privacyPolicyUrl=https://...` and `Ajustes > Privacidade` opens it.
-4. Decide the application id and whether the app stays free. Both are hard to
-   undo after the first release; see the toolchain document.
-5. Prepare the Google Drive connection with
+2. Fill every `[PREENCHER: ...]` field. Those of the policy and the terms go
+   into `site/owner.json`, which Git ignores because this repository is public;
+   the marks stay in the texts and `make site` lists what is missing.
+3. Publish the [pages](site/README.md). Play requires the policy link in the
+   listing **and** inside the app: build with
+   `-Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/` and
+   `Ajustes > Privacidade` opens it.
+4. Confirm the application id, `br.app.comerc.habimetria`, and whether the app
+   stays free. Both are hard to undo after the first release; see the toolchain
+   document.
+5. Open the Play Console account and create the app in it: the Google Drive
+   connection needs its signing certificates.
+6. Prepare the Google Drive connection with
    [google_drive_setup.md](google_drive_setup.md). The home page, the policy
    and the terms must be public before Google checks the brand.
-6. Answer the Data safety form yourself. [data_safety.md](pt-BR/data_safety.md)
+7. Answer the Data safety form yourself. [data_safety.md](pt-BR/data_safety.md)
    proposes the cautious answer and lists what is left to decide.
+
+## Open decision: who publishes
+
+The pages and the application id use `comerc.app.br`, so the publisher should be
+who that site names. What changes at Google Play, read on 2026-12-23:
+
+| | Organization account | Personal account |
+|---|---|---|
+| [Needs](https://support.google.com/googleplay/android-developer/answer/13628312) | D-U-N-S number (free, up to 30 days), documents and a website | Identity of the person |
+| [Before production](https://support.google.com/googleplay/android-developer/answer/14151465) | The page asks for no closed test | Accounts created after 2023-11-13: closed test with 12 testers for 14 days in a row |
+| Shown to everyone | Legal name, address, D-U-N-S number, e-mail and phone | Legal name, country and e-mail; the full address too when the app sells something |
+
+Google may ask to verify the
+[website](https://support.google.com/googleplay/android-developer/answer/13205715).
+It uses Search Console, as the Google Drive connection does; with one Google
+account that owns both it is approved at once.
 
 ## Open decision: Google's rule on backups
 
 Google's API terms do not allow backup of user or app content to the Drive
 without its written consent, and we found no answer on whether saving one
 Report at the user's request counts. Publishing with the function carries that
-risk. The owner decides before the first upload: the facts and the options are
+risk. The owner decides before the legal review: the facts and the options are
 in [google_drive_setup.md](google_drive_setup.md#open-decision-googles-rule-on-backups).
 
 To publish without it, build with `-Pvault.googleDrive=false` and take Google
-Drive out of the listing, the policy, the terms and the forms.
+Drive out of the listing, the policy, the terms, the forms, the reviewer
+instructions and the pages (`site/home.html` and the footer in `site/layout.html`).
 
 ## Statements that must stay true
 

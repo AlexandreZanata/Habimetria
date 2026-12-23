@@ -18,3 +18,5 @@ mapping.txt
 *.hprof
 audit-pack-*.txt
 __pycache__/
+# Publisher data of the public pages, see store/site/README.md.
+store/site/owner.json

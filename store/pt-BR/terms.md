@@ -79,7 +79,7 @@ garante a você, inclusive os do Código de Defesa do Consumidor.
 ## 9. Mudanças
 
 Podemos atualizar estes termos quando o app mudar. A versão em vigor está
-sempre em [PREENCHER: endereço público desta página].
+sempre em <https://habimetria.comerc.app.br/termos/>.
 
 ## 10. Lei aplicável
 

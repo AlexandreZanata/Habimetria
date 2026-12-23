@@ -87,7 +87,8 @@ próprio Google Drive. Sem isso, o resto do app funciona do mesmo jeito.
 - **O que o app acessa:** só as pastas e os arquivos que ele mesmo cria no seu
   Google Drive. A permissão do Google para isso se chama `drive.file`. O app
   não vê os seus outros arquivos. Ele também lê o e-mail da conta, para
-  mostrar em `Ajustes` qual conta está conectada e para desconectá-la.
+  mostrar em `Ajustes` qual conta está conectada, para enviar os arquivos só
+  para ela e para desconectá-la.
 - **Para que usa:** para criar as pastas, enviar os arquivos, conferir se
   chegaram inteiros e abrir a pasta quando você pedir. Não usamos esses dados
   para anúncios, não os vendemos e não treinamos inteligência artificial com
@@ -181,4 +182,4 @@ O Habimetria é destinado a maiores de 18 anos e não é direcionado a crianças
 Se uma versão futura passar a enviar outros dados ou a usar de outro modo os
 dados do Google, esta política será atualizada antes e o app pedirá a sua
 permissão. A versão em vigor está sempre em
-[PREENCHER: endereço público desta página].
+<https://habimetria.comerc.app.br/privacidade/>.

@@ -57,7 +57,7 @@ A resposta deve combinar com a [política de privacidade](privacy_policy.md).
 
 | Declaração | Resposta |
 |---|---|
-| Política de privacidade | [PREENCHER: endereço público da política] |
+| Política de privacidade | `https://habimetria.comerc.app.br/privacidade/`, depois de [publicada](../site/README.md) |
 | Anúncios | Não, o app não tem anúncios |
 | Detalhes de login | Uma função opcional usa uma Conta do Google; o resto não pede acesso. Cole as [instruções em inglês](../reviewer_access.md) |
 | Público-alvo | 18 anos ou mais |
