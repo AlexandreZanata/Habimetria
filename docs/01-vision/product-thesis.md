@@ -34,8 +34,10 @@ Open property → exit inspection → repeat photos → entry × exit compare �
 
 ## Commercial boundary
 
-The complete on-device journey is free. Optional hosted preservation,
-synchronization and collaboration use admin-priced monthly subscriptions.
+The complete on-device journey is free, and so is saving a Report in the
+user's own [Google Drive](../02-product/google_drive.md). Optional hosted
+preservation, synchronization and collaboration use admin-priced monthly
+subscriptions.
 See [service monetization](../02-product/service_monetization.md).
 
 ## Trust triad (brandable)

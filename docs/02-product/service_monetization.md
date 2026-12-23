@@ -43,6 +43,8 @@ bounded decoding, supported formats and anti-corruption validation. They
 must not be disguised subscription quotas. Local templates and professional
 fields cannot become paid merely because they are useful to professionals.
 Third-party storage paid directly by the user does not create an app paywall.
+Saving in Google Drive needs the internet and a Google Account, not a
+Habimetria account, plan or server; it is not a hosted service.
 
 ## Subscription offer
 
@@ -90,6 +92,7 @@ change with owner authorization; this plan must not implement one.
 
 Airplane-mode, never-registered and expired-account fixtures must all finish
 local capture, review, seal, PDF, export, import and verification. Removing
-the billing/network adapter must leave these operations available.
+the billing/network adapter must leave these operations available, also on a
+phone that never connected Google Drive.
 Admin price changes must not alter existing store contracts silently.
 No local state may be labeled server-confirmed before server acknowledgment.

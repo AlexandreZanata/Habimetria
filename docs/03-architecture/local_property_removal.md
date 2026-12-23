@@ -87,6 +87,10 @@ being deleted while it exists.
   and it is the issuer named by copies of old Reports that other people
   hold; new Reports from this phone stay attributable to the same issuer.
   Removing it is only possible by clearing the app data or uninstalling.
+- The Google permission is given back first, while the app still knows which
+  account it was, for at most 15 seconds. The erase goes on without Google and
+  the final message says when it was not told. See
+  [Drive export](drive_export.md).
 - Outside this function: the server account session (it has its own
   sign-out), the platform cache folder and copies in other apps.
 - A file that cannot be deleted raises an error. Never report success

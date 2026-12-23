@@ -25,27 +25,40 @@ Google's documentation in December 2026.
 - Tokens are requested silently before each run, kept only in memory and never
   logged. A 401 discards the token and asks once more; a second refusal means
   the user must connect again.
-- Refresh tokens are never requested. `Desconectar` revokes the grant.
+- The account of every new token is compared with the connected one before it
+  is used, so one Report never spreads over two accounts.
+- That the permission stopped working is stored with the state, and only a
+  sending finds it out.
+- Refresh tokens are never requested. `Desconectar` revokes the grant: by
+  account when Google informed the e-mail, by token when it did not.
 - Google forbids using the Drive API to back up app content without written
   consent. Every upload therefore starts with the user's tap on one Report.
+
+## Ports
+
+`DriveExport` is what the interface sees. `DriveAccess` (permission) and
+`DriveSchedule` (run later) are the two platform ports.
 
 ## State
 
 `vault/drive/state.json`, written whole and replaced atomically, outside the
-database: account, folder IDs, options and one entry per saved Report with its
-items. It holds no token and no upload address. An unreadable file means "not
+database: account, options, folder and file IDs with what was confirmed, and
+one entry per Report. Names and digests are rebuilt from the frozen Manifest on
+each run. It holds no token and no upload address. An unreadable file means "not
 connected"; files in the Drive are not affected. The full erase removes it with
 the rest of `vault/`.
 
 ## Sending
 
-1. A tap adds the Report to the queue, with its contents and the exact list of
-   items, and asks the platform for a run.
+1. A tap adds the Report to the queue with its contents and asks the platform
+   for a run.
 2. Drive IDs come from `files.generateIds` and are stored before the first
    attempt. Repeating a create with the same ID never makes a duplicate: `409`
    is answered by reading the file and comparing its digest.
 3. Folders are created before files and found again by stored ID. A folder in
-   the trash or gone gets a new ID; an item inside it is sent again.
+   the trash or gone gets a new ID; an item inside it is sent again. A file
+   saved by an earlier tap is looked up again by ID, and sent again when it is
+   gone, trashed or changed.
 4. Every file uses a resumable session. An interrupted one restarts from the
    first byte with the same ID: files are small and this needs no extra state.
 5. Progress is saved after each file, so a run may stop at any point.
@@ -56,11 +69,15 @@ different situations. Rate limits and `5xx` wait with exponential backoff.
 
 ## Android
 
-- `DriveUploadWorker` is unique work with a network constraint (`CONNECTED` or
-  `UNMETERED`) and exponential retry. It is plain deferrable work: no foreground
-  service and no notification permission. A long set of photos continues in the
-  next run.
-- The build needs `INTERNET`. Cleartext stays forbidden.
+- `DriveUploadJob` is a plain `JobScheduler` job with a network condition (any,
+  or unmetered) and exponential retry, kept across restarts of the phone. No
+  foreground service, no notification permission and no extra library. A long
+  set of photos continues in the next run.
+- The build needs `INTERNET`, `ACCESS_NETWORK_STATE` and
+  `RECEIVE_BOOT_COMPLETED`, all granted at install. Cleartext stays forbidden.
+- Forcing the app to stop erases its job but not the queue. Opening the app
+  asks for a run again while something waits.
+- Requests go through the platform HTTPS stack (`ktor-client-android`).
 - `vault.googleDrive=false` builds without the feature. Phones without Google
   services hide it.
 

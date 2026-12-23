@@ -7,13 +7,14 @@ app/
     local/db/                    # Room entities, DAOs, migrations
     nav/                         # routes, navigator, restore after restart
     pdf/                         # platform-neutral page plan
+    drive/                       # saving a Report in the user's Google Drive
     account/, api/, queue/, sync/  # optional hosted adapters, no local entry point
   composeApp/src/commonMain/kotlin/vault/
     documents/                   # open and share finished files
     ui/                          # see vault/ui/README.md
       components/, shell/, brand/
       home/, start/, photos/, review/, data/, concluded/, compare/
-      property/, settings/, verify/, account/, capture/, files/
+      drive/, property/, settings/, verify/, account/, capture/, files/
   composeApp/src/androidMain/    # Application, Activity, camera, picker, renderer
   composeApp/src/iosMain/        # view controller, camera, picker, renderer
   iosApp/                        # Swift host sources
@@ -23,7 +24,9 @@ Rules: all business rules in `shared`. Platform code only for camera, storage,
 documents and drawing. UI: Compose Multiplatform, one question per screen.
 Local screens call repositories of `LocalSession` through `AppContainer`;
 they never call `VaultApi`. No screen of the local product uses the hosted
-adapters, and the local-only Android build has no network permission.
+adapters. The network is used only to save a Report in the user's Google Drive
+([drive export](../03-architecture/drive_export.md)); an Android build with
+`vault.googleDrive=false` has no network permission.
 
 ## Lifetimes
 

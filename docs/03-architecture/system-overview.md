@@ -5,6 +5,11 @@ share and verification without a server. This entire path is free.
 SQLite/private files and platform signing keys support local authority;
 see [local validation](local_validation_architecture.md).
 
+One optional function uses the internet without any Habimetria component:
+saving a concluded Report in the user's own Google Drive. Phone and Google
+talk directly, and the copy never becomes authority. See
+[Drive export](drive_export.md).
+
 The Go API uses PostgreSQL 18.6-alpine, private S3-compatible/local object
 storage and an optional authenticated web panel. Existing API mirror and
 upload seams do not yet form full account-aware backup/synchronization.

@@ -129,14 +129,17 @@ page or method must not inherit a generic section route's access implicitly.
 - `vault/sync/ServerMirror.kt` mirrors Occurrence, exit Inspection and comparison
   through their existing owner routes. LOCAL_ONLY returns without network.
   DB mirror links preserve local/remote mapping; they are not entitlement.
-- No background upload worker is registered on Android or iOS. The former
-  Android worker was removed with the API-only screens; reintroducing one
-  requires owner binding, enrollment and idempotency from later sync slices.
+- No background upload to Habimetria is registered on Android or iOS. The
+  former Android worker was removed with the API-only screens; reintroducing
+  one requires owner binding, enrollment and idempotency from later sync slices.
+- The optional [Drive export](drive_export.md) is not a hosted entry point.
+  Its Android job sends Reports from the phone to the user's own Google Drive,
+  with Google's authorization, and calls none of the routes above.
 - Android `HabimetriaApp` and iOS `MainViewController` open LOCAL_ONLY
   sessions. `HostedService.ORIGIN` is null in local builds: there is no
-  account entry point and the Android manifest has no INTERNET permission.
-  A hosted build sets the HTTPS origin and restores the permission; never
-  wrap local repositories in a hosted subscription gate.
+  account entry point and no request to Habimetria. The Android manifest has
+  the INTERNET permission only for the Drive export. A hosted build sets the
+  HTTPS origin; never wrap local repositories in a hosted subscription gate.
 - C09 adds the optional durable `backend/cmd/account-mail` worker with bounded
   leases and proof/identity rechecks. Planned billing/retention workers need
   explicit subjects, capabilities and replay policies when implemented.

@@ -51,19 +51,33 @@ One panel says where the copy is:
 | Waiting | `Na fila. Será enviado quando houver internet.` (or `Wi-Fi`) | `Cancelar envio` |
 | Sending | `Enviando 3 de 24` | `Cancelar envio` |
 | Saved | `Salvo no Google Drive em 23/12/2026 às 14:30` | `Abrir no Google Drive` |
-| Not saved | the reason and what to do | `Tentar de novo` or `Conectar de novo` |
+| Not saved | the reason and what to do | the one that can help, and `Cancelar envio` |
 
 `Salvar no Google Drive` without a connection goes through the connecting
 screen and then asks what to save. A Report saved only as PDF still offers the
 photos later.
 
+What can help is `Tentar de novo`, `Conectar de novo` or, when a file on the
+phone is damaged and trying again cannot work, `Salvar só o PDF` (a photo was
+in the list) or `Conferir este relatório` (only the PDF). `Cancelar envio`
+gives up what was not sent, so a problem nobody will solve does not stay on
+the page; what Google already confirmed is then shown as saved.
+
+The state belongs to one PDF version. A new version starts as never saved, and
+the panel says so when other files of the Inspection are already there.
+
 ## `Ajustes` > `Google Drive`
 
 The account e-mail when Google informs it, `Abrir pasta`, `Enviar só por
 Wi-Fi` (off) and `Desconectar`. Disconnecting stops what was not sent and gives
-the permission back. Files already in the Drive stay there, and connecting
-again starts a new folder, because Google no longer shows the old one to the
-app.
+the permission back. Files already in the Drive stay there, but the app forgets
+them, and connecting again starts a new folder, because Google no longer shows
+the old one to the app. When Google could not be told, the page says how to
+remove the access in the Google account.
+
+When Google stops accepting the permission, the row says
+`Conecte de novo para enviar` and the page offers `Conectar de novo`. The app
+learns it from a sending that failed: showing the page asks nothing of Google.
 
 ## Rules
 
