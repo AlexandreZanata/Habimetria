@@ -19,7 +19,8 @@ object DriveStrings {
     const val reconnect = "Conectar de novo"
     const val savePdfOnly = "Salvar só o PDF"
 
-    fun waiting(wifiOnly: Boolean) = "Na fila. Será enviado quando houver ${if (wifiOnly) "Wi-Fi" else "internet"}."
+    // It also waits with a signal, when Google does not answer.
+    fun waiting(wifiOnly: Boolean) = "Na fila. Será enviado quando houver ${if (wifiOnly) "Wi-Fi" else "conexão com o Google"}."
 
     // Names the file being sent now, not the ones already there.
     fun sendingFile(sent: Int, total: Int) = "Enviando ${(sent + 1).coerceAtMost(total)} de $total"

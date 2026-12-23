@@ -46,17 +46,19 @@ class AndroidDriveAccess internal constructor(
         client.getAuthorizationResultFromIntent(answer).grantOr(DriveGrant.Refused)
     }
 
-    // Naming the account matters on phones with more than one. Google may
-    // write the e-mail in another way than the phone does, so a refusal is
-    // asked again without it; whoever uses the token checks whose it is.
+    // Naming the account matters on phones with more than one. An account
+    // that left the phone, or an e-mail Google writes in another way than the
+    // phone does, answers as refused: it is asked again without the name, and
+    // whoever uses the token checks whose it is. Without a name nobody was
+    // asked, so nobody refused.
     override suspend fun token(account: String?): DriveGrant {
-        val named = account?.let { silently(it) } ?: DriveGrant.NeedsUser
-        return if (named == DriveGrant.NeedsUser) silently(null) else named
+        val named = account?.let { silently(it) }
+        if (named != null && named != DriveGrant.NeedsUser && named != DriveGrant.Refused) return named
+        return silently(null).let { if (it == DriveGrant.Refused) DriveGrant.Unreachable else it }
     }
 
-    // Google answers with a screen to open when the permission is gone. On a
-    // failure nobody was asked, so nobody refused.
-    private suspend fun silently(account: String?) = asking({ if (it == DriveGrant.Refused) DriveGrant.Unreachable else it }) {
+    // Google answers with a screen to open when the permission is gone.
+    private suspend fun silently(account: String?) = asking({ it }) {
         val request = AuthorizationRequest.builder().setRequestedScopes(SCOPES)
             .apply { if (account != null) setAccount(Account(account, GOOGLE_ACCOUNT)) }.build()
         val result = client.authorize(request).inTime() ?: return@asking DriveGrant.Unreachable

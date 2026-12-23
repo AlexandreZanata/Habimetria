@@ -51,6 +51,10 @@ class AndroidDriveAccessTest {
         assertEquals(1, google.calls.size)
         google.named = { Tasks.forException(refusal(CommonStatusCodes.INVALID_ACCOUNT)) }
         assertEquals("token", assertIs<DriveGrant.Granted>(access().token("a.na@example.com")).token, "written in another way")
+        // What a phone answers for an account that is no longer in it.
+        google.named = { Tasks.forException(refusal(CommonStatusCodes.CANCELED)) }
+        google.authorized = { Tasks.forResult(needsScreen()) }
+        assertEquals(DriveGrant.NeedsUser, access().token("ana@example.com"))
         google.named = { Tasks.forException(refusal(CommonStatusCodes.NETWORK_ERROR)) }
         assertEquals(DriveGrant.Unreachable, access().token("ana@example.com"))
     }

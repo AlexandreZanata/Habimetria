@@ -25,7 +25,7 @@ class DrivePanelStateTest {
 
     @Test
     fun waitingSaysWhatItWaitsFor() {
-        assertEquals("Na fila. Será enviado quando houver internet.", panel(DriveCopy.Waiting(DriveContents.PDF, wifiOnly = false)).status)
+        assertEquals("Na fila. Será enviado quando houver conexão com o Google.", panel(DriveCopy.Waiting(DriveContents.PDF, wifiOnly = false)).status)
         val wifi = panel(DriveCopy.Waiting(DriveContents.PDF, wifiOnly = true))
         assertEquals("Na fila. Será enviado quando houver Wi-Fi.", wifi.status)
         assertEquals("Cancelar envio", driveActionLabel(wifi.action!!))

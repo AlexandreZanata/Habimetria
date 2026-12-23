@@ -48,7 +48,7 @@ One panel says where the copy is:
 | State | Text | Action |
 |---|---|---|
 | Not connected or never saved | `Guarde este relatório também no seu Google Drive.` | `Salvar no Google Drive` |
-| Waiting | `Na fila. Será enviado quando houver internet.` (or `Wi-Fi`) | `Cancelar envio` |
+| Waiting | `Na fila. Será enviado quando houver conexão com o Google.` (or `Wi-Fi`) | `Cancelar envio` |
 | Sending | `Enviando 3 de 24` | `Cancelar envio` |
 | Saved | `Salvo no Google Drive em 23/12/2026 às 14:30` | `Abrir no Google Drive` |
 | Not saved | the reason and what to do | the one that can help, and `Cancelar envio` |
