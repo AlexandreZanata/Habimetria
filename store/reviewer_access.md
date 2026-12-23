@@ -11,9 +11,12 @@ Habimetria has no account and no login. Every function works right after
 installation, without credentials, except one optional function.
 
 Optional function: saving a finished report in the user's own Google Drive.
-1. Tap "Nova vistoria", choose "Entrada no imóvel", type any address and add
-   one room, for example "Sala".
-2. Take one photo, open the review, then tap "Finalizar vistoria" and
+1. Tap "Nova vistoria", choose "Entrada no imóvel", type any street, number
+   and district ("Bairro") and tap "Continuar". Tap "Sala", then
+   "Começar fotos (1 cômodo)".
+2. Tap "Fotografar Sala", then "Foto: visão geral", and take one photo (the
+   location question is optional: "Agora não"). Tap the back arrow to return
+   to the room list, tap "Revisar assim mesmo", then "Finalizar vistoria" and
    "Finalizar e gerar PDF".
 3. On the finished inspection tap "Salvar no Google Drive", read the screen
    and tap "Conectar".

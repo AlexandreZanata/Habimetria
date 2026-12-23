@@ -20,7 +20,7 @@ PARA QUEM É
 Para quem aluga, para quem é dono do imóvel e para quem faz vistorias a trabalho. A vistoria técnica é para arquitetos e engenheiros: ela pede o registro no CREA ou CAU e o PDF da ART/RRT para ser finalizada.
 
 DEPOIS DE FINALIZAR
-As fotos e as anotações de uma vistoria concluída não podem mais ser alteradas no app. Por isso a tela de revisão mostra antes o que falta, os problemas e os dados do relatório.
+As fotos, os problemas e os dados do relatório de uma vistoria concluída não podem mais ser alterados no app. Por isso a tela de revisão mostra antes o que falta, os problemas e os dados do relatório.
 
 SEUS DADOS
 • As vistorias ficam no seu celular. O app não envia nada para nós.

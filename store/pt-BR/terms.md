@@ -30,8 +30,8 @@ concluído no seu Google Drive™. Todas as funções desta versão são gratuit
 
 ## 3. O que cabe a você
 
-- Conferir os dados antes de finalizar. Depois disso, as fotos e as anotações
-  da vistoria não podem mais ser alteradas.
+- Conferir os dados antes de finalizar. Depois disso, as fotos, os problemas e
+  os dados do relatório não podem mais ser alterados.
 - Ter autorização para entrar no imóvel, fotografar e registrar dados de
   outras pessoas.
 - Registrar informações verdadeiras e não usar o app para prejudicar alguém.

@@ -22,8 +22,8 @@ Ready in the repository, code-verified only:
 - Permissions: approximate and precise location, asked when photographing;
   `INTERNET`, `ACCESS_NETWORK_STATE` and `RECEIVE_BOOT_COMPLETED`, granted at
   install, for Google Drive. Check the merged manifest of the final build.
-- Proposed Data safety answers that declare `Photos` and `Files and docs` as
-  collected, optional and not shared; English reviewer instructions; listing
+- Proposed Data safety answers that declare the uploaded files and what the PDF
+  carries as collected, optional and not shared; English reviewer instructions; listing
   within the limits, drafts of the privacy policy and terms, license inventory.
 
 Open, and owned by the owner:

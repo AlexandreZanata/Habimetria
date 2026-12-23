@@ -32,7 +32,10 @@ Em vigor desde: [PREENCHER: data]
   usado um certificado digital, os dados dele, que podem incluir o CPF, ficam
   na declaração. O arquivo do certificado e a senha não são guardados.
 - Uma chave criada no celular, usada para verificar depois se uma vistoria
-  concluída foi alterada. Ela não identifica você.
+  concluída foi alterada. O código dela vai nos relatórios e nos arquivos para
+  conferência, e é o mesmo em todos os que este celular fizer até o app ser
+  desinstalado. Ele não contém o seu nome, mas permite reconhecer que os
+  relatórios vieram do mesmo aparelho.
 - Se você conectar o Google Drive: o e-mail da conta, quando o Google o
   informa, as suas escolhas, os identificadores das pastas e dos arquivos
   criados e a situação de cada envio.
@@ -49,7 +52,9 @@ puder desbloquear o seu celular poderá abrir as vistorias.
   você não dê a permissão de localização ao Habimetria. Nesse caso ela aparece
   no relatório. Para evitar, desligue essa opção no aplicativo de câmera.
 - **Localização (opcional):** usada apenas no momento da foto, com o app
-  aberto, para registrar onde ela foi feita. Você pode recusar ou retirar a
+  aberto, para registrar onde ela foi feita. Se o celular ainda não tiver uma
+  posição nova, o app registra a última conhecida, que pode ser de outro lugar,
+  e o relatório mostra a data e a hora dela. Você pode recusar ou retirar a
   permissão quando quiser, nas configurações do Android. O Android pode usar
   redes próximas para calcular a posição, conforme as configurações do seu
   celular.
@@ -66,9 +71,11 @@ Apenas os arquivos que você compartilhar, com quem você escolher, e os que
 você salvar no seu Google Drive:
 
 - **PDF:** mostra o endereço, as fotos, a data e a hora, a localização das
-  fotos (se registrada pelo app ou pela câmera) e os dados que você preencheu.
+  fotos (se registrada pelo app ou pela câmera), os dados que você preencheu e
+  o código da chave deste celular.
 - **Arquivos para conferência (ZIP):** incluem também as fotos originais, as
-  declarações e todos os dados pessoais informados, sem ocultar nenhum.
+  declarações, o arquivo da ART/RRT, se houver, e todos os dados pessoais
+  informados, sem ocultar nenhum.
 - **ART/RRT e cópias assinadas:** vão como o arquivo que você anexou.
 
 No Google Drive o app salva só o PDF e, se você escolher, as fotos originais.

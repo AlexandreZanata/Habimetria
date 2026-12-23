@@ -20,6 +20,10 @@ função for desligada ou mudar, refaça tudo antes de enviar.
 |---|---|---|---|---|
 | Fotos e vídeos: `Fotos` | Sim | Não | Não, o usuário escolhe | Funcionalidade do app |
 | Arquivos e documentos: `Arquivos e documentos` | Sim | Não | Não, o usuário escolhe | Funcionalidade do app |
+| Local: `Local aproximado` e `Local exato` | Sim | Não | Não, o usuário escolhe | Funcionalidade do app |
+| Informações pessoais: `Nome`, `Endereço de e-mail`, `Endereço`, `Número de telefone` e `Outras informações` (CPF e registro profissional) | Sim | Não | Não, o usuário escolhe | Funcionalidade do app |
+| Atividade em apps: `Outro conteúdo gerado pelo usuário` (observações) | Sim | Não | Não, o usuário escolhe | Funcionalidade do app |
+| Identificadores do dispositivo e outros (código da chave deste celular) | Sim | Não | Não, o usuário escolhe | Funcionalidade do app |
 
 Processamento temporário (só na memória): não, porque os arquivos ficam
 guardados na conta do usuário.
@@ -36,16 +40,15 @@ guardados na conta do usuário.
   de uma tela que explica o que vai e para onde. O mesmo vale para o menu de
   compartilhamento do Android.
 
-### Para o responsável decidir
+- Os quatro últimos grupos vão dentro do PDF: a localização das fotos, os dados
+  preenchidos, as observações e o código da chave. O endereço também aparece no
+  nome da pasta e do arquivo. O Google pede para declarar também um tipo que o
+  app recolhe de propósito dentro de outro.
 
-O PDF pode levar outros dados, e o endereço aparece no nome da pasta. O Google
-pede para declarar também um tipo que o app recolhe de propósito dentro de
-outro. Com a revisão jurídica, decida se declara, do mesmo modo que os dois
-acima:
+### Para o responsável confirmar
 
-- `Nome`, `Endereço de e-mail`, `Número de telefone`, `Endereço` e `Outras
-  informações` (CPF e registro profissional), se preenchidos no relatório;
-- `Localização precisa` e `Localização aproximada`, se registradas nas fotos.
+Confirme a tabela com a revisão jurídica. Se a primeira resposta mudar para
+`Não`, nenhum tipo é declarado.
 
 O e-mail da Conta do Google não entra: o app o recebe do Google, guarda só no
 celular e não o envia. Confira também, no Google Play SDK Index, o que o
