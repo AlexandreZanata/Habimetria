@@ -14,6 +14,8 @@
   session ended meanwhile and records of earlier versions.
 - `DeletionProofTest.kt`: what each answer to the renewal of a marked session means,
   lost answers and the wrong clock of a phone.
+- `LockedPhoneTest.kt`: an answer that arrives while the phone is locked is saved
+  when it opens.
 - `SessionTransportTest.kt`: HTTPS origin pinning, exact routes, known codes of 401
   and 409, the clock of the server,
   redirect denial, cross-origin record preservation, bounded decoding and

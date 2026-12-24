@@ -86,7 +86,8 @@ The app marks the saved session before asking. If the answer is lost, the next
 | `401 authentication_required`, before the session's own deadline | The account was deleted |
 | The same after that deadline | Nothing is known: enter again |
 
-A `401` of any other route says only that the access ended.
+A `401` of any other route says only that the access ended. A renewal works once: when
+the phone is locked before its answer is saved, the answer waits in memory.
 
 The confirmation in the app is enough while the account holds only identity.
 Before it holds a subscription or hosted data, deletion must ask Google again.

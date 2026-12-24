@@ -37,6 +37,9 @@ class AccountSessions(
     internal var snapshot: StoredSession? = null
     private var access: String? = null
     private var deadline = 0L
+    /** The answer to a renewal that the phone, locked meanwhile, did not let be saved yet. */
+    private var answered: Answered? = null
+    private class Answered(val pending: StoredSession, val save: suspend () -> String)
     /** A renewal proved that a deletion asked before did not happen, and nobody was told yet. */
     internal var deletionDenied = false
 
@@ -72,6 +75,7 @@ class AccountSessions(
         if (snapshot != null && (snapshot?.userId != saved.userId || snapshot?.sessionId != saved.sessionId)) {
             clearMemory(); throw SessionFailure("session_changed")
         }
+        answered?.let { if (it.pending == saved) return settle(it) }
         // After asking for a deletion only a renewal tells whether the account exists.
         access?.takeIf { !saved.deletionAsked && clock.millis() < deadline }?.let {
             if (snapshot == saved) return it
@@ -93,16 +97,19 @@ class AccountSessions(
             val pair = api.refresh(secret, saved.deviceId)
             requireScope(pair, saved)
             val next = pair.stored(api.origin, saved.deviceId)
-            if (!vault.compareAndSet(pending, next)) throw SessionFailure("session_changed")
-            remember(pair, next)
-            if (saved.deletionAsked) deletionDenied = true
-            return pair.access
+            return settle(Answered(pending) {
+                if (!vault.compareAndSet(pending, next)) throw SessionFailure("session_changed")
+                remember(pair, next)
+                if (saved.deletionAsked) deletionDenied = true
+                pair.access
+            })
         } catch (e: CancellationException) { throw e
         } catch (e: SessionFailure) {
             throw when {
+                e.code == "storage_locked" -> e
                 // Refused by the limit, before the secret was looked at.
                 e.code == "too_many_attempts" -> { vault.compareAndSet(pending, saved); saved.unproven(e) }
-                e.unauthorized -> ended(pending, e)
+                e.unauthorized -> return settle(Answered(pending) { throw ended(pending, e) })
                 // Without an answer the mark stays, or the person would be asked to enter again.
                 saved.deletionAsked && e.code != "session_changed" -> { clearMemory(); pending.unproven(e) }
                 else -> {
@@ -111,6 +118,15 @@ class AccountSessions(
                     if (e.code == "session_changed") e else SessionFailure("sign_in_required")
                 }
             }
+        }
+    }
+
+    /** The secret is spent, so an answer that cannot be saved now waits for the next question. */
+    private suspend fun settle(answer: Answered): String {
+        answered = answer
+        try { return answer.save().also { answered = null } } catch (e: SessionFailure) {
+            if (e.code != "storage_locked") answered = null
+            throw e
         }
     }
 
@@ -140,7 +156,9 @@ class AccountSessions(
         user.value = record.userId; session.value = record.sessionId
     }
     internal fun dropAccess() { access = null; deadline = 0 }
-    internal fun clearMemory() { dropAccess(); snapshot = null; deletionDenied = false; user.value = null; session.value = null }
+    internal fun clearMemory() {
+        dropAccess(); snapshot = null; answered = null; deletionDenied = false; user.value = null; session.value = null
+    }
     internal fun cachedAccess(saved: StoredSession) = access?.takeIf { snapshot == saved && clock.millis() < deadline }
 
     /** Explicit recovery for corrupt/locked-out stored connection state. */

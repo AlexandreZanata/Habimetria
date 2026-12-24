@@ -27,15 +27,19 @@ internal class MemoryVault : SessionVault {
     var failPending = false
     var failActive = false
     var failErase = false
+    /** As a phone locked by the person: nothing is read or saved. */
+    var locked = false
     private val guard = Mutex()
-    override suspend fun read() = guard.withLock { record }
+    override suspend fun read() = guard.withLock { open(); record }
     override suspend fun compareAndSet(expected: StoredSession?, updated: StoredSession?) = guard.withLock {
+        open()
         if (record != expected) return@withLock false
         if (updated != null && ((updated.refreshToken == null && failPending) || (updated.refreshToken != null && failActive))) throw SessionFailure("storage_unavailable")
         if (updated == null && failErase) throw SessionFailure("storage_locked")
         record = updated; true
     }
     override suspend fun erase() { guard.withLock { record = null } }
+    private fun open() { if (locked) throw SessionFailure("storage_locked") }
 }
 internal class TestClock : SessionClock { var now = 0L; override fun millis() = now }
 /** Answers the reachability question itself; the handler sees account requests only. */
