@@ -5,7 +5,8 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
 
 // Real driver that records each executed SQL text, so a test can prove how
-// many queries a list needs and which tables it reads.
+// many queries a list needs and which tables it reads. Room looks for changed
+// tables in the background, at any moment after a write: that is not recorded.
 internal class RecordingDriver(private val inner: SQLiteDriver) : SQLiteDriver by inner {
     val executed = mutableListOf<String>()
 
@@ -21,7 +22,7 @@ internal class RecordingDriver(private val inner: SQLiteDriver) : SQLiteDriver b
         private var running = false
 
         override fun step(): Boolean {
-            if (!running) executed += sql
+            if (!running && ROOM_CHANGES !in sql) executed += sql
             running = true
             return statement.step()
         }
@@ -32,3 +33,5 @@ internal class RecordingDriver(private val inner: SQLiteDriver) : SQLiteDriver b
         }
     }
 }
+
+private const val ROOM_CHANGES = "room_table_modification_log"
