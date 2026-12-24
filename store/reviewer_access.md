@@ -4,8 +4,22 @@ Text for Play Console > App content > `Sign-in details` (it was called
 `App access`). Google asks for it in English, and for what is needed to reach
 every function, also the ones that use a Google account.
 
-Add one set of instructions, with the Google account of the review in the
-fields of user name and password, and paste:
+Choose that parts of the app are restricted and add one set of instructions,
+named `Optional functions with a Google Account`, with the Google account of the
+review in the fields of user name and password. The field `other information`
+takes 500 characters; paste:
+
+```text
+Every inspection function works without login. Two optional functions use a Google Account. 1) Habimetria account: Ajustes > Conta do Habimetria > Continuar com o Google. Delete it there with Excluir conta. 2) Save to Google Drive: Nova vistoria > Entrada no imóvel > any address > Sala > one photo > Finalizar vistoria, then Salvar no Google Drive > Conectar. Both work in any country, any number of times. No payment, code or invitation is needed.
+```
+
+The page only saves with the box ticked that says that these details give full
+access. Tick it only when the account above is typed and works: without it the
+statement is false. `Target audience` opens after this page is saved.
+
+## Full steps
+
+For an answer to the review team, or for whoever tests before sending:
 
 ```text
 Every inspection function works right after installation, without credentials.

@@ -62,11 +62,12 @@ Google Drive do usuário, e os dados da conta, no nosso servidor.
 - Confirme a tabela com a revisão jurídica. Se ela preferir não declarar o envio
   ao Google Drive, continuam só o nome, o e-mail, os IDs de usuários e os
   identificadores do dispositivo.
-- A ajuda pública não mostra as opções da pergunta sobre como a conta é criada.
-  Leia no Console e escolha a de entrada com a conta de outro serviço (`OAuth`,
-  se for esse o nome).
-- Se houver uma pergunta sobre apagar dados sem excluir a conta, a proposta é
-  `Não`: a conta guarda só a identificação e os acessos.
+- Em 23/12/2026 o formulário foi preenchido com esta tabela. A conta é criada com
+  `OAuth`. O Google abre o endereço de exclusão na hora e recusa a etapa se a
+  página não responder.
+- À pergunta sobre apagar dados sem excluir a conta a resposta foi `Não`: a conta
+  guarda só a identificação e os acessos.
+- O envio do formulário depende de `Detalhes de login` e de `Público-alvo`.
 - O endereço IP e as datas de entrada e de uso não têm um tipo próprio. O IP foi
   posto nos identificadores. Para as datas, veja se a revisão quer declarar
   também `Interações no app`, com `Gerenciamento de contas`.

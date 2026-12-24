@@ -21,7 +21,9 @@ do app funciona do mesmo jeito.
   mais ninguém, a não ser quando a lei obrigar.
 - **Por quanto tempo:** a conta fica até você a excluir ou até completar 24
   meses sem uso, quando nós a excluímos. Cada acesso vale por até 30 dias;
-  depois é preciso entrar de novo. Os registros de acesso (data, hora,
+  depois é preciso entrar de novo. O celular em que você saiu deixa de aparecer
+  no app na hora, mas os dados dele ficam no servidor até terminarem os 30 dias
+  daquele acesso, e então são apagados. Os registros de acesso (data, hora,
   endereço IP, tipo de acesso e um código da conta, sem o seu nome) ficam
   guardados por 6 meses, como pede o Marco Civil da Internet (Lei nº
   12.965/2014, art. 15), e não são usados para mais nada.
@@ -38,6 +40,8 @@ do app funciona do mesmo jeito.
   código sorteado, as datas de criação e de exclusão e o histórico de controle
   da conta. As vistorias do celular e os arquivos do Google Drive não são
   apagados, porque não fazem parte da conta.
+- **Se o serviço da conta terminar:** avisaremos antes e excluiremos todas as
+  contas, com os mesmos prazos.
 
 O Google guarda uma só permissão por aplicativo em cada Conta do Google. Se
 você desconectar o Google Drive, ele pode pedir uma nova confirmação na próxima
