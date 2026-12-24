@@ -2,11 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Photos are taken by the system camera app, so there is no CAMERA
-         permission. All work is done without network. The only use of the
-         internet, saving in the user's Google Drive, has its permissions in
-         src/androidDrive/AndroidManifest.xml. -->
+         permission. All work is done without network. The two optional uses
+         of the internet have their permissions in files of their own: saving in
+         the user's Google Drive in src/androidDrive/AndroidManifest.xml and the
+         account in src/androidAccount/AndroidManifest.xml. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Credential Manager brings these two with the androidx.biometric library,
+         for passwords and passkeys. The app asks Google only for an identity,
+         on Google's own screen, and never asks for a fingerprint. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
     <!-- Location is optional evidence; phones without GPS stay supported. -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
@@ -40,9 +46,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/filepaths" />
         </provider>
-        <!-- Google Sign-In, which this app does not use, brings these two; the
-             second one is open to other apps. Permission for the Drive goes
-             through AuthorizationClient and needs neither. -->
+        <!-- The retired Google Sign-In API, which this app does not use, brings
+             these two; the second one is open to other apps. The account enters
+             through Credential Manager and the Drive asks for its permission
+             through AuthorizationClient: neither needs them. -->
         <activity
             android:name="com.google.android.gms.auth.api.signin.internal.SignInHubActivity"
             tools:node="remove" />

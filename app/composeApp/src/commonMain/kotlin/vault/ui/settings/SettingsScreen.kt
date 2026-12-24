@@ -21,7 +21,9 @@ import vault.drive.DriveExport
 import vault.local.ThemeMode
 import vault.nav.Route
 import vault.ui.AppContainer
-import vault.ui.HostedService
+import vault.ui.account.AccountState
+import vault.ui.account.AccountStrings
+import vault.ui.account.accountOffered
 import vault.ui.components.ActionRow
 import vault.ui.components.ChipGroup
 import vault.ui.components.ChoiceChip
@@ -55,10 +57,7 @@ fun SettingsScreen(container: AppContainer) {
         container.drive?.let { DriveEntry(it, open) }
         SectionTitle(SettingsStrings.received)
         Entries(open, Entry(SettingsStrings.verify, Icons.AutoMirrored.Outlined.FactCheck, Route.VerifyReport(), SettingsStrings.verifySupporting))
-        if (HostedService.ORIGIN != null) {
-            SectionTitle(SettingsStrings.account)
-            Entries(open, Entry(SettingsStrings.account, Icons.Outlined.AccountCircle, Route.Account, SettingsStrings.accountSupporting))
-        }
+        if (accountOffered(container.account)) container.account?.let { AccountEntry(it.state, open) }
         SectionTitle(SettingsStrings.about)
         Entries(
             open,
@@ -76,6 +75,12 @@ private fun DriveEntry(drive: DriveExport, open: (Route) -> Unit) {
     val state = DriveSettingsStrings.state(settings)
     SectionTitle(SettingsStrings.yourReports)
     Entries(open, Entry(DriveStrings.name, Icons.Outlined.CloudUpload, Route.GoogleDrive, state))
+}
+
+@Composable
+private fun AccountEntry(state: AccountState, open: (Route) -> Unit) {
+    SectionTitle(SettingsStrings.yourAccount)
+    Entries(open, Entry(AccountStrings.name, Icons.Outlined.AccountCircle, Route.Account, AccountStrings.row(state.saved, state.phase)))
 }
 
 @Composable

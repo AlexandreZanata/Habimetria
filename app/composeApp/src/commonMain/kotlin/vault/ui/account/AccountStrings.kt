@@ -1,84 +1,66 @@
 package vault.ui.account
 
-import vault.ui.Strings
-
-// Which question the signed-out screen is asking.
-enum class AccountMode { LOGIN, REGISTER, VERIFY, RECOVERY, RESET }
-
-// The optional hosted account. Local work never depends on it.
+// Text of `Ajustes` > `Conta do Habimetria` for who is in, and of what goes
+// wrong there. The account keeps no Inspection, and no word here may suggest
+// that it does: docs/02-product/optional_account.md, "Words".
 object AccountStrings {
+    const val name = "Conta do Habimetria"
     const val unavailable = "Esta versão do aplicativo funciona sem conta. Suas vistorias ficam neste celular."
-    const val body = "A conta é opcional. Suas vistorias continuam neste celular, com ou sem ela."
-    const val connecting = "Abrindo sua conta…"
-    const val working = "Aguarde…"
 
-    const val email = "E-mail"
-    const val password = "Senha"
-    const val repeatPassword = "Repita a senha"
-    const val passwordRule = "Use pelo menos 15 caracteres."
-    const val proof = "Link ou código recebido por e-mail"
-
-    const val resume = "Usar conta salva"
-    const val signOutHere = "Sair da conta"
-    const val haveVerification = "Já tenho o código"
-    const val haveRecovery = "Já tenho o código"
-    const val forgotten = "Esqueci a senha"
-    const val backToLogin = "Voltar para entrar"
-
-    fun title(mode: AccountMode): String = when (mode) {
-        AccountMode.LOGIN -> "Entrar"
-        AccountMode.REGISTER -> "Criar conta"
-        AccountMode.VERIFY -> "Verificar e-mail"
-        AccountMode.RECOVERY -> "Recuperar senha"
-        AccountMode.RESET -> "Definir nova senha"
+    // The second line of the row in `Ajustes`. Without a screen opened in
+    // this process only the saved session is known, not whose it is.
+    fun row(saved: Boolean, phase: AccountPhase): String = when {
+        phase == AccountPhase.Ended -> EntryStrings.endedTitle
+        !saved -> "Opcional. Só identifica você, não guarda vistorias."
+        phase == AccountPhase.DeletionUnknown -> DeletionStrings.unknown
+        else -> (phase as? AccountPhase.In)?.profile?.email ?: "Você entrou neste celular."
     }
 
-    fun submit(mode: AccountMode): String = when (mode) {
-        AccountMode.LOGIN -> "Entrar"
-        AccountMode.REGISTER, AccountMode.RECOVERY -> "Enviar instruções"
-        AccountMode.VERIFY -> "Verificar e-mail"
-        AccountMode.RESET -> "Alterar senha"
+    fun working(work: AccountWork) = when (work) {
+        AccountWork.OPENING -> "Abrindo sua conta…"
+        AccountWork.ASKING_GOOGLE -> "Esperando a resposta do Google…"
+        AccountWork.ENTERING -> "Entrando…"
+        AccountWork.LEAVING -> "Saindo da conta…"
+        AccountWork.ENDING_ACCESS -> "Encerrando o acesso…"
+        AccountWork.DELETING -> "Excluindo a conta…"
+        AccountWork.CHECKING -> "Verificando…"
     }
 
-    const val verificationSent = "Se o endereço puder receber o cadastro, enviaremos as instruções."
-    const val verified = "E-mail verificado. Entre com sua senha."
-    const val recoverySent = "Se a conta puder ser recuperada, enviaremos as instruções."
-    const val passwordChanged = "Senha alterada. Entre novamente."
+    const val offline = "Sem internet agora. Você continua na sua conta."
+    const val serviceDown =
+        "O serviço da conta não respondeu como devia. Espere um pouco e tente de novo. Suas vistorias não são afetadas."
+    const val tooManyTries = "Foram muitas tentativas. Espere alguns minutos e tente de novo. Suas vistorias não são afetadas."
+    const val changedMeanwhile = "A conta mudou enquanto o aplicativo respondia. Tente de novo."
+    const val phoneLocked = "Desbloqueie o celular para abrir a sua conta."
 
-    const val signedOut = "Você saiu da conta."
-    const val signedOutLocally = "A conta saiu deste celular. Não foi possível confirmar a saída no servidor."
-    const val signOut = "Sair da conta"
+    const val phones = "Celulares em que você entrou"
+    const val thisPhone = "Este celular"
+    const val phonesNotLoaded = "Não deu para carregar a lista de celulares."
+    const val endAccess = "Encerrar acesso"
+    const val endAccessTitle = "Encerrar o acesso?"
+    const val phoneGone = "Esse celular não está mais na lista."
 
-    const val myAccount = "Minha conta"
-    const val devices = "Aparelhos conectados"
-    const val noDevices = "Nenhum aparelho conectado."
-    const val devicesNotLoaded = "Atualize para ver os aparelhos."
-    const val refreshDevices = "Atualizar lista"
-    const val endSession = "Encerrar acesso"
-    const val endSessionTitle = "Encerrar acesso deste aparelho?"
+    fun endAccessBody(phone: String) = "$phone vai precisar entrar de novo. As vistorias guardadas nele não são apagadas."
 
-    fun endSessionBody(device: String) = "$device terá que entrar de novo. As vistorias guardadas nele não são apagadas."
+    fun accessEnded(phone: String) = "Acesso encerrado em $phone."
 
     fun platform(code: String) = if (code == "android") "Android" else "iOS"
 
     fun lastUse(platform: String, date: String?) = if (date == null) platform else "$platform · último acesso em $date"
 
-    const val forgetCredentials = "Apagar o acesso salvo neste celular"
+    const val signOut = "Sair da conta"
+    const val signedOut = "Você saiu da conta. Ela continua existindo."
+    const val signedOutHereOnly =
+        "Você saiu da conta neste celular, mas não deu para avisar o servidor. " +
+            "Este celular ainda pode aparecer na lista da conta por até 30 dias."
+
+    const val otherService =
+        "O acesso salvo neste celular é de outro serviço. Apague esse acesso para poder entrar. Suas vistorias não são apagadas."
+    const val unreadable =
+        "Não deu para abrir o acesso salvo neste celular. Apague esse acesso para poder entrar de novo. Suas vistorias não são apagadas."
+    const val forget = "Apagar o acesso salvo"
     const val forgetTitle = "Apagar o acesso salvo?"
     const val forgetBody =
-        "Você terá que entrar de novo, e a saída no servidor não será confirmada. Suas vistorias não são apagadas."
-    const val credentialsForgotten = "Acesso salvo apagado. A saída no servidor não foi confirmada."
-
-    fun error(code: String): String = when (code) {
-        "authentication_required", "sign_in_required" -> "Não foi possível validar a conta. Confira os dados ou entre novamente."
-        "already_connected" -> "Já existe uma conta salva. Continue com ela ou saia da conta."
-        "origin_mismatch" -> "A conta salva é de outro serviço. Apague o acesso salvo neste celular e entre novamente."
-        "invalid_request" -> "Confira os dados informados."
-        "too_many_attempts" -> "Muitas tentativas. Espere um pouco antes de tentar de novo."
-        "storage_locked" -> "Desbloqueie o celular para acessar sua conta."
-        "storage_unavailable" -> "Não foi possível abrir o acesso salvo neste celular."
-        "session_limit" -> "Limite de aparelhos atingido. Encerre o acesso de outro aparelho."
-        "insecure_origin" -> unavailable
-        else -> "Não foi possível falar com o serviço. ${Strings.actionFailed}"
-    }
+        "Este celular esquece a conta, e o servidor não é avisado. A conta continua existindo. Suas vistorias não são apagadas."
+    const val forgotten = "Acesso salvo apagado. O servidor não foi avisado."
 }

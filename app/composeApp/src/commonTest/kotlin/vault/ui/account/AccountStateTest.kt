@@ -1,68 +1,167 @@
 package vault.ui.account
 
-import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.HttpClientEngineConfig
-import io.ktor.client.engine.HttpClientEngineFactory
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import vault.account.AccountApi
-import vault.account.AccountSessions
-import vault.account.SessionFailure
-import vault.account.SessionVault
-import vault.account.StoredSession
+import io.ktor.http.HttpStatusCode
+import vault.ui.components.NoticeKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// Saved credentials that cannot be used must never close the screen: the
-// user can always erase them and sign in again.
+// The account of somebody who entered in an earlier start of the app.
 class AccountStateTest {
     @Test
-    fun unreadableCredentialsCanBeErasedAndTheScreenOpens() =
-        erasingOpensTheScreen(FakeVault(failure = SessionFailure("storage_unavailable")))
+    fun aSavedSessionOpensByItself() = insideTest {
+        open()
+        assertEquals("ana@example.com", assertIs<AccountPhase.In>(state.phase).profile?.email)
+        assertEquals(2, state.phones?.size)
+        assertEquals(THIS_PHONE, state.thisPhone.value)
+        assertEquals(0, google.asks)
+    }
 
     @Test
-    fun credentialsOfAnotherServiceCanBeErasedAndTheScreenOpens() = erasingOpensTheScreen(
-        FakeVault(saved = StoredSession("https://other.example", "dev", "user", "session", null, "2027-01-01T00:00:00Z")),
-    )
+    fun withoutNetworkThePersonStaysIn() = insideTest {
+        service.online = false
+        open()
+        assertNull(assertIs<AccountPhase.In>(state.phase).profile)
+        assertEquals("Sem internet agora. Você continua na sua conta.", text())
+        assertTrue(assertNotNull(state.newsFor("first")).offersRetry)
+        assertEquals(service.saved(), service.vault.record, "the saved session is untouched")
+        service.online = true
+        state.reload()
+        settle()
+        assertNotNull(assertIs<AccountPhase.In>(state.phase).profile)
+        assertNull(text())
+    }
 
     @Test
-    fun aServiceThatFailsIsNotAnAppWithoutAccount() {
-        assertEquals(AccountStrings.unavailable, AccountStrings.error("insecure_origin"))
-        assertTrue(AccountStrings.error("service_unavailable") != AccountStrings.unavailable)
+    fun losingTheNetworkLaterKeepsWhatIsOnTheScreen() = insideTest {
+        open()
+        service.online = false
+        state.reload()
+        settle()
+        assertNotNull(assertIs<AccountPhase.In>(state.phase).profile)
+        assertEquals(AccountStrings.offline, text())
     }
 
-    private fun erasingOpensTheScreen(vault: FakeVault) {
-        val state = AccountState(sessions(vault), CoroutineScope(Dispatchers.Unconfined))
-        state.open()
-        assertFalse(state.opened)
-        assertNotNull(state.error)
-        assertTrue(state.canForget)
-        state.forgetCredentials()
-        assertTrue(state.opened)
-        assertFalse(state.canForget)
-        assertNull(state.error)
-        assertEquals(AccountStrings.credentialsForgotten, state.message)
+    @Test
+    fun aSessionEndedElsewhereSaysSo() = insideTest {
+        service.exists = false
+        open()
+        assertEquals(AccountPhase.Ended, state.phase)
+        assertFalse(state.saved)
+        assertEquals(EntryStrings.endedTitle, AccountStrings.row(state.saved, state.phase))
+        service.exists = true
+        enter()
+        assertIs<AccountPhase.In>(state.phase)
     }
 
-    private fun sessions(vault: SessionVault) =
-        AccountSessions(AccountApi("https://account.example", NoNetwork), vault, { "dev" }, "android", "Phone")
-
-    private class FakeVault(private var saved: StoredSession? = null, private var failure: SessionFailure? = null) : SessionVault {
-        override suspend fun read(): StoredSession? = failure?.let { throw it } ?: saved
-
-        override suspend fun compareAndSet(expected: StoredSession?, updated: StoredSession?): Boolean = error("not used")
-
-        override suspend fun erase() {
-            saved = null
-            failure = null
-        }
+    @Test
+    fun leavingForgetsHereAndTellsTheServer() = insideTest {
+        open()
+        state.signOut()
+        settle()
+        assertEquals(AccountPhase.Out, state.phase)
+        assertEquals(AccountStrings.signedOut, text())
+        assertNull(service.vault.record)
+        assertFalse(state.saved)
+        assertEquals(1, google.forgets)
+        assertEquals("DELETE /api/v1/account/sessions/$THIS_PHONE", service.asked.last())
     }
 
-    private object NoNetwork : HttpClientEngineFactory<HttpClientEngineConfig> {
-        override fun create(block: HttpClientEngineConfig.() -> Unit): HttpClientEngine = error("not used")
+    @Test
+    fun leavingWithoutNetworkSaysThatTheServerDoesNotKnow() = insideTest {
+        service.online = false
+        open()
+        state.signOut()
+        settle()
+        assertEquals(AccountPhase.Out, state.phase)
+        assertEquals(AccountStrings.signedOutHereOnly, text())
+        assertNull(service.vault.record)
+        assertEquals(1, google.forgets)
+    }
+
+    @Test
+    fun endingAnotherPhoneTakesItFromTheList() = insideTest {
+        open()
+        state.endAccess(state.phones!!.single { it.id == OTHER_PHONE })
+        settle()
+        assertEquals(listOf(THIS_PHONE), state.phones?.map { it.id })
+        assertEquals("Acesso encerrado em Samsung SM-A155M.", text())
+        assertIs<AccountPhase.In>(state.phase)
+    }
+
+    @Test
+    fun aServiceThatFailsDoesNotTakeThePersonOut() = insideTest {
+        open()
+        service.refusal = HttpStatusCode.TooManyRequests to "too_many_attempts"
+        state.reload()
+        settle()
+        assertIs<AccountPhase.In>(state.phase)
+        assertEquals(AccountStrings.tooManyTries, text())
+    }
+
+    // Saved credentials that cannot be used must never close the screen: the
+    // user can always erase them and enter again.
+    @Test
+    fun anUnreadableAccessCanBeErased() = insideTest {
+        service.vault.failure = "storage_unavailable"
+        erasingOpensTheScreen(AccountStrings.unreadable)
+    }
+
+    @Test
+    fun theAccessOfAnotherServiceCanBeErased() = insideTest {
+        service.vault.record = service.saved().copy(origin = "https://other.example")
+        erasingOpensTheScreen(AccountStrings.otherService)
+    }
+
+    private suspend fun AccountStage.erasingOpensTheScreen(reason: String) {
+        open()
+        assertEquals(AccountPhase.Unreadable, state.phase)
+        assertEquals(reason, text())
+        assertTrue(state.saved)
+        state.forgetSaved()
+        settle()
+        assertEquals(AccountPhase.Out, state.phase)
+        assertEquals(AccountStrings.forgotten, text())
+        assertFalse(state.saved)
+        assertEquals(1, google.forgets)
+    }
+
+    @Test
+    fun aLockedPhoneWaits() = insideTest {
+        service.vault.failure = "storage_locked"
+        open()
+        assertEquals(AccountPhase.Opening, state.phase)
+        assertEquals(AccountStrings.phoneLocked to NoticeKind.WARNING, state.newsFor("first")?.let { it.text to it.kind })
+        service.vault.failure = null
+        state.reload()
+        settle()
+        assertIs<AccountPhase.In>(state.phase)
+    }
+
+    // The full erase stops what runs, so nothing of it comes back later.
+    @Test
+    fun afterTheFullEraseNothingIsRemembered() = insideTest {
+        open()
+        service.silent = true
+        state.reload()
+        turn()
+        state.stop()
+        state.reset()
+        assertNull(state.work)
+        assertNull(state.phones)
+        assertEquals(AccountPhase.Opening, state.phase)
+        assertFalse(state.saved)
+        assertNull(text())
+    }
+
+    @Test
+    fun theRowSaysWhoIsIn() {
+        assertEquals("Opcional. Só identifica você, não guarda vistorias.", AccountStrings.row(saved = false, AccountPhase.Opening))
+        assertEquals("Você entrou neste celular.", AccountStrings.row(saved = true, AccountPhase.Opening))
+        assertEquals("Não deu para confirmar a exclusão.", AccountStrings.row(saved = true, AccountPhase.DeletionUnknown))
     }
 }

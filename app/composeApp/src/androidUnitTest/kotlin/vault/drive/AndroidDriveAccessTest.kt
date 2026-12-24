@@ -125,9 +125,11 @@ class AndroidDriveAccessTest {
         assertFalse(access { throw IOException("no signal") }.revoke(null))
     }
 
-    @Test fun withoutPermissionThereIsNothingToGiveBack() = runTest {
+    // With more than one account on the phone Google may only be asking which
+    // one, so the permission may still be there.
+    @Test fun anUnknownAccountThatNeedsThePersonIsNotCountedAsTold() = runTest {
         google.authorized = { Tasks.forResult(needsScreen()) }
-        assertTrue(access().revoke(null))
+        assertFalse(access().revoke(null))
     }
 }
 

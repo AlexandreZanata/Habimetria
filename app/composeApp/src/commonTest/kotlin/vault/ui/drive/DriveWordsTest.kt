@@ -13,12 +13,16 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 // What the app promises about the internet must be true with the feature
-// and without it.
+// and without it. With the account too: AccountWordsTest.
 class DriveWordsTest {
-    private fun help(withDrive: Boolean) = HelpStrings.sections(withDrive).flatMap { it.topics }
+    private fun help(withDrive: Boolean, withAccount: Boolean = false) = HelpStrings.sections(withDrive, withAccount).flatMap { it.topics }
 
-    private fun promises(withDrive: Boolean) = listOf(PrivacyStrings.localOnly(withDrive), PrivacyStrings.shared(withDrive), HomeStrings.noAccount) +
-        AboutStrings.does(withDrive) + help(withDrive).flatMap { listOf(it.question, it.answer) }
+    private fun localOnly(withDrive: Boolean) = PrivacyStrings.localOnly(withDrive, withAccount = false)
+
+    private fun does(withDrive: Boolean) = AboutStrings.does(withDrive, withAccount = false)
+
+    private fun promises(withDrive: Boolean) = listOf(localOnly(withDrive), PrivacyStrings.shared(withDrive, withAccount = false), HomeStrings.noAccount) +
+        does(withDrive) + help(withDrive).flatMap { listOf(it.question, it.answer) }
 
     private val driveTexts = promises(withDrive = true) +
         DriveProblem.entries.flatMap { problem -> DriveContents.entries.map { problemAdvice(problem, it).text } } +
@@ -28,24 +32,34 @@ class DriveWordsTest {
             DriveStrings.offer, DriveStrings.offerWhy, DriveStrings.otherFiles, DriveStrings.stopped, DriveStrings.placeInPhotos,
             DriveSettingsStrings.disconnectAgain, DriveSettingsStrings.googleNotTold, DriveSettingsStrings.lostPermissionBody,
             DriveSettingsStrings.staysThere, DriveSettingsStrings.eraseDisconnects, DriveSettingsStrings.howToSave,
-            PrivacyStrings.driveBody, PrivacyStrings.eraseDrive, PrivacyStrings.erasedGoogleNotTold,
+            PrivacyStrings.driveBody, PrivacyStrings.eraseDrive, PrivacyStrings.googleNotTold,
         )
 
     @Test
     fun withoutTheFeatureTheAppStillSaysItUsesNoInternet() {
-        assertTrue("não usa a internet" in PrivacyStrings.localOnly(withDrive = false))
+        assertTrue("não usa a internet" in localOnly(withDrive = false))
         promises(withDrive = false).forEach { assertFalse("Google Drive" in it, it) }
     }
 
     @Test
     fun withTheFeatureTheExceptionIsSaid() {
-        val privacy = PrivacyStrings.localOnly(withDrive = true)
+        val privacy = localOnly(withDrive = true)
         assertFalse("não usa a internet" in privacy)
         assertTrue("sem internet" in privacy && "Google Drive" in privacy && "não recebe" in privacy)
-        assertTrue("ou salvar no seu Google Drive" in PrivacyStrings.shared(withDrive = true))
+        assertTrue("ou salvar no seu Google Drive" in PrivacyStrings.shared(withDrive = true, withAccount = false))
         assertEquals(help(withDrive = false).size + 1, help(withDrive = true).size)
+        assertEquals(help(withDrive = false, withAccount = true).size + 1, help(withDrive = true, withAccount = true).size)
         // What the app proves does not depend on the Drive.
-        assertTrue(AboutStrings.does(withDrive = true).containsAll(AboutStrings.does(withDrive = false)))
+        assertTrue(does(withDrive = true).containsAll(does(withDrive = false)))
+    }
+
+    // The account may give Habimetria a name and an e-mail, never a file.
+    @Test
+    fun onlyTheFilesAreSaidNotToReachHabimetria() {
+        assertTrue("O Habimetria não recebe esses arquivos" in DriveStrings.nothingToUs)
+        driveTexts.forEach { assertFalse("não recebe nada" in it, it) }
+        assertFalse(Regex("e-mail[^.]*só neste celular").containsMatchIn(DriveStrings.nothingToUs))
+        assertEquals("Conta do Google: ana@example.com", DriveSettingsStrings.account("ana@example.com"))
     }
 
     // The PDF may have arrived before the permission was lost.

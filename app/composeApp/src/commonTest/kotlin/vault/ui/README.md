@@ -3,7 +3,15 @@
 Pure logic only: no screen is drawn here. Run
 `./gradlew :composeApp:testDebugUnitTest` from `app`.
 
-- `account/`: [AccountStateTest](account/AccountStateTest.kt)
+- `account/`: [AccountDeletionStateTest](account/AccountDeletionStateTest.kt),
+  [AccountEntryStateTest](account/AccountEntryStateTest.kt),
+  [AccountStage](account/AccountStage.kt),
+  [AccountStateTest](account/AccountStateTest.kt),
+  [AccountTracesTest](account/AccountTracesTest.kt),
+  [AccountWordsTest](account/AccountWordsTest.kt),
+  [FakeAccountService](account/FakeAccountService.kt),
+  [FakeGoogleEntry](account/FakeGoogleEntry.kt),
+  [GoogleMarkTest](account/GoogleMarkTest.kt)
 - `brand/`: [ColorContrastTest](brand/ColorContrastTest.kt)
 - `capture/`: [CaptureControllerTest](capture/CaptureControllerTest.kt)
 - `compare/`: [ComparePairsTest](compare/ComparePairsTest.kt)
@@ -46,7 +54,8 @@ Pure logic only: no screen is drawn here. Run
 - `review/`: [FinishProblemTest](review/FinishProblemTest.kt),
   [ReviewActionTest](review/ReviewActionTest.kt),
   [ReviewChangesTest](review/ReviewChangesTest.kt)
-- `settings/`: [LicenseNoticesTest](settings/LicenseNoticesTest.kt),
+- `settings/`: [EraseTellingTest](settings/EraseTellingTest.kt),
+  [LicenseNoticesTest](settings/LicenseNoticesTest.kt),
   [ProblemNameTest](settings/ProblemNameTest.kt)
 - `shell/`: [MessageDurationTest](shell/MessageDurationTest.kt)
 - `start/`: [AddressFormTest](start/AddressFormTest.kt),

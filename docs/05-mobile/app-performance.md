@@ -23,7 +23,7 @@ MVP obsession: extremely light, extremely fast. Numbers are binding.
 - Bounded decoding in the platform `decodeImage`, off the UI thread; lists
   use the 320 px thumbnail, never the original.
 - Room KMP (shared SQLite) for everything durable. No second store.
-- Ktor and kotlinx.serialization serve the optional hosted account only.
+- Ktor serves the Google Drive and the optional account only; both start on demand.
 - zxing-core for QR creation; no scanning library.
 - Zero ML, zero analytics SDKs, zero push SDKs in MVP.
 

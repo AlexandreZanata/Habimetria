@@ -81,9 +81,11 @@ class AndroidDriveAccess internal constructor(
         return true
     }
 
+    // Without a name Google asking for a person proves nothing: with two
+    // accounts on the phone it may only want to know which one, and the
+    // permission is still there. Only a revoked token counts as told.
     private suspend fun revokeByToken(): Boolean = when (val grant = token(null)) {
         is DriveGrant.Granted -> revocation.revoke(grant.token).also { discard(grant.token) }
-        DriveGrant.NeedsUser -> true
         else -> false
     }
 

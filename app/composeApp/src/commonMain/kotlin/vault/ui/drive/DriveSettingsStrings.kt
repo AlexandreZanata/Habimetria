@@ -16,7 +16,7 @@ object DriveSettingsStrings {
     const val accountUnknown = "O Google não informou o e-mail da conta."
     const val howToSave = "Para salvar um relatório, abra a vistoria concluída e toque em Salvar no Google Drive. Nada é enviado sem você pedir."
 
-    fun account(email: String) = "Conta: $email"
+    fun account(email: String) = "Conta do Google: $email"
 
     fun state(settings: DriveSettings) = when {
         !settings.connected -> notConnected

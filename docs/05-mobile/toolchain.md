@@ -1,7 +1,7 @@
 # Toolchain — Pins, Release Build and Signing
 
 Host: Linux, JDK 21 Temurin, Gradle 8.14.3. Audits: 2026-09-30 (L0),
-2026-12-23 (local-only release) and 2026-12-23 (Google Drive).
+2026-12-23 (local-only release, Google Drive and optional account).
 
 ## Pinned (source: `app/gradle/libs.versions.toml`)
 
@@ -12,6 +12,8 @@ Host: Linux, JDK 21 Temurin, Gradle 8.14.3. Audits: 2026-09-30 (L0),
 - Google Drive, Android only: `play-services-auth` `22.0.0` (permission),
   `kotlinx-coroutines-play-services` `1.10.2` and `ktor-client-android` `3.0.3`
   (the HTTPS stack of the phone). The Drive client library is not used.
+- Optional account, Android only: `androidx.credentials` `1.6.0` with
+  `credentials-play-services-auth`, and `googleid` `1.2.1`.
 - CameraX, WorkManager and `lifecycle-process` were removed: the system camera
   app takes the photos, and the only background work is one `JobScheduler` job.
 
@@ -37,6 +39,8 @@ key stops the build and names what is missing.
 | `vault.applicationId` | `br.app.comerc.habimetria` | **Permanent after the first upload** |
 | `vault.privacyPolicyUrl` | empty | `https://habimetria.comerc.app.br/privacidade/` once [published](../../store/site/README.md); opened from `Privacidade` and required by Play inside the app. While empty the entry is hidden and the release build says so |
 | `vault.googleDrive` | `true` | Saving in the user's Google Drive, see below |
+| `vault.accountOrigin` | empty | Address of the [optional account](#optional-account): `https`, lower case, no path |
+| `vault.googleServerClientId` | empty | Google's id of the **Web** client; together with the origin or not at all |
 
 Example: `make release-aab ARGS="-Pvault.versionCode=4 -Pvault.versionName=1.0.1"`.
 After a release, raise the defaults in `app/composeApp/build.gradle.kts`.
@@ -64,62 +68,45 @@ release build prints a reminder. Permissions, all granted at install, are in
 | `ACCESS_NETWORK_STATE` | Since Android 14 a job that waits for a network needs it |
 | `RECEIVE_BOOT_COMPLETED` | A job kept across restarts of the phone needs it |
 
-`-Pvault.googleDrive=false` does not merge that file and hides the feature:
-no network permission and no job. Only `true` and `false` are accepted. The
-library code stays in the bundle, where nothing calls it. When an update turns
-the feature off, a job still waiting on a phone never runs, because the system
-finds no service for it, and the stored queue stays until everything is erased.
+`-Pvault.googleDrive=false` does not merge that file and hides the feature, its
+permissions and its job. Only `true` and `false` are accepted. The library code
+stays in the bundle, where nothing calls it. When an update turns the feature
+off, a job still waiting on a phone never runs, because the system finds no
+service for it, and the stored queue stays until everything is erased.
 
-The Google libraries add no permission. Of their components, the main manifest
-removes `SignInHubActivity` and `RevocationBoundService` (exported): they serve
-Google Sign-In, which the app does not use. `GoogleApiActivity`, not exported,
-stays: Google's code opens it when its services need something from the user.
+Of the components of Google's libraries, the main manifest removes
+`SignInHubActivity` and `RevocationBoundService` (exported): they serve the
+retired Google Sign-In API, which neither feature uses. `GoogleApiActivity`, not
+exported, stays: Google's code opens it when it needs something from the user.
+
+## Optional account
+
+How it works: [Google sign-in](../03-architecture/google_sign_in.md). Nothing of
+it appears until both properties are set; one alone, or one in another format,
+stops the build and says why. They are public values, not secrets. The owner
+makes the two OAuth clients in the [setup](../../store/google_drive_setup.md):
+
+```bash
+make release-aab ARGS="-Pvault.accountOrigin=https://account.example \
+  -Pvault.googleServerClientId=1-example.apps.googleusercontent.com"
+```
+
+- The app opens the origin plus `/termos/`, `/privacidade/` and `/excluir-conta/`.
+  Changing the origin makes every saved session useless.
+- The only permission is `INTERNET`, in `src/androidAccount/AndroidManifest.xml`.
+  A build with neither the account nor the Drive has no network permission.
+- `androidx.credentials` brings `androidx.biometric` with `USE_BIOMETRIC` and
+  `USE_FINGERPRINT`, for passwords and passkeys that the app never uses. The main
+  manifest removes both in every build.
+- The libraries add a service, `CredentialProviderMetadataHolder`, and the
+  activities `HiddenActivity` and `IdentityCredentialApiHiddenActivity`. None is
+  exported. They stay, unused, in builds without the account, as the code does.
 
 ## Upload key
 
-Google Play App Signing keeps the key that signs what users install. The owner
-keeps only the *upload* key, which proves that a bundle comes from them.
-
-Create it once, outside the repository, on a trusted computer:
-
-```bash
-mkdir -p ~/habimetria-keys && chmod 700 ~/habimetria-keys
-keytool -genkeypair -keystore ~/habimetria-keys/upload.p12 -storetype PKCS12 \
-  -alias upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Habimetria"
-```
-
-`keytool` asks for one password; PKCS12 uses it for the store and the key. The
-`-dname` text is public in every signed file, so keep personal data out of it.
-
-Store it in two places that do not fail together: the `.p12` file in an
-encrypted backup off this computer, and the password in a password manager.
-Never send either by e-mail or chat, and never commit them: this repository is
-public. `*.jks`, `*.keystore`, `*.p12`, `*.pfx` and `keystore.properties` are
-ignored, and `make secrets` fails if one is tracked. A lost upload key can be
-replaced through Play Console support; a leaked one must be replaced at once.
-
-Configure it with environment variables:
-
-```bash
-export HABIMETRIA_KEYSTORE_FILE=$HOME/habimetria-keys/upload.p12
-export HABIMETRIA_KEY_ALIAS=upload
-read -rs HABIMETRIA_KEYSTORE_PASSWORD && export HABIMETRIA_KEYSTORE_PASSWORD
-export HABIMETRIA_KEY_PASSWORD=$HABIMETRIA_KEYSTORE_PASSWORD
-make release-aab
-```
-
-or with `vault.signing.storeFile`, `vault.signing.storePassword`,
-`vault.signing.keyAlias` and `vault.signing.keyPassword` in the owner's
-`~/.gradle/gradle.properties`, never in the one of this repository. The
-environment wins. Use an absolute path. CI has no key and publishes nothing.
-
-Check a signed file before uploading:
-
-```bash
-jarsigner -verify app/composeApp/build/outputs/bundle/release/composeApp-release.aab
-$ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs \
-  app/composeApp/build/outputs/apk/release/composeApp-release.apk
-```
+The owner signs what goes to the store with an upload key that is never in this
+repository. How to create, keep, configure and check it:
+[upload key](upload_key.md).
 
 ## Shrinking
 
@@ -150,11 +137,13 @@ Repeat on the final build; these numbers are not a store-signed size.
 
 - APK with all four architectures 6.9 MB, bundle 11.5 MB (it carries symbols
   and `mapping.txt`); budget 15 MB per download. Google Drive, with its screens
-  and libraries, added 0.2 MB to the APK and 0.4 MB to the bundle.
+  and libraries, added 0.2 MB to the APK and 0.4 MB to the bundle. With the
+  libraries of the account the APK has 7.3 MB, whether it is on or off.
 - Merged release permissions: `ACCESS_FINE_LOCATION`,
   `ACCESS_COARSE_LOCATION` and `<applicationId>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
   a signature-only permission of the app itself added by AndroidX Core. With
-  Google Drive on, also the three permissions listed above.
+  Google Drive on, also the three permissions listed above; with only the account
+  on, also `INTERNET`. Read with `aapt2 dump permissions` in the four builds.
 - Native libraries (`libsqliteJni.so`, `libandroidx.graphics.path.so`) have
   `0x4000` load alignment in every architecture and pass
   `zipalign -c -P 16`: ready for 16 KB pages.
@@ -162,7 +151,9 @@ Repeat on the final build; these numbers are not a store-signed size.
 ## Lint
 
 `app/composeApp/lint.xml` lists accepted findings, each with its reason. There
-is no baseline file and no blanket suppression.
+is no baseline file and no blanket suppression. Release builds print one line
+starting with `e:` about the metadata of `googleid` `1.2.1`: the Kotlin inside
+this lint is older than the library's. It fails nothing; the app's compiler reads it.
 
 ## Not verified on Linux
 

@@ -30,7 +30,9 @@ Google's documentation in December 2026.
 - That the permission stopped working is stored with the state, and only a
   sending finds it out.
 - Refresh tokens are never requested. `Desconectar` revokes the grant: by
-  account when Google informed the e-mail, by token when it did not.
+  account when Google informed the e-mail, by token when it did not. Without the
+  e-mail only a revoked token counts as told: Google asking for the person may
+  only mean that the phone has more than one account.
 - Google forbids using the Drive API to back up app content without written
   consent. Every upload therefore starts with the user's tap on one Report.
 
@@ -80,6 +82,8 @@ different situations. Rate limits and `5xx` wait with exponential backoff.
 - Requests go through the platform HTTPS stack (`ktor-client-android`).
 - `vault.googleDrive=false` builds without the feature. Phones without Google
   services hide it.
+- The [optional account](google_sign_in.md) shares only the HTTPS stack. Leaving it
+  never revokes anything at Google, which would end this permission too.
 
 ## iOS
 

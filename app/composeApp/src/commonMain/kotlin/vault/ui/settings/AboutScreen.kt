@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import vault.ui.AppContainer
 import vault.ui.Strings
+import vault.ui.account.accountOffered
 import vault.ui.components.BodyText
 import vault.ui.components.PanelCard
 import vault.ui.components.ScreenHeading
@@ -27,13 +28,14 @@ import vault.ui.components.SupportingText
 @Composable
 fun AboutScreen(container: AppContainer) = ScrollScreen {
     val withDrive = container.drive != null
+    val withAccount = accountOffered(container.account)
     ScreenHeading(Strings.appName, AboutStrings.version(container.versionName))
     BodyText(AboutStrings.summary)
     SectionTitle(AboutStrings.doesTitle)
-    Statements(AboutStrings.does(withDrive), Icons.Filled.Check)
+    Statements(AboutStrings.does(withDrive, withAccount), Icons.Filled.Check)
     SectionTitle(AboutStrings.doesNotTitle)
     Statements(AboutStrings.doesNot, Icons.Outlined.Block)
-    if (withDrive) SupportingText(AboutStrings.trademark)
+    AboutStrings.trademark(withDrive, withAccount)?.let { SupportingText(it) }
 }
 
 @Composable

@@ -35,8 +35,8 @@ object DriveStrings {
             "o PDF e, se você quiser, as fotos originais. As pastas levam o endereço do imóvel no nome."
     const val onlyItsFiles = "O aplicativo só vê os arquivos que ele mesmo criou, nunca o resto do seu Google Drive."
     const val nothingToUs =
-        "Os arquivos vão direto deste celular para a sua conta. O Habimetria não recebe nada. " +
-            "O e-mail da conta fica só neste celular, para você saber qual é e para o envio ir sempre para ela."
+        "Os arquivos vão direto deste celular para a sua Conta do Google. O Habimetria não recebe esses arquivos. " +
+            "O e-mail dessa conta fica guardado neste celular, para você saber qual é e para o envio ir sempre para ela."
     const val googleAsks = "Ao tocar em Conectar, o Google pede que você escolha a conta e confirme."
     const val waitingGoogle = "Esperando a resposta do Google…"
     const val interrupted = "O aplicativo foi fechado enquanto o Google respondia. Toque em Conectar para continuar de onde parou."

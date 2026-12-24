@@ -26,9 +26,9 @@ Three, always in this order: `Vistorias`, `Imóveis`, `Ajustes`.
   `Ativos | Arquivados` appears only when an archived Property exists.
 - `Ajustes` groups: `Meus dados`; `Aparência` (`Sistema | Claro | Escuro`);
   `Cômodos sugeridos` and `Tipos de problema`; [`Google Drive`](google_drive.md);
-  `Conferir um relatório recebido`; `Ajuda`, `Privacidade`, `Sobre`, `Licenças`. `Conta` is shown
-  only when the build carries an HTTPS hosted origin; it never asks for a
-  server address.
+  `Conferir um relatório recebido`; [`Conta do Habimetria`](optional_account.md);
+  `Ajuda`, `Privacidade`, `Sobre`, `Licenças`. The account row exists only in builds
+  with the account; the app never asks for a server address.
 
 A finished Inspection and its Report are one thing to the user, so there is no
 Reports destination. Every function it had lives on the concluded page.

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Merged only when vault.googleDrive is true (build.gradle.kts). Without it
-     the app has no network permission and nothing that runs by itself. -->
+     nothing runs by itself, and the only network permission left is the one of
+     the optional account, in src/androidAccount/AndroidManifest.xml. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Sends a Report to the user's own Google Drive, only after a tap. -->
     <uses-permission android:name="android.permission.INTERNET" />

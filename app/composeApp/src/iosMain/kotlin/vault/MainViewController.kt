@@ -3,12 +3,7 @@ package vault
 import androidx.compose.ui.window.ComposeUIViewController
 import kotlinx.coroutines.MainScope
 import platform.Foundation.NSBundle
-import platform.Foundation.NSUUID
-import vault.account.AccountApi
-import vault.account.AccountSessions
-import vault.account.IosSessionVault
 import vault.api.appFilesDir
-import vault.api.platformEngine
 import vault.documents.PlatformDocuments
 import vault.local.openLocalSession
 import vault.pdf.IosPlanRenderer
@@ -40,10 +35,4 @@ private fun createContainer(documents: PlatformDocuments) = AppContainer(
     documents = documents,
     renderer = IosPlanRenderer(),
     versionName = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "",
-    accountFactory = { origin ->
-        AccountSessions(
-            AccountApi(origin, platformEngine()), IosSessionVault(appFilesDir()),
-            { NSUUID().UUIDString.lowercase() }, "ios", "iPhone",
-        )
-    },
 )

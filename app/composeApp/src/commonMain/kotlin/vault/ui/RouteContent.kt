@@ -3,6 +3,7 @@ package vault.ui
 import androidx.compose.runtime.Composable
 import vault.nav.Route
 import vault.ui.account.AccountScreen
+import vault.ui.account.AccountStrings
 import vault.ui.compare.CompareScreen
 import vault.ui.concluded.ConcludedPhotosScreen
 import vault.ui.concluded.ConcludedScreen
@@ -52,7 +53,7 @@ internal fun RouteContent(container: AppContainer, route: Route) = when (route) 
     Route.Privacy -> PrivacyScreen(container)
     Route.About -> AboutScreen(container)
     Route.Licenses -> LicensesScreen()
-    Route.Account -> AccountScreen(container.accountFactory)
+    Route.Account -> AccountScreen(container)
 }
 
 internal fun routeTitle(route: Route): String = when (route) {
@@ -74,6 +75,6 @@ internal fun routeTitle(route: Route): String = when (route) {
     Route.Privacy -> "Privacidade"
     Route.About -> "Sobre"
     Route.Licenses -> "Licenças"
-    Route.Account -> "Conta"
+    Route.Account -> AccountStrings.name
     is Route.Rooms, is Route.Room, is Route.Review, is Route.ReportData -> ""
 }

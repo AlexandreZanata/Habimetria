@@ -91,8 +91,14 @@ being deleted while it exists.
   account it was, for at most 15 seconds. The erase goes on without Google and
   the final message says when it was not told. See
   [Drive export](drive_export.md).
-- Outside this function: the server account session (it has its own
-  sign-out), the platform cache folder and copies in other apps.
+- Then the [optional account](google_sign_in.md) is left: the server is told for at
+  most 10 seconds and in any case the saved session, the random id of the phone and
+  Google's memory of the choice are erased, also in a build that no longer has
+  the account. What cannot be erased makes the erase incomplete. The final
+  message says when the server was not told.
+- Outside this function: the account itself, which only `Excluir conta` or the
+  public page deletes (the question says so while a session is saved), the
+  platform cache folder and copies in other apps.
 - A file that cannot be deleted raises an error. Never report success
   then; calling again retries only what is left.
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged only when vault.accountOrigin and vault.googleServerClientId are set
+     (build.gradle.kts). The account needs nothing else: no job, no service and
+     no permission that Android asks about. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Talks to the account service, only from Conta do Habimetria or to leave
+         an account that was entered there. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

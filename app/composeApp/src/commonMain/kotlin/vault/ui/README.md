@@ -18,7 +18,7 @@ call `VaultApi`. Platform adapters live in `androidMain` and `iosMain`.
 - [property/](property/README.md): `Imóveis` and later problems
 - [settings/](settings/README.md): `Ajustes`
 - [verify/](verify/README.md): checking a Report
-- [account/](account/README.md): optional hosted account
+- [account/](account/README.md): the optional `Conta do Habimetria`
 - [shell/](shell/README.md): Header, bar, steps and messages
 - [capture/](capture/README.md): camera and location
 - [components/](components/README.md): shared pieces of every screen
@@ -34,8 +34,6 @@ call `VaultApi`. Platform adapters live in `androidMain` and `iosMain`.
 - [AppNavigation.kt](AppNavigation.kt): One shell around the visible route.
 - [AppStartup.kt](AppStartup.kt): Opens the app once per process and tells
   what the user should know.
-- [HostedService.kt](HostedService.kt): HTTPS origin of the optional hosted
-  service.
 - [ImageDecoder.kt](ImageDecoder.kt): Reads an image file at screen size,
   upright.
 - [RouteContent.kt](RouteContent.kt): The only place that maps a route to its

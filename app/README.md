@@ -1,9 +1,12 @@
 # KMP App — Habimetria
 
 Local-first property inspections in Compose Multiplatform. The current build
-works without Habimetria account or server. Only one optional function uses
-the network: saving a concluded Report in the user's own
-[Google Drive](../docs/02-product/google_drive.md), on Android.
+works without an account and without a server. Two optional functions use the
+network, both on Android: saving a concluded Report in the user's own
+[Google Drive](../docs/02-product/google_drive.md) and the
+[Conta do Habimetria](../docs/02-product/optional_account.md), which only
+identifies the person and exists only in
+[builds that configure it](../docs/05-mobile/toolchain.md#optional-account).
 
 ## Modules
 
@@ -33,7 +36,7 @@ the release build are in [toolchain](../docs/05-mobile/toolchain.md).
 | iOS adapters of the interface | [iosMain](composeApp/src/iosMain/kotlin/vault/README.md) |
 | Platform side of the local core | [Android](shared/src/androidMain/kotlin/vault/README.md), [iOS](shared/src/iosMain/kotlin/vault/README.md), [JVM](shared/src/jvmMain/README.md) |
 | Certificate signing shared by Android and JVM | [jvmAndAndroidMain](shared/src/jvmAndAndroidMain/README.md) |
-| Optional hosted account, no entry point in local builds | [vault/account](shared/src/commonMain/kotlin/vault/account/README.md) |
+| Optional account: sessions with the service | [vault/account](shared/src/commonMain/kotlin/vault/account/README.md), [its screens](composeApp/src/commonMain/kotlin/vault/ui/account/README.md) |
 | iOS host status | [iosApp](iosApp/README.md) |
 
 Behavior is specified in [capture flow](../docs/02-product/capture-flow.md),
@@ -47,8 +50,10 @@ Behavior is specified in [capture flow](../docs/02-product/capture-flow.md),
 - `HabimetriaApp` (Android) owns one `AppContainer` per process: database
   session, navigator, capture in progress and PDF jobs. `MainActivity` only
   lends it launchers, so rotation or the camera app never loses state.
-- Screens call `LocalSession` repositories. They never call `VaultApi`, and
-  `HostedService.ORIGIN` is null, so no account entry point is rendered.
+- Screens call `LocalSession` repositories. They never call `VaultApi`.
+- `AppContainer.account` is null on iOS and in builds without the account, and then
+  nothing mentions it. Its state lives in the process. See
+  [Google sign-in](../docs/03-architecture/google_sign_in.md).
 - Screens reach the Google Drive only through `DriveExport`, which queues a
   Report and returns; a system job sends it. It is null where the feature is
   not offered. See [Drive export](../docs/03-architecture/drive_export.md).
@@ -72,8 +77,9 @@ for iOS needs Xcode on macOS.
 - [Common tests](shared/src/commonTest/kotlin/vault/local/README.md) run on
   the JVM; [JVM tests](shared/src/jvmTest/kotlin/vault/local/README.md) cover
   migrations of populated databases and historical signed bytes.
-- [Google Drive adapter tests](composeApp/src/androidUnitTest/kotlin/vault/drive/README.md)
-  run with the UI logic tests, without a phone.
+- [Google Drive](composeApp/src/androidUnitTest/kotlin/vault/drive/README.md) and
+  [account](composeApp/src/androidUnitTest/kotlin/vault/account/README.md) adapter
+  tests run with the UI logic tests, without a phone.
 - [Native PDF probes](composeApp/src/androidInstrumentedTest/kotlin/vault/pdf/README.md)
   and [PDF artifact checks](tools/README.md) need a device or emulator.
 - `BulkPerformanceTest.kt` compares timings between runs on one machine;

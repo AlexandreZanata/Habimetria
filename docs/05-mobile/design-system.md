@@ -74,6 +74,10 @@ new look extends the component instead of drawing its own.
   line; when one does not fit its half (long Room name, large font), both
   take the whole width with the main action on top. Labels are written to
   fit at 360 dp and 1.0x font scale; Room names are the exception.
+- `GoogleButton` (`vault.ui.account`) is the one exception to the rules above:
+  Google's [brand rules](https://developers.google.com/identity/branding-guidelines)
+  fix its colors in both appearances, its system sans font and the colored `G`.
+  Nothing else may copy it or write a color literal.
 - `PanelCard`, `RowsCard` with `ActionRow` and `RowDivider`, `FeaturedPanel`
   (at most one per screen).
 - `VaultTextField` with helper and error under the field, `DateField`,

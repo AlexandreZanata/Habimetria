@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         app.files.attach(openDocument)
         app.location.attach(askLocation)
         app.driveScreen.attach(askGoogle)
+        app.accountScreen.attach(this)
         val container = app.container
         container.startup.start(keepWizard = savedInstanceState != null)
         if (savedInstanceState == null) app.resumeDrive()
@@ -50,6 +51,7 @@ class MainActivity : ComponentActivity() {
         app.files.detach(openDocument)
         app.location.detach(askLocation)
         app.driveScreen.detach(askGoogle, closing = isFinishing)
+        app.accountScreen.detach(this, closing = isFinishing)
         super.onDestroy()
     }
 

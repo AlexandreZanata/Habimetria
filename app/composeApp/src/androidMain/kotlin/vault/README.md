@@ -1,8 +1,8 @@
 # Android app
 
 - [HabimetriaApp.kt](HabimetriaApp.kt): the process: one `AppContainer` that
-  survives rotation, the camera, the file picker and the Drive export, which
-  the upload job uses without the interface.
+  survives rotation, the camera, the file picker, the optional account and the
+  Drive export, which the upload job uses without the interface.
 - [MainActivity.kt](MainActivity.kt): the window only; lends launchers to the
   adapters below.
 
@@ -42,6 +42,26 @@ permissions and service are in
   the queue, also with the app closed.
 
 Its [tests](../../../androidUnitTest/kotlin/vault/drive/README.md) run on the
+computer.
+
+The optional account, the platform half of `vault.account`
+([contract](../../../../../../docs/03-architecture/google_sign_in.md)). Its
+permission is in
+[androidAccount/AndroidManifest.xml](../../../androidAccount/AndroidManifest.xml),
+merged only when the build configures the account:
+
+- [account/AndroidGoogleEntry.kt](account/AndroidGoogleEntry.kt): asks Google who
+  the person is, through Credential Manager.
+- [account/GoogleSignInScreen.kt](account/GoogleSignInScreen.kt): over which
+  Activity Google's screen opens, also after a rotation.
+- [account/GoogleChoice.kt](account/GoogleChoice.kt): makes Google forget who
+  entered here.
+- [account/GoogleProblems.kt](account/GoogleProblems.kt): Android's failures in the
+  words of the app; the only log, without account or token.
+- [account/PhoneLabel.kt](account/PhoneLabel.kt): maker and model, for the list of
+  phones.
+
+Its [tests](../../../androidUnitTest/kotlin/vault/account/README.md) run on the
 computer.
 
 Report drawing, from the platform-neutral plan in `:shared`

@@ -1,14 +1,17 @@
 package vault.ui.settings
 
+import vault.ui.account.AccountStrings
+import vault.ui.account.EntryStrings
+
 internal class HelpTopic(val question: String, val answer: String)
 
 internal class HelpSection(val title: String, val topics: List<HelpTopic>)
 
 // Short answers to what people really ask. They describe the app as it is
 // and never promise legal effect. `withDrive`: this phone offers saving in
-// the user's own Google Drive.
+// the user's own Google Drive. `withAccount`: it offers the optional account.
 internal object HelpStrings {
-    fun sections(withDrive: Boolean) = listOf(
+    fun sections(withDrive: Boolean, withAccount: Boolean) = listOfNotNull(
         HelpSection(
             "Fazer a vistoria",
             listOf(
@@ -90,6 +93,7 @@ internal object HelpStrings {
                     "Vou trocar de celular. O que faço?",
                     "As vistorias não vão junto. Antes de trocar, compartilhe o PDF de cada vistoria concluída e guarde fora do celular" +
                         (if (withDrive) ", ou salve no seu Google Drive. " else ". ") +
+                        (if (withAccount) "Entrar na Conta do Habimetria no celular novo não traz as vistorias. " else "") +
                         "Desinstalar o aplicativo apaga tudo o que está neste celular. Para fazer a saída com as fotos antigas ao lado, " +
                         "você precisa do celular em que fez a entrada.",
                 ),
@@ -100,14 +104,22 @@ internal object HelpStrings {
                 ),
             ),
         ),
+        HelpSection("Sua conta", listOf(account(withDrive))).takeIf { withAccount },
+    )
+
+    private fun account(withDrive: Boolean) = HelpTopic(
+        "Para que serve a ${AccountStrings.name}?",
+        "${EntryStrings.onlyIdentifies} ${EntryStrings.whatFor} É opcional: sem ela, o aplicativo funciona do mesmo jeito. " +
+            (if (withDrive) "Ela também não liga o Google Drive, que tem a sua própria conexão. " else "") +
+            "Para entrar, sair ou excluir a conta, abra Ajustes e toque em ${AccountStrings.name}.",
     )
 
     // Also says how to stop it and how to delete what is there.
     private val googleDrive = HelpTopic(
         "Como funciona o Google Drive no aplicativo?",
         "É opcional e nada é enviado sem você pedir. Abra a vistoria concluída, toque em Salvar no Google Drive e escolha " +
-            "só o PDF ou o PDF e as fotos originais. Os arquivos vão direto deste celular para a sua conta, na pasta Habimetria. " +
-            "O Habimetria não recebe nada e o aplicativo não vê seus outros arquivos. " +
+            "só o PDF ou o PDF e as fotos originais. Os arquivos vão direto deste celular para a sua Conta do Google, na pasta Habimetria. " +
+            "O Habimetria não recebe esses arquivos e o aplicativo não vê os outros que você tem lá. " +
             "Os arquivos servem para guardar e abrir em outro lugar: o aplicativo não traz a vistoria de volta a partir deles. " +
             "Para parar, abra Ajustes, toque em Google Drive e em Desconectar. " +
             "Para apagar o que já foi salvo, use o próprio Google Drive.",

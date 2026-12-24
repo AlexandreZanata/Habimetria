@@ -30,9 +30,26 @@ require(privacyPolicyUrl.isEmpty() || Regex("https://[A-Za-z0-9._~:/?#@!$()*+,;=
     "vault.privacyPolicyUrl must be an https address"
 }
 
-// Saving Reports in the user's Google Drive. Off, the app asks for no network
-// permission: docs/05-mobile/toolchain.md, "Google Drive".
+// Saving Reports in the user's Google Drive, with its permissions and its job:
+// docs/05-mobile/toolchain.md, "Google Drive".
 val googleDrive = buildValue("vault.googleDrive", "true").toBooleanStrict()
+
+// The optional account. Both values are public and belong to the owner, so
+// there is no default; without them the app has no account and nothing that
+// mentions it: docs/05-mobile/toolchain.md, "Optional account".
+val accountValues = listOf("vault.accountOrigin", "vault.googleServerClientId").associateWith { buildValue(it, "").trim() }
+val withAccount = accountValues.values.all { it.isNotEmpty() }
+require(withAccount || accountValues.values.all { it.isEmpty() }) {
+    "The optional account needs both values. Missing: " + accountValues.filterValues { it.isEmpty() }.keys.joinToString()
+}
+val accountOrigin = accountValues.getValue("vault.accountOrigin")
+val googleServerClientId = accountValues.getValue("vault.googleServerClientId")
+require(!withAccount || Regex("https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?").matches(accountOrigin)) {
+    "vault.accountOrigin must be an https origin in lower case, without a path and without a final slash"
+}
+require(!withAccount || Regex("[0-9]+-[a-z0-9]+\\.apps\\.googleusercontent\\.com").matches(googleServerClientId)) {
+    "vault.googleServerClientId must be the id of the Web client, which ends in .apps.googleusercontent.com"
+}
 
 kotlin {
     androidTarget()
@@ -57,11 +74,12 @@ kotlin {
             implementation(libs.play.services.auth)
             implementation(libs.coroutines.play.services)
             implementation(libs.ktor.client.android)
+            implementation(libs.credentials)
+            implementation(libs.credentials.play.services)
+            implementation(libs.googleid)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
-        }
-        androidUnitTest.dependencies {
             implementation(libs.coroutines.test)
             implementation(libs.ktor.client.mock)
         }
@@ -82,6 +100,8 @@ android {
         // a second bytecode level into a Kotlin-only module.
         resValue("string", "privacy_policy_url", privacyPolicyUrl)
         resValue("bool", "google_drive", googleDrive.toString())
+        resValue("string", "account_origin", accountOrigin)
+        resValue("string", "google_server_client_id", googleServerClientId)
     }
     // Library texts in other languages would only add download size.
     androidResources { localeFilters += listOf("en", "pt", "pt-rBR") }
@@ -114,10 +134,12 @@ android {
     }
 }
 
-// The permissions and the upload job exist only in builds with the feature.
+// Each feature brings its own permissions, and the Drive its upload job. A
+// build with neither has no network permission.
 androidComponents {
     onVariants { variant ->
         if (googleDrive) variant.sources.manifests.addStaticManifestFile("src/androidDrive/AndroidManifest.xml")
+        if (withAccount) variant.sources.manifests.addStaticManifestFile("src/androidAccount/AndroidManifest.xml")
     }
 }
 
@@ -129,6 +151,12 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
     val policy = if (privacyPolicyUrl.isNotEmpty()) "privacy policy: $privacyPolicyUrl" else
         "NO PRIVACY POLICY ADDRESS: set vault.privacyPolicyUrl before a store upload"
     val drive = if (googleDrive) "ON: the OAuth client of this application id and signature must exist, see store/google_drive_setup.md" else
-        "OFF: built without it and without network permissions"
-    doLast { println("$task: release build is $state.\n$task: $policy.\n$task: Google Drive is $drive.") }
+        "OFF: built without it, its permissions and its upload job"
+    val account = if (withAccount) "ON at $accountOrigin: the service and both OAuth clients must exist, see store/google_drive_setup.md" else
+        "OFF: set vault.accountOrigin and vault.googleServerClientId to offer it"
+    val network = if (googleDrive || withAccount) "the app may use the internet" else "the app has NO network permission"
+    doLast {
+        println("$task: release build is $state.\n$task: $policy.\n$task: Google Drive is $drive.")
+        println("$task: optional account is $account.\n$task: $network.")
+    }
 }

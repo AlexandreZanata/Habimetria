@@ -28,8 +28,7 @@ object SettingsStrings {
 
     const val yourReports = "Seus relatórios"
 
-    const val account = "Conta"
-    const val accountSupporting = "Entrar, criar conta e ver os aparelhos conectados."
+    const val yourAccount = "Sua conta"
 
     const val about = "Sobre o aplicativo"
     const val help = "Ajuda"

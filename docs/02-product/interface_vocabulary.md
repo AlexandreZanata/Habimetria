@@ -22,6 +22,8 @@ codes and file formats do not change; this is presentation only.
 | Report | `relatório`, `PDF` | |
 | Package | `arquivos para conferência (ZIP)` | pacote, manifesto |
 | Copy in the [Google Drive](google_drive.md) | `Salvo no Google Drive`, always in full | `Drive`, backup, cópia de segurança |
+| [Optional account](optional_account.md) | `Conta do Habimetria`, `Sair da conta`, `Excluir conta`, `Encerrar acesso` | login, backup, sincronizar, nuvem |
+| Google Account | `Conta do Google` | |
 
 `Lacre` appears in the finish confirmation, in `Ajuda` and in the PDF, where
 `LACRADA NO DISPOSITIVO` states that the seal is local. Digests, receipts,

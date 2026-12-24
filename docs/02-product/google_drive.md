@@ -36,7 +36,7 @@ Habimetria/
 ## Connecting
 
 One screen comes before Google's own: what will be saved and where, that the
-app only reaches files it created there, that Habimetria receives nothing, a
+app only reaches files it created there, that Habimetria does not receive them, a
 link to the privacy policy when it is published, and `Conectar`. It opens from
 the concluded page or from `Ajustes` > `Google Drive`, never at launch.
 Refusing changes nothing else in the app.
@@ -99,4 +99,6 @@ learns it from a sending that failed: showing the page asks nothing of Google.
 - The app never shares a Drive folder with anyone.
 - Phones without Google services do not show the feature. Sharing the PDF to
   the Drive app keeps working everywhere.
-- The name is always written in full: `Google Drive`.
+- The name is always written in full: `Google Drive`. The account it uses is the
+  `Conta do Google`, never `sua conta` alone: the
+  [optional account](optional_account.md) is another thing.
