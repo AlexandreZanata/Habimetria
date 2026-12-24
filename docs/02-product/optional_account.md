@@ -46,7 +46,8 @@ access refused in the middle is first renewed: only a refused renewal ends the s
 
 `Verificar` renews the session, and only that answer says how the deletion
 [ended](../03-architecture/account_deletion.md#in-the-app). Opening the page does the
-same, also after the app was closed. The person reads one of these:
+same, also after the app was closed. The person reads one of these, also when they left
+the page before the answer came:
 
 | The renewal says | What the person reads |
 |---|---|

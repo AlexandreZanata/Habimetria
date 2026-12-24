@@ -4,8 +4,16 @@ import vault.account.GoogleAnswer
 import vault.ui.components.NoticeKind
 
 // How the last thing asked ended, in words. `offersRetry`: reading the
-// account again is what helps.
-data class AccountNews(val text: String, val kind: NoticeKind, val offersRetry: Boolean = false)
+// account again is what helps. `aboutDeletion`: how a deletion ended.
+data class AccountNews(
+    val text: String,
+    val kind: NoticeKind,
+    val offersRetry: Boolean = false,
+    val aboutDeletion: Boolean = false,
+)
+
+internal val DELETED = AccountNews(DeletionStrings.done, NoticeKind.SUCCESS, aboutDeletion = true)
+internal val NOT_DELETED = AccountNews(DeletionStrings.notDone, NoticeKind.WARNING, aboutDeletion = true)
 
 // The saved access is there and will never open: only erasing it helps.
 internal val UNREADABLE_CODES = setOf("storage_unavailable", "origin_mismatch")
@@ -16,8 +24,8 @@ internal val ENDED_CODES = setOf("authentication_required", "sign_in_required", 
 // Only who had asked to delete the account needs to know more than the page
 // says: whether it still exists, or that nobody can tell any more.
 internal fun endedNews(code: String, pages: AccountPages): AccountNews? = when (code) {
-    "account_not_deleted" -> AccountNews(DeletionStrings.endedBefore, NoticeKind.WARNING)
-    "deletion_unprovable" -> AccountNews(DeletionStrings.unprovable(pages.deletion), NoticeKind.WARNING)
+    "account_not_deleted" -> AccountNews(DeletionStrings.endedBefore, NoticeKind.WARNING, aboutDeletion = true)
+    "deletion_unprovable" -> AccountNews(DeletionStrings.unprovable(pages.deletion), NoticeKind.WARNING, aboutDeletion = true)
     else -> null
 }
 

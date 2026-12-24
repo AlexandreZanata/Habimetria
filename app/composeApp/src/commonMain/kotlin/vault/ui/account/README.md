@@ -14,6 +14,7 @@ State, which lives as long as the process:
 - [AccountState.kt](AccountState.kt): What the screen shows and does.
 - [AccountPhase.kt](AccountPhase.kt): Which screen it is and what is being done.
 - [AccountNews.kt](AccountNews.kt): How the last thing asked ended, in words.
+- [VisitNews.kt](VisitNews.kt): To which opening of the screen that is said.
 - [AccountTraces.kt](AccountTraces.kt): What the account leaves on the phone, for
   the full erase, also in builds without the account.
 - [AccountOffer.kt](AccountOffer.kt): Whether other screens mention the account.

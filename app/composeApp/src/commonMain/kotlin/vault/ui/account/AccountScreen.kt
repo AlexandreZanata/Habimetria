@@ -32,6 +32,7 @@ fun AccountScreen(container: AppContainer) {
     val visit = rememberSaveable { newLocalId("account") }
     LaunchedEffect(state, visit) { state.open(visit) }
     val news = state.newsFor(visit)
+    LaunchedEffect(state, news) { if (news != null) state.shown(news) }
     when (val phase = state.phase) {
         AccountPhase.Opening -> OpeningAccount(state, news)
         AccountPhase.Out -> EntryPage(account, news, ended = false, withDrive = container.drive != null)

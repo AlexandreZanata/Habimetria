@@ -39,8 +39,8 @@ class AccountState internal constructor(
         private set
     var work by mutableStateOf<AccountWork?>(null)
         private set
-    private var news by mutableStateOf<AccountNews?>(null)
-    private var visit by mutableStateOf<String?>(null)
+    private val told = VisitNews()
+    private var news by told::news
     private var job: Job? = null
 
     // Something of the account is saved on this phone, even if unusable.
@@ -50,16 +50,14 @@ class AccountState internal constructor(
     // The phone in the hand, in the list of phones.
     val thisPhone = sessions.currentSession
 
-    // `visit` names one opening of the screen. A recreated screen keeps its
-    // name and what was being said; a new one starts by reading again.
+    // `visit` names one opening of the screen.
     fun open(visit: String) {
-        if (visit == this.visit) return
-        this.visit = visit
-        if (work == null) reload()
+        if (told.arrive(visit) && work == null) reload()
     }
 
-    // What was said to an earlier visit is not said to the next one.
-    fun newsFor(visit: String): AccountNews? = news.takeIf { visit == this.visit }
+    fun newsFor(visit: String): AccountNews? = told.of(visit)
+
+    fun shown(news: AccountNews) = told.shown(news)
 
     fun reload() = run(AccountWork.OPENING) { if (sessions.hasSavedSession()) read() else out(null) }
 
@@ -95,9 +93,9 @@ class AccountState internal constructor(
     }
 
     fun signOut() = run(AccountWork.LEAVING) {
-        val told = sessions.logout().remoteRevoked
+        val serverKnows = sessions.logout().remoteRevoked
         out(
-            if (told) AccountNews(AccountStrings.signedOut, NoticeKind.SUCCESS)
+            if (serverKnows) AccountNews(AccountStrings.signedOut, NoticeKind.SUCCESS)
             else AccountNews(AccountStrings.signedOutHereOnly, NoticeKind.WARNING),
         )
         google.forget()
@@ -135,17 +133,17 @@ class AccountState internal constructor(
         out(null)
         phase = AccountPhase.Opening
         saved = false
-        visit = null
+        told.reset()
     }
 
     private suspend fun read() {
         phase = AccountPhase.In(sessions.profile())
         phones = sessions.devices()
-        if (sessions.takeDeletionDenial()) news = AccountNews(DeletionStrings.notDone, NoticeKind.WARNING)
+        if (sessions.takeDeletionDenial()) news = NOT_DELETED
     }
 
     private suspend fun deleted() {
-        out(AccountNews(DeletionStrings.done, NoticeKind.SUCCESS))
+        out(DELETED)
         google.forget()
     }
 

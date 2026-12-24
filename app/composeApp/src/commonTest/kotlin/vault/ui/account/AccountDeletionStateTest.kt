@@ -100,6 +100,22 @@ class AccountDeletionStateTest {
         assertEquals(0, google.forgets)
     }
 
+    // Nothing else remembers how it ended, so it waits for who reads it.
+    @Test
+    fun theEndOfADeletionWaitsForTheNextVisit() {
+        for ((deleted, text) in listOf(true to DeletionStrings.done, false to DeletionStrings.endedBefore)) insideTest {
+            service.vault.record = service.saved().copy(deletionAsked = true)
+            if (deleted) service.exists = false else service.sessionLives = false
+            open("left before the answer")
+            open("next")
+            assertEquals(text, text("next"))
+            state.shown(assertNotNull(state.newsFor("next")))
+            open("another")
+            assertNull(text("another"), "read already")
+            assertEquals(AccountPhase.Out, state.phase)
+        }
+    }
+
     // The doubt ends one day, without an answer.
     @Test
     fun afterTheEndOfTheSessionNobodyKnows() = insideTest {
