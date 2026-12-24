@@ -12,14 +12,13 @@ func (h *AccountHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		accountError(w, 503, "verification_unavailable")
 		return
 	}
-	a := r.Context().Value(accountActorKey{}).(postgres.PanelActor)
-	err := h.Deletion.ByHolder(r.Context(), a.ID, h.Sources.Address(r))
+	err := h.Deletion.ByHolder(r.Context(), accountActor(r), h.Sources.Address(r))
 	if errors.Is(err, postgres.ErrHostedData) {
 		accountError(w, 409, "hosted_data")
 		return
 	}
 	if err != nil {
-		deviceError(w, err)
+		h.deviceError(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

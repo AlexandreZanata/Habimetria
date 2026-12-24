@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"vault/internal/service"
 )
 
 func TestSecurityHeadersPresent(t *testing.T) {
@@ -28,6 +30,7 @@ func TestSecurityHeadersPresent(t *testing.T) {
 
 func TestRouterWiresPrivateResourcesAndPanel(t *testing.T) {
 	router := NewRouter(Deps{
+		Health: service.NewHealth(stubPinger{}),
 		Guard: func(scope string, _ http.HandlerFunc) http.HandlerFunc {
 			return func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("X-Test-Scope", scope)

@@ -22,19 +22,22 @@ session instead, because who is entering cannot end one by hand.
 Refresh locks User then family, checks current role/status, device binding and
 server expiry, consumes the current digest and inserts the next pair atomically.
 Each rotation invalidates earlier family access. Reuse of any spent digest
-commits revocation of the entire family before returning a neutral 401. A second
+commits revocation of the entire family before returning `401 session_ended`. A second
 concurrent consume can therefore invalidate the first response; clients serialize
 refresh and never retry an ambiguous response with the old secret. Other devices
 and Users retain their own authority. Expiry/rotation exhaustion also deny access.
 Password reset and credential/role/status/email changes revoke every User family.
 A renewal writes an access record and counts as use of an account with Google. Deleting
-the account removes its families; a renewal that waited for the deletion is 401.
+the account removes its families; a renewal that waited for the deletion is the
+neutral 401. Signing out ends the family that asked, also when a renewal replaced its
+access in the meantime.
 
 Migration `0014_account_device_sessions.sql` stores device families, spent
 refresh digests and a family link on API access. Current audience, User and family
 are checked on every request. Revocation deletes family access immediately for
 subsequent requests. Consumed digests remain until family expiry for replay
-detection; bounded cleanup deletes expired families and cascades their digests.
+detection; bounded cleanup on entry and renewal, and the daily command, delete expired
+families and cascade their digests.
 Privacy inventory covers identifiers, labels and server activity times; no lawful
 retention duration is invented. Rollback disables device issuance, retains current
 schema/consumer for outstanding sessions and never converts refresh into cookies.
@@ -51,8 +54,11 @@ authentication limits apply. GET `/account/sessions` and DELETE
 `/account/sessions/{id}` require a current API bearer and scope to its User.
 Current-access logout revokes the linked family; legacy access logout is retained.
 Own already-revoked session deletion is idempotent; foreign/unknown IDs are 404.
-JSON body/media/known-field bounds and no-store errors follow C10. Invalid refresh
-is neutral 401, malformed metadata 400, technical session cap 409 and outages 503.
+JSON body/media/known-field bounds and no-store errors follow C10. Malformed metadata
+is 400, technical session cap 409 and outages 503. A refresh that is unknown, or comes
+from another device, is `401 authentication_required`. One whose family ended while the
+account exists is `401 session_ended`: whoever has that secret held the session, so this
+reveals nothing new.
 
 ## Native storage and interruption contract
 
@@ -101,7 +107,9 @@ Device/iOS runtime and owner release acceptance remain separately unverified.
 
 `service/account/device_tokens.go`, `device_sessions.go` and their README index
 the service/tests. PostgreSQL `device_access.go`, `device_login.go`,
-`device_rotation.go`, `device_controls.go` own locks/issuance/rotation/controls;
-existing access/password-reset stores apply family revocation. HTTP
-`account_devices.go`, `account_devices_integration_test.go` bind/test the classified
-JSON surface. `internal/privacy/device_fields.go` registers personal-data purposes.
+`device_rotation.go`, `device_controls.go` own locks/issuance/rotation/controls and
+`account_authority.go` the session behind a request; existing access/password-reset
+stores apply family revocation. HTTP `account_devices.go`,
+`account_devices_integration_test.go`, `account_sign_out_integration_test.go` and
+`account_ended_integration_test.go` bind/test the classified JSON surface.
+`internal/privacy/device_fields.go` registers personal-data purposes.

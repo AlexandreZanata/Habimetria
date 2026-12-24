@@ -104,7 +104,7 @@ func TestEntryAgainstDeletionIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	deleted := make(chan error, 1)
-	go func() { deleted <- f.deletion().ByHolder(f.ctx, first.User, address) }()
+	go func() { deleted <- f.deletion().ByHolder(f.ctx, holder(first), address) }()
 	f.waiting(t, 1)
 	var second account.DevicePair
 	entered := make(chan error, 1)
@@ -130,7 +130,7 @@ func TestEntryAgainstDeletionIntegration(t *testing.T) {
 	// The entry wins, or loses, at random: a session never survives its account.
 	for i := range 8 {
 		var pair account.DevicePair
-		current := f.text(t, `SELECT user_id::text FROM account_google_identities`)
+		current := f.session(t, f.text(t, `SELECT user_id::text FROM account_google_identities`))
 		results := together(
 			func() (err error) {
 				pair, err = entry.Enter(f.ctx, "sub-1", fmt.Sprint("race", i), device(), address)

@@ -26,14 +26,14 @@ func TestKeyRotation(t *testing.T) {
 	}
 	server.set(publish("max-age=3600", published("two", secondKey())))
 	clock.advance(time.Minute - time.Second)
-	if err := verify("two"); err != ErrRejected || server.fetches.Load() != 1 {
+	if err := verify("two"); !errors.Is(err, ErrRejected) || server.fetches.Load() != 1 {
 		t.Fatalf("within the minute: error %v, %d fetches", err, server.fetches.Load())
 	}
 	clock.advance(time.Second)
 	if err := verify("two"); err != nil || server.fetches.Load() != 2 {
 		t.Fatalf("after the minute: error %v, %d fetches", err, server.fetches.Load())
 	}
-	if err := verify("one"); err != ErrRejected || server.fetches.Load() != 2 {
+	if err := verify("one"); !errors.Is(err, ErrRejected) || server.fetches.Load() != 2 {
 		t.Fatalf("key no longer published: error %v, %d fetches", err, server.fetches.Load())
 	}
 }
@@ -47,7 +47,7 @@ func TestConcurrentUnknownKeysShareOneFetch(t *testing.T) {
 		var callers sync.WaitGroup
 		for range 40 {
 			callers.Go(func() {
-				if _, err := v.Verify(t.Context(), token, vectorNonce); err != want {
+				if _, err := v.Verify(t.Context(), token, vectorNonce); !errors.Is(err, want) {
 					t.Errorf("error %v, want %v", err, want)
 				}
 			})

@@ -60,7 +60,7 @@ func (h *AccountHandler) limit(w http.ResponseWriter, r *http.Request, email str
 		return false
 	}
 	if err != nil {
-		accountError(w, 503, "verification_unavailable")
+		h.unavailable(w, r, err, "verification_unavailable")
 		return false
 	}
 	return true

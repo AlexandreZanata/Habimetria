@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -14,9 +15,11 @@ func (s *AccountStore) RotateDevice(ctx context.Context, digest []byte, device s
 	if err != nil {
 		return grant, panelMissing(err)
 	}
-	denied := false
+	var denied error
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := deviceUser(ctx, tx, grant.User); err != nil {
+		if err := deviceUser(ctx, tx, grant.User); errors.Is(err, ErrNotFound) {
+			return endedDevice(ctx, tx, grant.ID)
+		} else if err != nil {
 			return err
 		}
 		var actual string
@@ -27,8 +30,12 @@ func (s *AccountStore) RotateDevice(ctx context.Context, digest []byte, device s
 			Scan(&actual, &live, &unexpired, &generation, &grant.Expires); err != nil {
 			return panelMissing(err)
 		}
-		if !live || actual != device {
-			denied = true
+		if actual != device {
+			denied = ErrNotFound
+			return nil
+		}
+		if !live {
+			denied = ErrSessionEnded
 			return nil
 		}
 		var used bool
@@ -46,8 +53,9 @@ func (s *AccountStore) RotateDevice(ctx context.Context, digest []byte, device s
 			reason = "rotation_limit"
 		}
 		if reason != "" {
-			denied = true
-			return revokeDevice(ctx, tx, grant.ID, reason)
+			denied = ErrSessionEnded
+			_, err := revokeDevice(ctx, tx, grant.ID, reason)
+			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE account_refresh_tokens SET used_at=clock_timestamp() WHERE token_hash=$1`, digest); err != nil {
 			return fmt.Errorf("consume device refresh: %w", err)
@@ -67,8 +75,22 @@ func (s *AccountStore) RotateDevice(ctx context.Context, digest []byte, device s
 		return pruneDeviceFamilies(ctx, tx)
 	})
 	// A reused proof must commit revocation, never roll it back with the denial.
-	if err == nil && denied {
-		err = ErrNotFound
+	if err == nil {
+		err = denied
 	}
 	return grant, err
+}
+
+// endedDevice answers for a User that cannot hold a session. A deletion takes
+// the sessions with it, so one that is still here belongs to an account that
+// still exists, for example suspended.
+func endedDevice(ctx context.Context, tx pgx.Tx, id string) error {
+	var kept bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM account_device_sessions WHERE id=$1)`, id).Scan(&kept); err != nil {
+		return fmt.Errorf("look for ended device session: %w", err)
+	}
+	if kept {
+		return ErrSessionEnded
+	}
+	return ErrNotFound
 }

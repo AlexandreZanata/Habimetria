@@ -50,7 +50,8 @@ was forgotten, and refuses the default database of `infra/docker-compose.yml`: s
 - When `TRUSTED_PROXY` is empty the server logs a warning at the start: everybody
   behind the proxy counts as one source, which reaches the limit of 150 attempts in
   15 minutes and records the address of the proxy instead of the one of the person.
-- It must not log request bodies or the `Authorization` header.
+- It must not log request bodies or the `Authorization` header. A log with addresses,
+  of the proxy or of the database, is erased within six months.
 
 The server needs to reach `www.googleapis.com` over HTTPS to read Google's keys. While
 it cannot and has no valid key in memory, entries answer `503`. Sessions that already
@@ -60,7 +61,20 @@ exist, sign-out and deletion do not depend on Google.
 
 - `/healthz` answers `200` while the process runs and says `unreachable` when the
   database does not answer. The reason goes only to the log.
-- `/readyz` answers `503` in that case. Use it for monitoring.
+- `/readyz` answers `503` in that case. Use it for monitoring, and `/healthz` to decide
+  whether to restart the process: a restart does not bring the database back.
+- `/api/v1/ping` also answers `503` in that case, so that the app does not spend a
+  renewal that nobody can answer.
+
+Each request ends after 10 seconds, before the app and the proxy give up, and a command
+after 5 minutes: a database that stopped answering gives `503` or exit 1. There is no
+`statement_timeout`, because the end of the request cancels its statement.
+
+The log has one line a minute, at most, for each route and cause of a `503`, and for each
+rule by which a Google token was refused: `POST /api/v1/account/sessions/google: google
+identity rejected: audience`. Many of these at once usually mean a wrong client id. No
+line has data of a person. PostgreSQL runs with `log_error_verbosity=terse`, because its
+own errors quote the refused row.
 
 Migrations run at the start, before the server listens.
 
@@ -72,8 +86,9 @@ and exit codes: [its README](../../backend/cmd/account-delete/README.md).
 | When | Command |
 |---|---|
 | A person asks by e-mail | `find -email ADDRESS`, confirm, then `erase -id ID` |
-| Every day | `inactive -months 24`, which also ends access records older than six months |
-| At least every hour | `deleted`, kept apart from the backups |
+| A person asks for the data | `find -email ADDRESS`, confirm, then `export -id ID` and send it to the address of the account |
+| Every day | `inactive -months 24`, which also ends access records older than six months, phones whose 30 days ended and expired counters |
+| At least every hour | `deleted`, added to the list kept apart from the backups |
 | After a restore | `replay -file FILE` |
 
 Exit 3 of `inactive` means that some account needs a decision: hosted data or a team
@@ -82,22 +97,27 @@ role. Alert on every exit other than 0.
 ## Backups and restore
 
 Backups hold e-mails and access records. Keep them encrypted and at most 30 days,
-which is what the privacy policy says.
+which is what the privacy policy says, also while new ones fail. Make them with
+`pg_dump -Fc`, never from the volume, which may still have erased rows.
 
-A failed `deleted` must never replace the last good list:
+The list of deletions only grows. A failed `deleted` or a restored database, which
+does not know the last ones, must never shorten it:
 
 ```sh
-account-delete deleted > deleted.new && mv deleted.new deleted.txt
+account-delete deleted > deleted.new &&
+  sort -u deleted.new deleted.txt > deleted.all && mv deleted.all deleted.txt
 ```
 
 To restore:
 
-1. stop the service, so that nobody enters a copy that still has deleted accounts;
-2. restore the database;
+1. close the service to everybody, so that nobody enters a copy that still has deleted
+   accounts, stop the scheduled commands and keep another copy of `deleted.txt`;
+2. restore into an **empty** database of the same owner, all or nothing:
+   `pg_restore --exit-on-error --single-transaction -d DATABASE FILE.dump`;
 3. run `account-delete replay -file deleted.txt`. It brings the copy to the version
    of the program and refuses an empty or cut file. When nobody was ever deleted the
    list is empty and there is nothing to replay;
-4. start the service only after exit 0.
+4. open the service and the schedule only after exit 0. Exit 3 names what is missing.
 
 Deletions made after the last list was written are lost with the database, for at
 most the interval between two lists. A session that ended after the copy was made
@@ -107,16 +127,32 @@ every session before opening:
 
 ## To stop offering the account
 
-Close the route in the proxy or stop the service. Local work in the app continues. Keep
-the database: deletions, the audit and the access records stay under their own terms.
-Migration `0015` is not reversed.
+For a while: close the route in the proxy. Local work in the app continues. The
+database, the daily and the hourly command go on, because the promised terms do too.
+
+For good, the terms promise a notice and the end of the data:
+
+1. announce the date in the app and on the site, and close the entry on that date;
+2. erase every account that is left, repeating for each id that the query returns:
+   `SELECT id FROM users WHERE deleted_at IS NULL AND panel_role='user'`, with
+   `account-delete erase -id ID`. Exit 3 needs a decision;
+3. keep the daily command for six months, until `account_access_records` is empty;
+4. then remove the database, its volume, the list of deletions and every copy.
+
+Migrations `0015` and `0016` are not reversed.
 
 ## Checks
 
-- `cmd/api/surface_account_test.go`: what each surface answers and opens;
+- `cmd/api/surface_account_test.go`: what each surface answers and opens, and the
+  deadline of `deadline.go`;
 - `internal/httpapi/account_router_test.go`: the exact inventory of the routes;
 - `internal/config/account_surface_test.go`: every refusal of the variables;
-- `cmd/account-delete/run_test.go` and `replay_test.go`: the commands.
+- `internal/httpapi/account_outage_integration_test.go` and `account_failure_test.go`:
+  what the app and the log get when something is down;
+- `internal/store/postgres/restore_test.go`: every table comes back from a copy;
+- `internal/service/account/expired_rows_integration_test.go`: the daily command;
+- `cmd/account-delete/run_test.go`, `replay_test.go` and `export_test.go`: the commands;
+- `infra/test/account_care_test.py`: the schedule of `infra/account`.
 
 Running it on a real server, the proxy, the backups and the first real entry are
 operator steps, not proved by these tests.

@@ -16,9 +16,18 @@ import (
 
 var ErrInput = errors.New("invalid panel input")
 
-type Service struct{ store *postgres.PanelStore }
+// Service holds the key of its attempt counters, which is never stored: all the
+// addresses of the Internet are few enough to undo a digest without a key.
+type Service struct {
+	store    *postgres.PanelStore
+	counters [32]byte
+}
 
-func New(store *postgres.PanelStore) *Service { return &Service{store: store} }
+func New(store *postgres.PanelStore) *Service {
+	s := &Service{store: store}
+	rand.Read(s.counters[:])
+	return s
+}
 
 func token() string {
 	var bytes [32]byte

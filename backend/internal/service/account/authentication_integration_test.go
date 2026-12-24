@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"testing"
+	"time"
 
 	"vault/internal/accountproof"
 	"vault/internal/credential"
@@ -60,14 +61,21 @@ func TestAccessSessionIntegration(t *testing.T) {
 		position($1 in row_to_json(s)::text)>0 FROM account_access_sessions s`, api).Scan(&stored, &ttl, &raw); err != nil || !ttl || raw || !bytes.Equal(stored, digest) {
 		t.Fatal("unsafe token persistence", err)
 	}
-	if err = auth.Logout(f.ctx, api, address); err != nil {
+	if err = auth.Logout(f.ctx, actor, address); err != nil {
 		t.Fatal(err)
 	}
-	if err = auth.Logout(f.ctx, api, address); err != nil {
+	if err = auth.Logout(f.ctx, actor, address); err != nil {
 		t.Fatal("logout not idempotent", err)
 	}
-	if err = auth.Logout(f.ctx, "malformed", address); err != nil {
-		t.Fatal(err)
+	found, err := f.deletion().Find(f.ctx, "user@example.test")
+	if err != nil || found.LastAccess == nil || time.Since(*found.LastAccess) > time.Minute {
+		t.Error("the operator does not see the last access of a password account", found.LastAccess, err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM panel_audit WHERE event='signed_in'`); n != 1 {
+		t.Errorf("only the panel writes signed_in, found %d", n)
+	}
+	if n := f.count(t, `SELECT count(*) FROM account_access_records WHERE kind='sign_out'`); n != 1 {
+		t.Fatalf("one sign-out left %d records", n)
 	}
 	if _, err = auth.Session(f.ctx, api); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("revoked access survived", err)

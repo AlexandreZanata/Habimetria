@@ -27,6 +27,13 @@ func NewGoogleEntry(store *postgres.AccountStore, verifier GoogleVerifier) (*Goo
 	return &GoogleEntry{store, verifier}, nil
 }
 
+// refusedToken is the same as an unknown account for who asked, and keeps the
+// reason for the log.
+type refusedToken struct{ cause error }
+
+func (refusedToken) Error() string     { return postgres.ErrNotFound.Error() }
+func (e refusedToken) Unwrap() []error { return []error{postgres.ErrNotFound, e.cause} }
+
 // Enter opens a device session for the User of this Google Account. Address is
 // where the request came from, for the access record.
 func (s *GoogleEntry) Enter(ctx context.Context, idToken, nonce string, device Device, address string) (DevicePair, error) {
@@ -36,7 +43,7 @@ func (s *GoogleEntry) Enter(ctx context.Context, idToken, nonce string, device D
 	}
 	identity, err := s.verifier.Verify(ctx, idToken, nonce)
 	if errors.Is(err, googleidentity.ErrRejected) {
-		return DevicePair{}, postgres.ErrNotFound
+		return DevicePair{}, refusedToken{err}
 	}
 	if err != nil {
 		return DevicePair{}, unavailable{err}

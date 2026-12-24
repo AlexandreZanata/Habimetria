@@ -20,11 +20,12 @@ const (
 	exitDone    = 0
 	exitFailed  = 1 // stopped in the middle or before; run it again
 	exitUsage   = 2
-	exitRefused = 3 // it ran, and at least one account was not erased
+	exitRefused = 3 // it ran, and at least one account was not found or not erased
 )
 
 const usage = `usage:
   account-delete find -email ADDRESS
+  account-delete export -id ID
   account-delete erase -id ID
   account-delete inactive -months MONTHS
   account-delete deleted
@@ -35,6 +36,10 @@ var (
 	errUsage   = errors.New("invalid options")
 	errRefused = errors.New("not erased")
 )
+
+// workLimit ends a command that waits for a database that no longer answers, so
+// that scheduled runs do not pile up. What it did stays done.
+var workLimit = 5 * time.Minute
 
 type command func(ctx context.Context, d *account.Deletion, pool *pgxpool.Pool, output io.Writer) error
 
@@ -54,6 +59,8 @@ func run(ctx context.Context, args []string, output, problems io.Writer) int {
 		fmt.Fprintln(problems, "account-delete: DATABASE_URL is not set; nothing was erased")
 		return exitFailed
 	}
+	ctx, stop := context.WithTimeout(ctx, workLimit)
+	defer stop()
 	openCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	pool, err := postgres.Open(openCtx, database)
@@ -85,7 +92,7 @@ func parse(args []string) (command, error) {
 	switch args[0] {
 	case "find":
 		email = flags.String("email", "", "")
-	case "erase":
+	case "export", "erase":
 		id = flags.String("id", "", "")
 	case "inactive":
 		months = flags.Int("months", 0, "")
@@ -101,6 +108,8 @@ func parse(args []string) (command, error) {
 	switch {
 	case *email != "":
 		return find(*email), nil
+	case *id != "" && args[0] == "export":
+		return export(*id)
 	case *id != "":
 		return erase(*id)
 	case *months > 0:

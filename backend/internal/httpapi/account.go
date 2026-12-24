@@ -22,6 +22,7 @@ type AccountHandler struct {
 	Google         *account.GoogleEntry
 	Deletion       *account.Deletion
 	Sources        accountauth.Sources // the zero value trusts only the connection peer
+	failures       failureLog
 }
 
 type accountActorKey struct{}
@@ -44,22 +45,26 @@ func (h *AccountHandler) Guard(next http.Handler) http.Handler {
 			return
 		}
 		if err != nil {
-			accountError(w, 503, "verification_unavailable")
+			h.unavailable(w, r, err, "verification_unavailable")
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), accountActorKey{}, actor)))
 	})
 }
 
+// accountActor is who Guard let in, with the session that did it.
+func accountActor(r *http.Request) postgres.Authority {
+	return r.Context().Value(accountActorKey{}).(postgres.Authority)
+}
+
 func (h *AccountHandler) Profile(w http.ResponseWriter, r *http.Request) {
-	a := r.Context().Value(accountActorKey{}).(postgres.PanelActor)
+	a := accountActor(r)
 	writeJSON(w, 200, map[string]string{"id": a.ID, "email": a.Email, "name": a.Name})
 }
 
 func (h *AccountHandler) Logout(w http.ResponseWriter, r *http.Request) {
-	token, _ := accountauth.Bearer(r)
-	if err := h.Authentication.Logout(r.Context(), token, h.Sources.Address(r)); err != nil {
-		accountError(w, 503, "verification_unavailable")
+	if err := h.Authentication.Logout(r.Context(), accountActor(r), h.Sources.Address(r)); err != nil {
+		h.unavailable(w, r, err, "verification_unavailable")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -82,7 +87,7 @@ func (h *AccountHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		accountError(w, 503, "verification_unavailable")
+		h.unavailable(w, r, err, "verification_unavailable")
 		return
 	}
 	writeJSON(w, 202, map[string]string{"status": "verification_requested"})
@@ -110,7 +115,7 @@ func (h *AccountHandler) Verify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		accountError(w, 503, "verification_unavailable")
+		h.unavailable(w, r, err, "verification_unavailable")
 		return
 	}
 	writeJSON(w, 200, map[string]string{"status": "email_verified"})
@@ -132,7 +137,7 @@ func (h *AccountHandler) Login(w http.ResponseWriter, r *http.Request) {
 	if input.Device != nil {
 		pair, err := h.Authentication.LoginDevice(r.Context(), input.Email, input.Password, *input.Device, h.Sources.Address(r))
 		if err != nil {
-			deviceError(w, err)
+			h.deviceError(w, r, err)
 			return
 		}
 		writeJSON(w, 200, pair)
@@ -144,7 +149,7 @@ func (h *AccountHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		accountError(w, 503, "verification_unavailable")
+		h.unavailable(w, r, err, "verification_unavailable")
 		return
 	}
 	writeJSON(w, 200, map[string]any{"access_token": token, "token_type": "Bearer", "expires_in": account.AccessSeconds})

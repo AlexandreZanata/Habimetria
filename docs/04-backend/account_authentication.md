@@ -74,14 +74,16 @@ All responses are no-store; errors use `{error,code}` with stable safe codes.
   `token_type=Bearer`, `expires_in=900`; neutral 401 `authentication_required`.
 - GET `/api/v1/account/profile`: own `id,email,name`, without collection or
   fabricated legacy verification status. DELETE `/account/sessions/current`
-  under the same API base revokes the presented access and returns 204.
+  under the same API base ends the session of the presented access and returns 204.
   Repeating with revoked access is 401; the underlying revocation is idempotent.
 
 Invalid syntax/policy is 400 (`invalid_request` / `password_policy`), mixed
 transport 403, size 413, media type 415 and shared login/verification throttle
 429 (`too_many_attempts`, Retry-After 900). Infrastructure failures are 503
-`verification_unavailable`, without underlying errors. Login shares the panel's
-source/email counters; verification shares its source budget. Source is the
+`verification_unavailable`, without underlying errors; `httpapi/account_failure.go`
+logs their cause, which names no person. Login shares the panel's
+source/email counters; verification shares its source budget. The counters are kept
+under an HMAC whose key lives only in the process, so a restart begins them again. Source is the
 connection peer. Only a peer named in `TRUSTED_PROXY` may give another one, in a
 single valid `X-Real-IP`, and IPv6 counts by `/64`; every other forwarded header is
 ignored. The panel forms keep counting the connection peer.
@@ -113,15 +115,20 @@ a password **or** a Google identity and never a deleted one. The password entry 
 unchanged and refuses an absent password before it compares anything.
 
 Each entry, renewal, sign-out and deletion of these routes writes its access record in
-the same transaction, with the whole address of the source. Signing out of a session
-whose User can no longer hold one is `204`: that person has already left.
+the same transaction, with the whole address of the source. An entry through the API
+writes no `signed_in` audit fact, which would outlive the record; the panel still does.
+Signing out of a session whose User can no longer hold one is `204`: that person has
+already left.
 
-Files: `service/account/google_entry.go` and `deletion.go`; `store/postgres/google_entry.go`,
-`google_profile.go`, `account_deletion.go`, `account_deletion_lists.go` and
-`account_access_records.go`; `httpapi/account_google.go`, `account_deletion.go` and
+Files: `service/account/google_entry.go`, `deletion.go` and `failure_reason.go`;
+`store/postgres/google_entry.go`, `google_profile.go`, `account_authority.go`,
+`account_deletion.go`, `account_deletion_lists.go`, `account_export.go`,
+`account_access_records.go`, `expired_rows.go` and `failure_reason.go`;
+`httpapi/account_google.go`, `account_deletion.go`, `account_failure.go` and
 `account_router.go`. Tests over a real database, with a fake of Google in
-`httpapi/google_fixture_test.go`: `account_google_integration_test.go`; those of the
-service are in its README. Running only this part: [account service](account_service.md).
+`httpapi/google_fixture_test.go`: `account_google_integration_test.go` and
+`account_outage_integration_test.go`; those of the service are in its README.
+Running only this part: [account service](account_service.md).
 
 ## Runtime activation and file index
 

@@ -31,7 +31,7 @@ func accountSurface(cfg config.Config, pool *pgxpool.Pool) (http.Handler, error)
 	if cfg.TrustedProxy == "" {
 		log.Print("TRUSTED_PROXY is empty: behind a proxy, everybody counts as one source")
 	}
-	return httpapi.NewAccountRouter(service.NewHealth(pool), h), nil
+	return withDeadline(httpapi.NewAccountRouter(service.NewHealth(pool), h), accountDeadline), nil
 }
 
 // offerGoogle adds what both surfaces share: the deletion, the source behind a

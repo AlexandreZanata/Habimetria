@@ -2,6 +2,7 @@ package panel
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"errors"
 	"strings"
@@ -53,15 +54,21 @@ func (s *Service) Authenticate(ctx context.Context, email, password string) (str
 	return user, encoded, nil
 }
 
+// AllowAuthentication counts attempts by source and by e-mail. A restart begins
+// the count again, because its key goes with the process.
 func (s *Service) AllowAuthentication(ctx context.Context, ip, email string) error {
-	ipHash := sha256.Sum256([]byte("ip:" + ip))
-	if err := s.store.AllowLogin(ctx, ipHash[:], 150); err != nil {
+	if err := s.store.AllowLogin(ctx, s.counter("ip:"+ip), 150); err != nil {
 		return err
 	}
 	email, err := cleanEmail(email)
 	if err != nil {
 		return nil
 	}
-	emailHash := sha256.Sum256([]byte("email:" + strings.ToLower(email)))
-	return s.store.AllowLogin(ctx, emailHash[:], 10)
+	return s.store.AllowLogin(ctx, s.counter("email:"+strings.ToLower(email)), 10)
+}
+
+func (s *Service) counter(who string) []byte {
+	mac := hmac.New(sha256.New, s.counters[:])
+	mac.Write([]byte(who))
+	return mac.Sum(nil)
 }

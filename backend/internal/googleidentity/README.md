@@ -5,7 +5,9 @@ and grants no access: the store refuses the second use of a token and opens the
 session. Contract: [Google sign-in](../../../docs/03-architecture/google_sign_in.md).
 
 - `identity.go`: the verified identity, redacted in logs, and the two errors.
-  `ErrRejected` never tells the reason; `ErrUnavailable` means nothing was decided.
+  `ErrRejected` never tells who asks the reason; `ErrUnavailable` means nothing was decided.
+- `rejection.go`: which rule refused a token, for the operator's log only. It never
+  quotes the token.
 - `verifier.go`: algorithm, signature and time rules of one client id.
 - `claims.go`: issuer, audience, age, nonce, subject and e-mail rules, and the
   cleaning of e-mail and name.

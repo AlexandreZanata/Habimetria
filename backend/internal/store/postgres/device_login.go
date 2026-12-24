@@ -64,8 +64,5 @@ func openDevice(ctx context.Context, tx pgx.Tx, grant *DeviceGrant, access, refr
 	if err := deviceAccess(ctx, tx, grant, access, refresh); err != nil {
 		return err
 	}
-	if err := recordAccess(ctx, tx, grant.User, address, accessEntry); err != nil {
-		return err
-	}
-	return panelAudit(ctx, tx, grant.User, "signed_in", nil)
+	return recordAccess(ctx, tx, grant.User, address, accessEntry)
 }

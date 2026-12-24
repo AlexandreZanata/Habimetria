@@ -4,6 +4,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"vault/internal/config"
 	"vault/internal/store/postgres"
@@ -65,4 +66,59 @@ func TestSurfacesFromConfigurationIntegration(t *testing.T) {
 	if _, err := surface(ctx, google, pool); err == nil {
 		t.Error("the account surface started without a usable client id")
 	}
+}
+
+// A database that holds the request must not hold it for longer than the app waits.
+func TestAccountRequestsEndIntegration(t *testing.T) {
+	ctx, pool := testutil.Database(t)
+	if err := postgres.Apply(ctx, pool, migrations.FS); err != nil {
+		t.Fatal(err)
+	}
+	normal := accountDeadline
+	if normal >= 15*time.Second {
+		t.Error("the app gives up before the server:", normal)
+	}
+	accountDeadline = 300 * time.Millisecond
+	t.Cleanup(func() { accountDeadline = normal })
+	account, err := surface(ctx, config.Config{Environment: "development", APISurface: config.SurfaceAccount,
+		GoogleClientID: "123456789012-fixture0client0id.apps.googleusercontent.com"}, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hold, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = hold.Rollback(ctx) }()
+	if _, err := hold.Exec(ctx, `LOCK TABLE panel_login_limits`); err != nil {
+		t.Fatal(err)
+	}
+	answered := make(chan int, 1)
+	go func() {
+		out := httptest.NewRecorder()
+		r := httptest.NewRequest("POST", "/api/v1/account/sessions/refresh", strings.NewReader(`{"refresh_token":"x","device_id":"x"}`)).WithContext(ctx)
+		r.Header.Set("Content-Type", "application/json")
+		account.ServeHTTP(out, r)
+		answered <- out.Code
+	}()
+	select {
+	case code := <-answered:
+		if code != 503 {
+			t.Error("a request without a database answered", code)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the request waits as long as the database does")
+	}
+	// The server also stops waiting, or the locks would pile up behind it.
+	for range 100 {
+		var waiting int
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		if waiting == 0 {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Error("the abandoned statement still waits in the database")
 }

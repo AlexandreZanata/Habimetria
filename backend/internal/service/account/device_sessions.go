@@ -42,9 +42,9 @@ func (s *Authentication) Refresh(ctx context.Context, secret, device, address st
 func (s *Authentication) Devices(ctx context.Context, user string) ([]postgres.DeviceSession, error) {
 	return s.store.ListDevices(ctx, user)
 }
-func (s *Authentication) RevokeDevice(ctx context.Context, user, id string) error {
+func (s *Authentication) RevokeDevice(ctx context.Context, user, id, address string) error {
 	if !canonicalDeviceID(id) {
 		return postgres.ErrNotFound
 	}
-	return s.store.RevokeDevice(ctx, user, id)
+	return s.store.RevokeDevice(ctx, user, id, address)
 }

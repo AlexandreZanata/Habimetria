@@ -13,8 +13,7 @@ var ErrPanelRate = errors.New("too many authentication attempts")
 // AllowLogin also removes expired counters, because the surface with only the
 // account never opens a panel session, which was the other place to do it.
 func (s *PanelStore) AllowLogin(ctx context.Context, key []byte, limit int) error {
-	if _, err := s.pool.Exec(ctx, `DELETE FROM panel_login_limits WHERE key_hash IN (SELECT key_hash FROM panel_login_limits
-		WHERE expires_at<=now() ORDER BY expires_at LIMIT 100 FOR UPDATE SKIP LOCKED)`); err != nil {
+	if _, err := s.pool.Exec(ctx, expiredCounters); err != nil {
 		return fmt.Errorf("expire authentication counters: %w", err)
 	}
 	var attempts int

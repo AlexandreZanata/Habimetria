@@ -27,7 +27,7 @@ not over their text. Test vector, bytes `00` to `1f`:
 ## Server check
 
 A token is accepted only when all of these hold; anything else is the neutral
-`401 authentication_required`:
+`401 authentication_required`, and the rule that failed goes only to the operator's log:
 
 - signed with `RS256` by a key Google publishes now. No other algorithm;
 - `iss` is `https://accounts.google.com` or `accounts.google.com`;
@@ -58,7 +58,8 @@ because it can change hands: a new `sub` never enters an existing User by e-mail
 3. If the e-mail belongs to another User, answer `409 email_in_use`. The person
    just proved to Google that the address is theirs, so this reveals little.
 4. For a known User refresh name and e-mail first. A missing name keeps the former
-   one; an e-mail of another User keeps the former one. A changed e-mail ends the
+   one; an e-mail of another User keeps the former one, and is looked for first,
+   because PostgreSQL logs the value of a write it refuses. A changed e-mail ends the
    sessions of the other phones, by the existing rule.
 5. Only then open the device session. Over the technical limit, the oldest session
    ends: who is entering cannot end one by hand.
@@ -76,9 +77,11 @@ rules of the password entry stay as they are and never match an absent password.
 | Method and path | Class | Body and answer |
 |---|---|---|
 | POST `/api/v1/account/sessions/google` | public_control | `{id_token, nonce, device}`; the answer of the password entry with a device; `409 email_in_use` |
-| DELETE `/api/v1/account` | account_control | `204`; `409 hosted_data` while the User owns hosted Properties |
+| DELETE `/api/v1/account` | account_control | `204`; `409 hosted_data` while the User owns hosted Properties; `401 session_ended` when the session ended while the request waited |
 
-Transport rules, throttling and other errors are those of the account routes.
+Transport rules, throttling and other errors are those of the account routes. A
+renewal answers `401 session_ended` when the account still exists and only the session
+ended, which the app needs after [asking for a deletion](account_deletion.md).
 
 ## Surface of the first version
 
@@ -102,8 +105,9 @@ IPv6 source counts by its `/64`.
 - `Sair da conta`, `Excluir conta` and the full erase also call
   `clearCredentialState`. They never call `revokeAccess`: Google would end the Drive
   permission of the same account too.
-- Before spending the refresh secret the app asks `ping`. Without an answer the
-  saved session stays untouched and the screen says there is no network.
+- Before spending the refresh secret the app asks `ping`, which answers `200` only
+  while the database answers too. With anything else the saved session stays untouched
+  and the screen says there is no network.
 - The device id is random, kept in a file outside the backup and erased with the
   data of the phone. The label is the maker and model of the phone.
 - Origin and Google client id are build values, public by nature. Neither the app

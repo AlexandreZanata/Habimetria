@@ -28,7 +28,7 @@ func Registry() []Field {
 		{"panel_access_links", "token_hash", "capability-digest", "validate an expiring one-time activation link", "operational"},
 		{"panel_sessions", "user_id", "identity-link", "resolve an authenticated session to an active account", "operational"},
 		{"panel_sessions", "token_hash", "capability-digest", "look up and revoke an authenticated session", "operational"},
-		{"panel_login_limits", "key_hash", "pseudonymized-identifier", "limit sign-in attempts by network and account", "operational"},
+		{"panel_login_limits", "key_hash", "pseudonymized-identifier", "limit sign-in attempts by network and account; HMAC with a key that only the process holds", "operational"},
 		{"panel_report_access", "report_id", "artifact-link", "record the titleholder's current report availability", "operational"},
 		{"panel_audit", "actor_id", "identity-link", "attribute an account or permission event", "operational-log"},
 		{"panel_audit", "before_permissions", "authorization-state", "bounded prior capability identifiers; no customer content", "operational-log"},

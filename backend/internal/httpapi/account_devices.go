@@ -8,8 +8,10 @@ import (
 	"vault/internal/store/postgres"
 )
 
-func deviceError(w http.ResponseWriter, err error) {
+func (h *AccountHandler) deviceError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
+	case errors.Is(err, postgres.ErrSessionEnded):
+		accountError(w, 401, "session_ended")
 	case errors.Is(err, postgres.ErrNotFound):
 		accountError(w, 401, "authentication_required")
 	case errors.Is(err, account.ErrInput):
@@ -17,9 +19,10 @@ func deviceError(w http.ResponseWriter, err error) {
 	case errors.Is(err, postgres.ErrSessionLimit):
 		accountError(w, 409, "session_limit")
 	default:
-		accountError(w, 503, "verification_unavailable")
+		h.unavailable(w, r, err, "verification_unavailable")
 	}
 }
+
 func (h *AccountHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	if h == nil || h.Authentication == nil || h.Credentials == nil {
 		accountError(w, 503, "verification_unavailable")
@@ -34,29 +37,27 @@ func (h *AccountHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	}
 	pair, err := h.Authentication.Refresh(r.Context(), input.Refresh, input.Device, h.Sources.Address(r))
 	if err != nil {
-		deviceError(w, err)
+		h.deviceError(w, r, err)
 		return
 	}
 	writeJSON(w, 200, pair)
 }
 func (h *AccountHandler) Devices(w http.ResponseWriter, r *http.Request) {
-	a := r.Context().Value(accountActorKey{}).(postgres.PanelActor)
-	devices, err := h.Authentication.Devices(r.Context(), a.ID)
+	devices, err := h.Authentication.Devices(r.Context(), accountActor(r).ID)
 	if err != nil {
-		deviceError(w, err)
+		h.deviceError(w, r, err)
 		return
 	}
 	writeJSON(w, 200, map[string]any{"sessions": devices})
 }
 func (h *AccountHandler) RevokeDevice(w http.ResponseWriter, r *http.Request) {
-	a := r.Context().Value(accountActorKey{}).(postgres.PanelActor)
-	err := h.Authentication.RevokeDevice(r.Context(), a.ID, r.PathValue("id"))
+	err := h.Authentication.RevokeDevice(r.Context(), accountActor(r).ID, r.PathValue("id"), h.Sources.Address(r))
 	if errors.Is(err, postgres.ErrNotFound) {
 		accountError(w, 404, "not_found")
 		return
 	}
 	if err != nil {
-		deviceError(w, err)
+		h.deviceError(w, r, err)
 		return
 	}
 	w.WriteHeader(204)

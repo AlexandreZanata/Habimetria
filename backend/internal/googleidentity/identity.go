@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	// ErrRejected covers every token that proves nothing, without the reason.
+	// ErrRejected covers every token that proves nothing.
 	ErrRejected = errors.New("google identity rejected")
 	// ErrUnavailable means that Google's keys could not be read; nothing was decided.
 	ErrUnavailable = errors.New("google identity unavailable")

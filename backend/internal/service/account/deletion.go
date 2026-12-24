@@ -13,14 +13,14 @@ type Deletion struct{ store *postgres.AccountStore }
 
 func NewDeletion(store *postgres.AccountStore) *Deletion { return &Deletion{store} }
 
-// ByHolder deletes the account of an authenticated request. An account that
-// ended meanwhile is only a session that no longer exists.
-func (s *Deletion) ByHolder(ctx context.Context, user, address string) error {
+// ByHolder deletes the account of an authenticated request, while the session
+// that asked still holds it. An account deleted meanwhile has no session.
+func (s *Deletion) ByHolder(ctx context.Context, by postgres.Authority, address string) error {
 	if address == "" {
-		return unavailable{errors.New("request without a source address")}
+		return unavailable{errNoSource}
 	}
-	err := s.store.EraseAccount(ctx, postgres.AccountErasure{User: user, Address: address})
-	if errors.Is(err, postgres.ErrAccountDeleted) || errors.Is(err, postgres.ErrAccountStaff) {
+	err := s.store.EraseAccount(ctx, postgres.AccountErasure{User: by.ID, Address: address, Holder: &by})
+	if errors.Is(err, postgres.ErrAccountDeleted) {
 		return postgres.ErrNotFound
 	}
 	return err
@@ -39,6 +39,11 @@ func (s *Deletion) Find(ctx context.Context, email string) (postgres.AccountSumm
 	return s.store.FindAccount(ctx, email)
 }
 
+// Export is everything held of one person, for a request of that person.
+func (s *Deletion) Export(ctx context.Context, id string) (string, error) {
+	return s.store.ExportAccount(ctx, id)
+}
+
 func (s *Deletion) Deleted(ctx context.Context) ([]postgres.DeletedAccount, error) {
 	return s.store.DeletedAccounts(ctx)
 }
@@ -50,21 +55,24 @@ type ErasedAccounts struct {
 	Kept                    []string
 }
 
-// Unused deletes the accounts with Google that nobody used for these months. It
-// also ends old access records, which otherwise wait for the next access.
+// Unused is the daily care: it ends every row that passed its deadline and the
+// accounts with Google that nobody used for these months.
 func (s *Deletion) Unused(ctx context.Context, months int) (ErasedAccounts, error) {
 	var result ErasedAccounts
 	if months < 1 {
 		return result, ErrInput
 	}
-	if err := s.store.PruneAccessRecords(ctx); err != nil {
+	if err := s.store.PruneExpired(ctx); err != nil {
 		return result, err
 	}
 	after := uuid.Nil.String()
 	for {
 		ids, err := s.store.UnusedAccounts(ctx, months, after)
-		if err != nil || len(ids) == 0 {
+		if err != nil {
 			return result, err
+		}
+		if len(ids) == 0 {
+			return result, s.store.ReleaseErased(ctx)
 		}
 		for _, id := range ids {
 			if err := s.count(ctx, &result, postgres.AccountErasure{User: id, UnusedMonths: months}); err != nil {

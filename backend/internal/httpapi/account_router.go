@@ -25,9 +25,7 @@ func bindAccount(mux *routepolicy.Router, health *service.HealthService, account
 	hh := NewHealthHandler(health)
 	mux.HandleFunc("GET /healthz", hh.Live)
 	mux.HandleFunc("GET /readyz", hh.Ready)
-	mux.HandleFunc("GET /api/v1/ping", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{"ping": "pong"})
-	})
+	mux.HandleFunc("GET /api/v1/ping", hh.Ping)
 	mux.HandleFunc("POST /api/v1/account/sessions/google", account.EnterWithGoogle)
 	mux.HandleFunc("POST /api/v1/account/sessions/refresh", account.Refresh)
 	mux.HandleFunc("GET /api/v1/account/profile", account.Profile)

@@ -43,7 +43,7 @@ func TestRenewalAgainstDeletionIntegration(t *testing.T) {
 			renewed = next.Access
 			return err
 		}
-		remove := func() error { return f.deletion().ByHolder(f.ctx, pair.User, address) }
+		remove := func() error { return f.deletion().ByHolder(f.ctx, holder(pair), address) }
 		var renewal, deletion error
 		if deletionFirst {
 			deletion, renewal = f.ordered(t, pair.User, remove, renew)
@@ -68,14 +68,42 @@ func TestRenewalAgainstDeletionIntegration(t *testing.T) {
 	}
 }
 
+// The renewal ends between the check of the token and the sign-out: the phone
+// that was told 204 must not stay inside with the new pair.
+func TestSignOutAfterARenewalIntegration(t *testing.T) {
+	f := setup(t)
+	entry := f.google(t, googleAccounts{"sub-1": person("one@example.test", "One")})
+	auth, _ := f.authentication()
+	d := device()
+	pair := enter(t, f, entry, "sub-1", "n1", d)
+	by, err := auth.Session(f.ctx, pair.Access)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := auth.Refresh(f.ctx, pair.Refresh, d.ID, address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := auth.Logout(f.ctx, by, address); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := auth.Session(f.ctx, next.Access); !errors.Is(err, postgres.ErrNotFound) {
+		t.Error("the renewed access survived the sign-out", err)
+	}
+	if _, err := auth.Refresh(f.ctx, next.Refresh, d.ID, address); !errors.Is(err, postgres.ErrSessionEnded) {
+		t.Error("the renewed secret survived the sign-out", err)
+	}
+}
+
 func TestNewPropertyAgainstDeletionIntegration(t *testing.T) {
 	f := setup(t)
 	entry := f.google(t, googleAccounts{"sub-1": person("one@example.test", "One")})
 	panel := postgres.NewPanelStore(f.pool)
 	for _, deletionFirst := range []bool{true, false} {
-		user := enter(t, f, entry, "sub-1", device().ID, device()).User
+		pair := enter(t, f, entry, "sub-1", device().ID, device())
+		user := pair.User
 		create := func() error { return panel.CreateOwnedProperty(f.ctx, user, "Fixture address") }
-		remove := func() error { return f.deletion().ByHolder(f.ctx, user, address) }
+		remove := func() error { return f.deletion().ByHolder(f.ctx, holder(pair), address) }
 		if deletionFirst {
 			deletion, creation := f.ordered(t, user, remove, create)
 			if deletion != nil || !errors.Is(creation, postgres.ErrPanelDenied) {

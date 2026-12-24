@@ -40,7 +40,11 @@ scope, revocation and technical bounds. Store/schema/HTTP files are indexed by
 session ([contract](../../../../docs/03-architecture/google_sign_in.md)). Tests, with
 a fake of Google in `google_fixture_test.go`: `google_entry_integration_test.go`,
 `google_limits_integration_test.go` and `google_race_integration_test.go`.
+`failure_reason.go` says to the operator's log why an operation had no answer; test:
+`failure_reason_integration_test.go`.
 
 `deletion.go` ends an account for its holder, the operator, disuse or a replay after a
-restore ([contract](../../../../docs/03-architecture/account_deletion.md)). Tests:
-`deletion_integration_test.go` and `deletion_race_integration_test.go`.
+restore, exports one and runs the daily end of expired rows
+([contract](../../../../docs/03-architecture/account_deletion.md)). Tests:
+`deletion_integration_test.go`, `deletion_race_integration_test.go` and
+`expired_rows_integration_test.go`.

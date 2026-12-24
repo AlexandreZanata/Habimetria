@@ -68,7 +68,7 @@ func TestDeviceRotationReuseAndLogoutIntegration(t *testing.T) {
 	if _, err := auth.Session(f.ctx, two.Access); err != nil {
 		t.Fatal("other device lost authority", err)
 	}
-	if err := auth.Logout(f.ctx, two.Access, address); err != nil {
+	if err := auth.Logout(f.ctx, holder(two), address); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := auth.Refresh(f.ctx, two.Refresh, d2.ID, address); !errors.Is(err, postgres.ErrNotFound) {

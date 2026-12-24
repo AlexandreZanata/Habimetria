@@ -31,7 +31,7 @@ func (s *AccountStore) ListDevices(ctx context.Context, user string) ([]DeviceSe
 	return result, err
 }
 
-func (s *AccountStore) RevokeDevice(ctx context.Context, user, id string) error {
+func (s *AccountStore) RevokeDevice(ctx context.Context, user, id, address string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := deviceUser(ctx, tx, user); err != nil {
 			return err
@@ -40,6 +40,6 @@ func (s *AccountStore) RevokeDevice(ctx context.Context, user, id string) error 
 		if err := tx.QueryRow(ctx, `SELECT id::text FROM account_device_sessions WHERE id=$1 AND user_id=$2 FOR UPDATE`, id, user).Scan(&owned); err != nil {
 			return panelMissing(err)
 		}
-		return revokeDevice(ctx, tx, owned, "logout")
+		return endDevice(ctx, tx, user, owned, address)
 	})
 }

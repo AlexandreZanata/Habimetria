@@ -22,16 +22,21 @@ type claims struct {
 // identity applies the rules left after the signature, exp and a future iat.
 func (v *Verifier) identity(c claims, nonce string) (Identity, error) {
 	if c.IssuedAt == nil {
-		return Identity{}, ErrRejected
+		return Identity{}, rejection("no issue time")
 	}
 	usableUntil := c.IssuedAt.Add(tokenAge + tolerance)
 	email, validEmail := cleanEmail(c.Email)
-	if !v.clock().Before(usableUntil) ||
-		(c.Issuer != "https://accounts.google.com" && c.Issuer != "accounts.google.com") ||
-		len(c.Audience) != 1 || c.Audience[0] != v.clientID ||
-		subtle.ConstantTimeCompare([]byte(c.Nonce), []byte(nonce)) != 1 ||
-		!validSubject(c.Subject) || !validEmail || !c.EmailVerified {
-		return Identity{}, ErrRejected
+	switch {
+	case !v.clock().Before(usableUntil):
+		return Identity{}, rejection("too old")
+	case c.Issuer != "https://accounts.google.com" && c.Issuer != "accounts.google.com":
+		return Identity{}, rejection("issuer")
+	case len(c.Audience) != 1 || c.Audience[0] != v.clientID:
+		return Identity{}, rejection("audience, which is not the configured client id")
+	case subtle.ConstantTimeCompare([]byte(c.Nonce), []byte(nonce)) != 1:
+		return Identity{}, rejection("nonce")
+	case !validSubject(c.Subject) || !validEmail || !c.EmailVerified:
+		return Identity{}, rejection("subject or e-mail")
 	}
 	return Identity{
 		Subject: c.Subject, Email: email, Name: cleanName(c.Name),

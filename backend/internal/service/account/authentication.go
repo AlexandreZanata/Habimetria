@@ -38,18 +38,15 @@ func (s *Authentication) Login(ctx context.Context, email, password, address str
 	return token, nil
 }
 
-func (s *Authentication) Session(ctx context.Context, token string) (postgres.PanelActor, error) {
+func (s *Authentication) Session(ctx context.Context, token string) (postgres.Authority, error) {
 	digest, err := accountproof.Digest(token)
 	if err != nil {
-		return postgres.PanelActor{}, postgres.ErrNotFound
+		return postgres.Authority{}, postgres.ErrNotFound
 	}
 	return s.store.AccessActor(ctx, digest)
 }
 
-func (s *Authentication) Logout(ctx context.Context, token, address string) error {
-	digest, err := accountproof.Digest(token)
-	if err != nil {
-		return nil
-	}
-	return s.store.EndAccess(ctx, digest, address)
+// Logout ends the session that Session recognized, renewed meanwhile or not.
+func (s *Authentication) Logout(ctx context.Context, by postgres.Authority, address string) error {
+	return s.store.EndAccess(ctx, by, address)
 }

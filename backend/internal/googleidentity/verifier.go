@@ -51,7 +51,7 @@ func newVerifier(clientID string, client *http.Client, clock func() time.Time, a
 func (v *Verifier) Verify(ctx context.Context, idToken, nonce string) (Identity, error) {
 	expected, ok := nonceClaim(nonce)
 	if !ok {
-		return Identity{}, ErrRejected
+		return Identity{}, rejection("form of the nonce")
 	}
 	var c claims
 	_, err := v.parser.ParseWithClaims(idToken, &c, func(token *jwt.Token) (any, error) {
@@ -65,7 +65,7 @@ func (v *Verifier) Verify(ctx context.Context, idToken, nonce string) (Identity,
 		return Identity{}, err
 	}
 	if err != nil {
-		return Identity{}, ErrRejected // The library's reason may quote the token.
+		return Identity{}, refusal(err)
 	}
 	return v.identity(c, expected)
 }

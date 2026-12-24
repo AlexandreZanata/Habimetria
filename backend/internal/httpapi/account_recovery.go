@@ -26,7 +26,7 @@ func (h *AccountHandler) Recover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		accountError(w, 503, "recovery_unavailable")
+		h.unavailable(w, r, err, "recovery_unavailable")
 		return
 	}
 	writeJSON(w, 202, map[string]string{"status": "recovery_requested"})
@@ -54,7 +54,7 @@ func (h *AccountHandler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, postgres.ErrNotFound):
 		accountError(w, 401, "invalid_recovery")
 	case err != nil:
-		accountError(w, 503, "recovery_unavailable")
+		h.unavailable(w, r, err, "recovery_unavailable")
 	default:
 		writeJSON(w, 200, map[string]string{"status": "password_updated"})
 	}

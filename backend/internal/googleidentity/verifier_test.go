@@ -2,6 +2,7 @@ package googleidentity
 
 import (
 	"crypto/sha256"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -78,8 +79,15 @@ func TestVerifyClaimRules(t *testing.T) {
 		if test.accepted && err != nil {
 			t.Errorf("%s: refused: %v", name, err)
 		}
-		// The exact value: a wrapped one could tell the reason.
-		if !test.accepted && (err != ErrRejected || got != (Identity{})) {
+		// The rule goes to the log, so it must quote nothing of the token.
+		if err != nil {
+			for _, claim := range goodClaims(clock.now(), test.changes) {
+				if text, ok := claim.(string); ok && text != "" && strings.Contains(err.Error(), text) {
+					t.Errorf("%s: the reason quotes %q", name, text)
+				}
+			}
+		}
+		if !test.accepted && (!errors.Is(err, ErrRejected) || got != (Identity{})) {
 			t.Errorf("%s: error %v", name, err)
 		}
 	}
@@ -113,4 +121,27 @@ func TestNewNeedsAClientID(t *testing.T) {
 	if _, err := New(testClient, nil, nil); err != nil {
 		t.Errorf("defaults refused: %v", err)
 	}
+}
+
+func TestReasonNamesTheRule(t *testing.T) {
+	server := newKeyServer(t, publish("max-age=3600", published("one", firstKey())))
+	v, clock := testVerifier(t, server.URL)
+	expect := func(want, token string) {
+		t.Helper()
+		_, err := v.Verify(t.Context(), token, vectorNonce)
+		if kind, detail := Reason(err); !strings.Contains(kind+": "+detail, want) {
+			t.Errorf("%s: %q, %q", want, kind, detail)
+		}
+	}
+	for want, claims := range map[string]jwt.MapClaims{
+		"audience": {"aud": "other"}, "expired": {"exp": testStart.Add(-time.Hour).Unix()},
+		"issuer": {"iss": "other"}, "too old": {"iat": testStart.Add(-time.Hour).Unix()}, "e-mail": {"email_verified": false},
+	} {
+		expect(want, signed(t, jwt.SigningMethodRS256, "one", firstKey(), goodClaims(clock.now(), claims)))
+	}
+	expect("signature", good(t, "one", secondKey(), clock.now()))
+	expect("unknown key", good(t, "two", secondKey(), clock.now()))
+	server.Close()
+	clock.advance(2 * time.Hour)
+	expect("unavailable: fetch keys", good(t, "one", firstKey(), clock.now()))
 }

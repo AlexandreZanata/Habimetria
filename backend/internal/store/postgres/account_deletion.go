@@ -16,12 +16,13 @@ var (
 	ErrHostedData     = errors.New("account owns hosted properties")
 )
 
-// AccountErasure is one deletion. Address is empty when the operator asked,
-// because that is not an access of the person. At repeats the instant of a
-// deletion that a restored copy lost. UnusedMonths, when set, still has to be
-// true once the User is locked.
+// AccountErasure is one deletion. Holder and Address are empty when the operator
+// asked, because that is not an access of the person. At repeats the instant of
+// a deletion that a restored copy lost. Holder and UnusedMonths, when set, still
+// have to be true once the User is locked.
 type AccountErasure struct {
 	User, Address string
+	Holder        *Authority
 	At            *time.Time
 	UnusedMonths  int
 }
@@ -71,6 +72,12 @@ func lockErasable(ctx context.Context, tx pgx.Tx, e AccountErasure) error {
 		return panelMissing(err)
 	case deleted:
 		return ErrAccountDeleted
+	case e.Holder != nil:
+		if holds, err := e.Holder.holds(ctx, tx); err != nil {
+			return err
+		} else if !holds {
+			return ErrSessionEnded
+		}
 	case staff:
 		return ErrAccountStaff
 	}

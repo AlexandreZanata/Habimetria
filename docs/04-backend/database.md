@@ -14,7 +14,8 @@ Migrations: `backend/migrations/0001_init.sql` (MVP core) →
 `0012_account_access_sessions.sql` (short-lived API audience and invalidation) →
 `0013_account_password_recovery.sql` (customer proof, invalidation and security mail) →
 `0014_account_device_sessions.sql` ([native families and rotation](device_sessions.md)) →
-`0015_google_accounts.sql` (entry with Google, access records and account deletion).
+`0015_google_accounts.sql` (entry with Google, access records and account deletion) →
+`0016_restorable_audit.sql` (the audit comes back from a `pg_dump`).
 One version per file. See [web panel](web_panel.md).
 
 Planned commercial extensions are specified separately in
@@ -71,8 +72,9 @@ recipient-purpose privacy inventory. Rollback must retain committed audit facts.
   accepted. An entry removes up to 100 that expired more than ten minutes ago.
 - `account_access_records(id, occurred_at, user_id, source INET, kind)`, kind
   `entry|renewal|sign_out|deletion`: written in the transaction of the access, which
-  also removes up to 100 older than six months. `account-delete inactive` removes
-  the rest.
+  also removes up to 100 older than six months.
+- `account-delete inactive`, once a day, removes every row past its deadline in these
+  tables, `account_device_sessions` and `panel_login_limits`.
 - `users.deleted_at` with the CHECK `account_deleted_identity`: a deleted row is
   inactive and ordinary, has no name, password or registration, and its e-mail is
   `deleted-<id>@deleted.invalid`. No later update can break this, so a deleted
@@ -85,3 +87,9 @@ kind; `google_panel_test.go` checks each query of the panel with a Google User a
 deleted one. `internal/privacy/google_fields.go` registers the new columns.
 Contracts: [Google sign-in](../03-architecture/google_sign_in.md) and
 [account deletion](../03-architecture/account_deletion.md).
+
+## Copies (0016)
+
+`pg_restore` loads rows with an empty `search_path`, so a function used by a CHECK, an
+index or a generated column must set its own. `store/postgres/restore_test.go` loads
+every table that way. Commands: [account service](account_service.md).

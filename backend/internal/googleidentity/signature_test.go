@@ -3,6 +3,7 @@ package googleidentity
 import (
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
 	"strings"
 	"testing"
 
@@ -43,7 +44,7 @@ func TestVerifySignatureRules(t *testing.T) {
 		"empty":                    "",
 		"text that is not a token": "a.b.c",
 	} {
-		if got, err := v.Verify(t.Context(), token, vectorNonce); err != ErrRejected || got != (Identity{}) {
+		if got, err := v.Verify(t.Context(), token, vectorNonce); !errors.Is(err, ErrRejected) || got != (Identity{}) {
 			t.Errorf("%s: error %v", name, err)
 		}
 	}
@@ -53,7 +54,7 @@ func TestTokenWithoutKeyIDDoesNotReachGoogle(t *testing.T) {
 	server := newKeyServer(t, publish("max-age=3600", published("one", firstKey())))
 	v, clock := testVerifier(t, server.URL)
 	token := signed(t, jwt.SigningMethodRS256, nil, firstKey(), goodClaims(clock.now(), nil))
-	if _, err := v.Verify(t.Context(), token, vectorNonce); err != ErrRejected || server.fetches.Load() != 0 {
+	if _, err := v.Verify(t.Context(), token, vectorNonce); !errors.Is(err, ErrRejected) || server.fetches.Load() != 0 {
 		t.Errorf("error %v, %d fetches", err, server.fetches.Load())
 	}
 }

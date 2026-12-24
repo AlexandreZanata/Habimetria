@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"vault/internal/googleidentity"
 	"vault/internal/service/account"
 	"vault/internal/store/postgres"
 )
@@ -30,8 +31,11 @@ func (h *AccountHandler) EnterWithGoogle(w http.ResponseWriter, r *http.Request)
 		accountError(w, 409, "email_in_use")
 		return
 	}
+	if errors.Is(err, googleidentity.ErrRejected) {
+		h.failures.note(r, err) // A wrong client id refuses everybody.
+	}
 	if err != nil {
-		deviceError(w, err)
+		h.deviceError(w, r, err)
 		return
 	}
 	writeJSON(w, 200, pair)

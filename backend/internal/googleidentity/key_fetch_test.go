@@ -64,7 +64,7 @@ func TestOnlyStrongSigningKeysCount(t *testing.T) {
 	} {
 		server := newKeyServer(t, publish("max-age=3600", test.key, published("two", secondKey())))
 		v, clock := testVerifier(t, server.URL)
-		if _, err := v.Verify(t.Context(), good(t, "one", firstKey(), clock.now()), vectorNonce); err != test.want {
+		if _, err := v.Verify(t.Context(), good(t, "one", firstKey(), clock.now()), vectorNonce); !errors.Is(err, test.want) {
 			t.Errorf("%s: error %v", name, err)
 		}
 		if _, err := v.Verify(t.Context(), good(t, "two", secondKey(), clock.now()), vectorNonce); err != nil {
@@ -73,7 +73,7 @@ func TestOnlyStrongSigningKeysCount(t *testing.T) {
 	}
 	server := newKeyServer(t, publish("max-age=3600", published("weak", weakKey()), published("two", secondKey())))
 	v, clock := testVerifier(t, server.URL)
-	if _, err := v.Verify(t.Context(), good(t, "weak", weakKey(), clock.now()), vectorNonce); err != ErrRejected {
+	if _, err := v.Verify(t.Context(), good(t, "weak", weakKey(), clock.now()), vectorNonce); !errors.Is(err, ErrRejected) {
 		t.Errorf("key of 1024 bits: %v", err)
 	}
 }

@@ -58,6 +58,22 @@ func enter(t *testing.T, f fixture, entry *account.GoogleEntry, sub, nonce strin
 	return pair
 }
 
+// holder is who Session recognizes for this pair of tokens.
+func holder(pair account.DevicePair) postgres.Authority {
+	by := postgres.Authority{Family: pair.ID}
+	by.ID = pair.User
+	return by
+}
+
+// session opens one more session for a User, without an entry.
+func (f fixture) session(t *testing.T, user string) postgres.Authority {
+	t.Helper()
+	pair := account.DevicePair{User: user}
+	pair.ID = f.text(t, `INSERT INTO account_device_sessions(id,user_id,device_id,platform,label)
+		VALUES(gen_random_uuid(),$1,gen_random_uuid(),'android','fixture') RETURNING id::text`, user)
+	return holder(pair)
+}
+
 func (f fixture) count(t *testing.T, query string, args ...any) int {
 	t.Helper()
 	var n int

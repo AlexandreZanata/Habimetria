@@ -47,11 +47,15 @@ func TestGoogleFirstAndLaterEntryIntegration(t *testing.T) {
 	if f.count(t, `SELECT count(*) FROM account_google_identities WHERE last_seen_at>now()-interval '1 minute'`) != 1 {
 		t.Fatal("the renewal did not count as use")
 	}
-	if err := auth.Logout(f.ctx, next.Access, address); err != nil {
+	if err := auth.Logout(f.ctx, holder(next), address); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.text(t, `SELECT string_agg(kind,',' ORDER BY id) FROM account_access_records WHERE source='192.0.2.1' AND user_id=$1`, first.User); got != "entry,entry,entry,renewal,sign_out" {
 		t.Fatalf("access records: %s", got)
+	}
+	// The audit is never erased, so it must not keep the date of an entry.
+	if n := f.count(t, `SELECT count(*) FROM panel_audit`); n != 0 {
+		t.Errorf("entering left %d facts that outlive the access records", n)
 	}
 }
 
@@ -71,8 +75,14 @@ func TestGoogleEmailChangeAndConflictIntegration(t *testing.T) {
 		t.Fatal("the refused entry left something behind")
 	}
 	// The address of a known User moved to one that somebody else has here.
+	// Trying it would leave the address in the log of PostgreSQL.
+	f.exec(t, `CREATE SEQUENCE tried; CREATE FUNCTION count_try() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM nextval('tried'); RETURN NEW; END $$;
+		CREATE TRIGGER count_try BEFORE UPDATE OF email ON users FOR EACH ROW EXECUTE FUNCTION count_try()`)
 	accounts["sub-1"] = person("user@example.test", "One Again")
 	enter(t, f, entry, "sub-1", "n3", phone)
+	if f.text(t, `SELECT is_called::text FROM tried`) != "false" {
+		t.Error("the taken address was sent to a write that PostgreSQL refuses and logs")
+	}
 	if f.text(t, `SELECT email::text||' '||display_name FROM users WHERE id=$1`, other.User) != "one@example.test One Again" {
 		t.Fatal("the taken e-mail was not ignored alone")
 	}

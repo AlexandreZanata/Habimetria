@@ -101,11 +101,9 @@ func createGoogleUser(ctx context.Context, tx pgx.Tx, identity GoogleIdentity) (
 	return user, err
 }
 
-// useGoogleToken refuses a token already accepted. Expired rows wait a little
-// longer, because the clock that accepts tokens is not the one of the database.
+// useGoogleToken refuses a token already accepted.
 func useGoogleToken(ctx context.Context, tx pgx.Tx, identity GoogleIdentity) error {
-	if _, err := tx.Exec(ctx, `DELETE FROM account_google_uses WHERE nonce_digest IN (SELECT nonce_digest FROM account_google_uses
-		WHERE expires_at<=now()-interval '10 minutes' ORDER BY expires_at LIMIT 100 FOR UPDATE SKIP LOCKED)`); err != nil {
+	if _, err := tx.Exec(ctx, expiredGoogleUses); err != nil {
 		return fmt.Errorf("expire google token uses: %w", err)
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO account_google_uses(nonce_digest,expires_at) VALUES($1,$2)

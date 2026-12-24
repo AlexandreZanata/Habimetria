@@ -19,7 +19,7 @@ func TestDeletionLeavesNothingPersonalIntegration(t *testing.T) {
 	one := enter(t, f, entry, "sub-1", "n1", phone)
 	other := enter(t, f, entry, "sub-1", "n2", tablet)
 	kept := enter(t, f, entry, "sub-2", "n3", device())
-	if err := f.deletion().ByHolder(f.ctx, one.User, "2001:db8::7"); err != nil {
+	if err := f.deletion().ByHolder(f.ctx, holder(one), "2001:db8::7"); err != nil {
 		t.Fatal(err)
 	}
 	if f.count(t, `SELECT count(*) FROM users WHERE id=$1 AND email='deleted-'||id::text||'@deleted.invalid' AND display_name=''
@@ -42,7 +42,7 @@ func TestDeletionLeavesNothingPersonalIntegration(t *testing.T) {
 	if _, err := auth.Refresh(f.ctx, one.Refresh, phone.ID, address); !errors.Is(err, postgres.ErrNotFound) {
 		t.Error("a deleted User renewed", err)
 	}
-	if err := auth.Logout(f.ctx, one.Access, address); err != nil {
+	if err := auth.Logout(f.ctx, holder(one), address); err != nil {
 		t.Error("leaving an ended session failed", err)
 	}
 	if got := f.text(t, `SELECT host(source)||' '||kind FROM account_access_records WHERE user_id=$1 ORDER BY id DESC LIMIT 1`, one.User); got != "2001:db8::7 deletion" {
@@ -54,7 +54,7 @@ func TestDeletionLeavesNothingPersonalIntegration(t *testing.T) {
 	if _, err := auth.Session(f.ctx, kept.Access); err != nil {
 		t.Error("the deletion reached another User", err)
 	}
-	if err := f.deletion().ByHolder(f.ctx, one.User, address); !errors.Is(err, postgres.ErrNotFound) {
+	if err := f.deletion().ByHolder(f.ctx, holder(one), address); !errors.Is(err, postgres.ErrNotFound) {
 		t.Error("a second deletion was not neutral", err)
 	}
 	again := enter(t, f, entry, "sub-1", "n4", phone)
@@ -109,13 +109,14 @@ func TestDeletionRefusalsIntegration(t *testing.T) {
 	if _, err := f.pool.Exec(f.ctx, `INSERT INTO properties(owner_user_id,address) VALUES($1,'Fixture address')`, user); err != nil {
 		t.Fatal(err)
 	}
+	mine, theirs := f.session(t, user), f.session(t, staff)
 	users := `SELECT json_agg(u ORDER BY id)::text FROM users u`
 	before := f.text(t, users)
 	d := f.deletion()
 	for name, refusal := range map[string]struct{ got, want error }{
-		"hosted, holder":   {d.ByHolder(f.ctx, user, address), postgres.ErrHostedData},
+		"hosted, holder":   {d.ByHolder(f.ctx, mine, address), postgres.ErrHostedData},
 		"hosted, operator": {d.ByOperator(f.ctx, user), postgres.ErrHostedData},
-		"staff, holder":    {d.ByHolder(f.ctx, staff, address), postgres.ErrNotFound},
+		"staff, holder":    {d.ByHolder(f.ctx, theirs, address), postgres.ErrNotFound},
 		"staff, operator":  {d.ByOperator(f.ctx, staff), postgres.ErrAccountStaff},
 		"absent":           {d.ByOperator(f.ctx, testutil.ID(1)), postgres.ErrNotFound},
 		"not an id":        {d.ByOperator(f.ctx, "one@example.test"), account.ErrInput},
@@ -124,7 +125,7 @@ func TestDeletionRefusalsIntegration(t *testing.T) {
 			t.Errorf("%s: %v", name, refusal.got)
 		}
 	}
-	if err := d.ByHolder(f.ctx, user, ""); err == nil {
+	if err := d.ByHolder(f.ctx, mine, ""); err == nil {
 		t.Error("a deletion without its access record")
 	}
 	if f.text(t, users) != before {
@@ -132,7 +133,7 @@ func TestDeletionRefusalsIntegration(t *testing.T) {
 	}
 	f.exec(t, `DELETE FROM properties; CREATE FUNCTION reject_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fixture'; END $$;
 		CREATE TRIGGER reject_audit BEFORE INSERT ON panel_audit FOR EACH ROW EXECUTE FUNCTION reject_audit()`)
-	if err := d.ByHolder(f.ctx, user, address); err == nil || f.text(t, users) != before {
+	if err := d.ByHolder(f.ctx, mine, address); err == nil || f.text(t, users) != before {
 		t.Error("a deletion without its audit fact went half way", err)
 	}
 }

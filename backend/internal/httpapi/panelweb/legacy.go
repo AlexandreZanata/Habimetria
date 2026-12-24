@@ -61,7 +61,9 @@ func ProtectLegacy(s *panel.Service, origin string, policy LegacyPolicy) func(st
 						http.NotFound(w, r)
 						return
 					}
-					actor, err = policy.API.Session(r.Context(), token)
+					var by postgres.Authority
+					by, err = policy.API.Session(r.Context(), token)
+					actor = by.PanelActor
 				} else {
 					actor, err = s.Session(r.Context(), sessionValue(r, cookieName(origin)))
 				}

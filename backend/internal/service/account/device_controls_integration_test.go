@@ -28,13 +28,13 @@ func TestDeviceControlsScopeAndLimitsIntegration(t *testing.T) {
 	if err := f.pool.QueryRow(f.ctx, `INSERT INTO users(email,panel_managed,panel_password) VALUES('other@example.test',true,$1) RETURNING id::text`, encoded).Scan(&other); err != nil {
 		t.Fatal(err)
 	}
-	if err := auth.RevokeDevice(f.ctx, other, second.ID); !errors.Is(err, postgres.ErrNotFound) {
+	if err := auth.RevokeDevice(f.ctx, other, second.ID, address); !errors.Is(err, postgres.ErrNotFound) {
 		t.Fatal("another User revoked session")
 	}
-	if err := auth.RevokeDevice(f.ctx, user, second.ID); err != nil {
+	if err := auth.RevokeDevice(f.ctx, user, second.ID, address); err != nil {
 		t.Fatal(err)
 	}
-	if err := auth.RevokeDevice(f.ctx, user, second.ID); err != nil {
+	if err := auth.RevokeDevice(f.ctx, user, second.ID, address); err != nil {
 		t.Fatal("revoke not idempotent", err)
 	}
 	f.exec(t, `INSERT INTO account_device_sessions(id,user_id,device_id,platform,label)

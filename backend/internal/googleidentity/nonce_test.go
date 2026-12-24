@@ -1,6 +1,7 @@
 package googleidentity
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -28,7 +29,7 @@ func TestNonceHasOneText(t *testing.T) {
 		if _, ok := nonceClaim(nonce); ok {
 			t.Errorf("%s: taken as 32 bytes", name)
 		}
-		if _, err := v.Verify(t.Context(), token, nonce); err != ErrRejected {
+		if _, err := v.Verify(t.Context(), token, nonce); !errors.Is(err, ErrRejected) {
 			t.Errorf("%s: error %v", name, err)
 		}
 	}

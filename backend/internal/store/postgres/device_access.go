@@ -44,12 +44,25 @@ func deviceUser(ctx context.Context, tx pgx.Tx, user string) error {
 	return panelMissing(err)
 }
 
-func revokeDevice(ctx context.Context, tx pgx.Tx, id, reason string) error {
-	if _, err := tx.Exec(ctx, `UPDATE account_device_sessions SET revoked_at=clock_timestamp(),revoke_reason=$2
-		WHERE id=$1 AND revoked_at IS NULL`, id, reason); err != nil {
-		return fmt.Errorf("revoke device family: %w", err)
+// revokeDevice says whether the session was still usable until now.
+func revokeDevice(ctx context.Context, tx pgx.Tx, id, reason string) (bool, error) {
+	var usable bool
+	err := tx.QueryRow(ctx, `UPDATE account_device_sessions SET revoked_at=clock_timestamp(),revoke_reason=$2
+		WHERE id=$1 AND revoked_at IS NULL RETURNING expires_at>clock_timestamp()`, id, reason).Scan(&usable)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, fmt.Errorf("revoke device family: %w", err)
 	}
-	return nil
+	return usable, nil
+}
+
+// endDevice is every sign-out, of this phone or of another one. Repeating it
+// ends nothing and leaves no second record.
+func endDevice(ctx context.Context, tx pgx.Tx, user, id, address string) error {
+	ended, err := revokeDevice(ctx, tx, id, "logout")
+	if err != nil || !ended {
+		return err
+	}
+	return recordAccess(ctx, tx, user, address, accessSignOut)
 }
 
 func deviceAccess(ctx context.Context, tx pgx.Tx, grant *DeviceGrant, access, refresh []byte) error {
@@ -68,8 +81,7 @@ func deviceAccess(ctx context.Context, tx pgx.Tx, grant *DeviceGrant, access, re
 }
 
 func pruneDeviceFamilies(ctx context.Context, tx pgx.Tx) error {
-	if _, err := tx.Exec(ctx, `DELETE FROM account_device_sessions WHERE id IN (SELECT id FROM account_device_sessions
-		WHERE expires_at<=clock_timestamp() ORDER BY expires_at,id FOR UPDATE SKIP LOCKED LIMIT 100)`); err != nil {
+	if _, err := tx.Exec(ctx, expiredDevices); err != nil {
 		return fmt.Errorf("prune expired device families: %w", err)
 	}
 	return nil

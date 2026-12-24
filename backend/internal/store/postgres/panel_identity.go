@@ -46,9 +46,9 @@ const panelAccountColumns = `u.id::text, u.email::text, u.display_name, u.panel_
 
 const panelPermissionColumn = `COALESCE((SELECT permissions FROM panel_role_permissions p WHERE p.role=u.panel_role), '{}')`
 
-func scanPanelActor(row pgx.Row) (PanelActor, error) {
+func scanPanelActor(row pgx.Row, more ...any) (PanelActor, error) {
 	var a PanelActor
-	err := row.Scan(&a.ID, &a.Email, &a.Name, &a.Role, &a.Active, &a.Primary, &a.CreatedAt, &a.Managed, &a.Enrolled, &a.Pending, &a.Google, &a.Permissions)
+	err := row.Scan(append([]any{&a.ID, &a.Email, &a.Name, &a.Role, &a.Active, &a.Primary, &a.CreatedAt, &a.Managed, &a.Enrolled, &a.Pending, &a.Google, &a.Permissions}, more...)...)
 	return a, panelMissing(err)
 }
 

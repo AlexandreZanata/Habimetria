@@ -60,7 +60,7 @@ func (f fixture) google(name string, months int) string {
 
 func TestInvalidOptions(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
-	for _, args := range [][]string{{}, {"unknown"}, {"find"}, {"find", "one@example.test"}, {"find", "-email", ""}, {"erase"}, {"erase", "-id", "one@example.test"},
+	for _, args := range [][]string{{}, {"unknown"}, {"find"}, {"find", "one@example.test"}, {"find", "-email", ""}, {"erase"}, {"erase", "-id", "one@example.test"}, {"export"}, {"export", "-id", "one@example.test"},
 		{"erase", "-email", "one@example.test"}, {"inactive"}, {"inactive", "-months", "0"}, {"inactive", "-months", "-1"}, {"inactive", "-months", "x"},
 		{"deleted", "extra"}, {"replay"}, {"replay", "-file", ""}} {
 		var output, problems bytes.Buffer
