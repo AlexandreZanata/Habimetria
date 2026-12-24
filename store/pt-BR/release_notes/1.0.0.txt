@@ -4,4 +4,5 @@ Primeira versão do Habimetria:
 • Comparação entre a entrada e a saída.
 • Relatório em PDF para compartilhar.
 • Opção de salvar o relatório no seu próprio Google Drive™.
-• Vistoria e relatório feitos no celular, sem criar conta e sem internet.
+• Conta opcional, só com o Google, que identifica você e não guarda as vistorias.
+• Vistoria e relatório feitos no celular, sem precisar criar conta e sem internet.

@@ -80,6 +80,10 @@ dd { margin: 0; }
 .text ul { padding-left: 1.25rem; }
 .text li + li { margin-top: .5rem; }
 .text dl { margin: 1.5rem 0 0; padding: 1rem 0; border: solid var(--rule); border-width: 1px 0; display: grid; gap: .5rem; }
+.text table { width: 100%; margin: 1.5rem 0 0; table-layout: fixed; border-collapse: collapse; }
+.text th, .text td { padding: .75rem 1rem .75rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.text th { font-weight: 600; }
+.text tbody th { font-weight: 400; }
 .text .draft { margin: 0; }
 
 .text dl, footer .wrap { grid-template-columns: minmax(0, 1fr); }

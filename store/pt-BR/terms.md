@@ -11,9 +11,10 @@ use o app.
 ## 1. O que o app faz
 
 O Habimetria ajuda a registrar o estado de um imóvel com fotos e anotações e
-a gerar um relatório em PDF. Ele funciona no seu celular, sem conta própria e
-sem internet. Só uma função, opcional, usa a internet: salvar um relatório
-concluído no seu Google Drive™. Todas as funções desta versão são gratuitas.
+a gerar um relatório em PDF. As vistorias funcionam no seu celular, sem
+precisar de conta e sem internet. Duas funções, opcionais, usam a internet: a
+conta do Habimetria e salvar um relatório concluído no seu Google Drive™. Todas
+as funções desta versão são gratuitas. O app é para maiores de 18 anos.
 
 ## 2. O que o app não faz
 
@@ -42,10 +43,25 @@ concluído no seu Google Drive™. Todas as funções desta versão são gratuit
 ## 4. Guarde uma cópia
 
 As vistorias ficam no seu celular. Perder ou trocar o aparelho, desinstalar o
-app ou apagar os dados remove as vistorias, e nós não temos como recuperá-las.
-Compartilhe o PDF ou salve-o no seu Google Drive e confira se ele está lá.
+app ou apagar os dados remove as vistorias, e nós não temos como recuperá-las,
+mesmo que você tenha uma conta do Habimetria. Compartilhe o PDF ou salve-o no
+seu Google Drive e confira se ele está lá.
 
-## 5. Google Drive
+## 5. Conta do Habimetria
+
+- É opcional, gratuita e só para maiores de 18 anos. Você entra com a sua Conta
+  do Google, e valem os termos do Google para ela.
+- Hoje a conta só identifica você. Ela não guarda, não copia e não recupera
+  vistorias, fotos nem relatórios.
+- No app você pode sair, encerrar o acesso de outro celular e excluir a conta
+  quando quiser. Sem o app, a exclusão é pedida em
+  <https://habimetria.comerc.app.br/excluir-conta/>.
+- Uma conta sem uso por 24 meses é excluída por nós.
+- A conta depende do Google e do nosso servidor e pode ficar indisponível. Se
+  ela deixar de existir, avisaremos antes e apagaremos os dados, como explica a
+  política de privacidade. As vistorias do celular não mudam.
+
+## 6. Google Drive
 
 - É opcional. Você precisa de uma Conta do Google com espaço livre, e valem os
   termos do Google para o que fica guardado nela.
@@ -59,29 +75,29 @@ Compartilhe o PDF ou salve-o no seu Google Drive e confira se ele está lá.
 - Google Drive é uma marca da Google LLC. O Google não é responsável pelo
   Habimetria.
 
-## 6. Seus registros são seus
+## 7. Seus registros são seus
 
 Fotos, anotações e relatórios pertencem a você ou a quem tiver direitos sobre
 eles. Nós não recebemos nem usamos esse conteúdo.
 
-## 7. Licença do app
+## 8. Licença do app
 
 O código do Habimetria é distribuído sob a Habimetria Visible Attribution
 License 1.0. Componentes de terceiros têm licenças próprias, listadas em
 `Licenças`, dentro do app.
 
-## 8. Responsabilidade
+## 9. Responsabilidade
 
 Trabalhamos para que o app funcione bem, mas ele pode ter falhas ou não ser
 compatível com algum aparelho. Nada nestes termos exclui direitos que a lei
 garante a você, inclusive os do Código de Defesa do Consumidor.
 
-## 9. Mudanças
+## 10. Mudanças
 
 Podemos atualizar estes termos quando o app mudar. A versão em vigor está
 sempre em <https://habimetria.comerc.app.br/termos/>.
 
-## 10. Lei aplicável
+## 11. Lei aplicável
 
 Estes termos seguem a lei brasileira. Vale o foro do domicílio do consumidor.
 Para os demais casos: [PREENCHER: foro, após revisão jurídica].

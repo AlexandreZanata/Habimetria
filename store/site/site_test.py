@@ -16,7 +16,11 @@ from verify_listing import FORBIDDEN
 
 OWNER = {"publisher": "Pessoa <Fictícia> & Cia", "email": "contato@example.test",
          "privacy_email": "privacidade@example.test",
-         "effective_date": "1/1/2027", "jurisdiction": "foro fictício"}
+         "effective_date": "1/1/2027", "jurisdiction": "foro fictício",
+         "legal_bases": "bases fictícias"}
+# What the texts said while the app had no account.
+NO_ACCOUNT = re.compile(r"não tem conta|sem conta (própria|do Habimetria)|não envia nada para nós"
+                        r"|nem dados pessoais|nem o e-mail da conta", re.IGNORECASE)
 
 
 def scratch(test):
@@ -47,16 +51,44 @@ class PagesTest(unittest.TestCase):
 
     def test_published_pages_are_filled_and_escaped(self):
         _, pages, _ = written(self, OWNER, True)
-        self.assertEqual({"index.html", "privacidade/index.html", "termos/index.html", "404.html"}, set(pages))
+        self.assertEqual({"index.html", "privacidade/index.html", "termos/index.html", "excluir-conta/index.html",
+                          "404.html"}, set(pages))
         for name, page in pages.items():
             self.assertNotIn("[PREENCHER", page)
             self.assertNotIn('class="draft"', page)
             self.assertIn("Pessoa &lt;Fictícia&gt; &amp; Cia", page)
             self.assertIn('<!--email_off--><a href="mailto:contato@example.test">', page)
             self.assertEqual(name == "404.html", "noindex" in page)
-        # Only the policy sends people to the privacy address.
+        # Only the policy and the deletion page send people to the privacy address.
         for name, page in pages.items():
-            self.assertEqual(name == "privacidade/index.html", 'href="mailto:privacidade@example.test"' in page)
+            self.assertEqual(name in ("privacidade/index.html", "excluir-conta/index.html"),
+                             'href="mailto:privacidade@example.test"' in page)
+        self.assertIn("bases fictícias", pages["privacidade/index.html"])
+
+    def test_the_deletion_page_is_what_google_play_asks(self):
+        _, pages, _ = written(self, OWNER, True)
+        page = pages["excluir-conta/index.html"]
+        app = (build.TEXTS / "title.txt").read_text(encoding="utf-8").strip()
+        self.assertIn(app, page)
+        self.assertLess(page.index("<h2 id=\"no-app\">"), page.index("<h2 id=\"por-e-mail-sem-o-app\">"))
+        for words in ("<b>Excluir conta</b>", "15 dias", "Google Drive™", "https://myaccount.google.com/linkedapps"):
+            self.assertIn(words, page)
+        for name, other in pages.items():
+            self.assertIn('<a href="/excluir-conta/">', other.partition("<footer>")[2], name)
+
+    def test_the_policy_and_the_deletion_page_say_what_stays_and_for_how_long(self):
+        for names in (build.POLICY, ["account_deletion.md"]):
+            words = " ".join(build.text(*names).split())
+            for kept in ("6 meses", "30 dias", "24 meses", "enquanto o serviço existir", "Marco Civil da Internet"):
+                self.assertIn(kept, words)
+        self.assertIn("<" + build.ADDRESS + "/excluir-conta/>", build.text(*build.POLICY))
+        self.assertIn("<" + build.ADDRESS + "/excluir-conta/>", build.text("terms.md"))
+
+    def test_no_public_text_denies_the_account(self):
+        texts = [*build.TEXTS.rglob("*.md"), *build.TEXTS.rglob("*.txt"), HERE / "home.html"]
+        for file in texts:
+            words = " ".join(file.read_text(encoding="utf-8").split())
+            self.assertEqual([], [found.group(0) for found in NO_ACCOUNT.finditer(words)], file.name)
 
     def test_every_link_and_file_exists(self):
         folder, pages, _ = written(self, OWNER, True)
@@ -91,7 +123,8 @@ class PagesTest(unittest.TestCase):
         for rule in ("default-src 'none'", "style-src 'self'", "font-src 'self'", "img-src 'self'", "no-transform"):
             self.assertIn(rule, rules)
         self.assertIn(f'<a class="button" href="{link}">', pages["index.html"])
-        for file, path in (("index.html", "/"), ("privacidade/index.html", "/privacidade/"), ("termos/index.html", "/termos/")):
+        for file, path in (("index.html", "/"), ("privacidade/index.html", "/privacidade/"), ("termos/index.html", "/termos/"),
+                           ("excluir-conta/index.html", "/excluir-conta/")):
             self.assertIn(f'<link rel="canonical" href="https://habimetria.comerc.app.br{path}">', pages[file])
         for page in pages.values():
             self.assertIn('href="#conteudo"', page)
@@ -110,16 +143,22 @@ class PagesTest(unittest.TestCase):
         self.assertFalse(folder.exists())
 
     def test_the_whole_text_reaches_the_page(self):
-        for source in ("privacy_policy.md", "terms.md"):
-            markdown = (build.TEXTS / source).read_text(encoding="utf-8")
+        for source in (*build.POLICY, "terms.md", "account_deletion.md"):
+            markdown = build.text(source)
             page = re.sub(r"<[^>]+>", " ", document(markdown))
             for word in ("&lt;", "&gt;", "&amp;"):
                 page = page.replace(word, " ")
             words = lambda text: re.findall(r"[^\W_]{2,}", text)
             self.assertEqual(words(markdown), words(page))
 
+    def test_a_table_keeps_its_rows_and_columns(self):
+        self.assertEqual('<table><thead><tr><th scope="col">a</th><th scope="col">b</th></tr></thead><tbody>'
+                         '<tr><th scope="row">1</th><td><b>2</b></td></tr></tbody></table>',
+                         document("| a | b |\n|---|---|\n| 1 | `2` |"))
+
     def test_unknown_markdown_stops_the_build(self):
-        for text in ("### Título", "| a | b |", "1. um", "1) um", "[a](b)", "[a][1]", "texto\n- item", "- item\ntexto",
+        for text in ("### Título", "| a | b |", "| a | b |\n|---|---|", "| a | b |\n| 1 | 2 |\n| 3 | 4 |",
+                     "| a | b |\n|---|---|\n| 1 |", "| a | b |\n|---|---|\ntexto", "texto\n| a | b |", "1. um", "1) um", "[a](b)", "[a][1]", "texto\n- item", "- item\ntexto",
                      "# Título\ntexto", "- item\n  - outro", "* item", "---", "Título\n=====", "um *itálico*", "um _itálico_",
                      "**aberto", "`aberto", "<http://a.test>"):
             with self.assertRaises(ValueError, msg=text):

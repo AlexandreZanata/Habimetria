@@ -6,13 +6,14 @@ approval. Recheck on every submission. Policy exceptions and external-billing
 programs vary by storefront; baseline uses native store purchases for monthly
 digital services.
 
-## First release: local Android app with Google Drive saving
+## First release: local Android app, optional account, Google Drive saving
 
-The app without Habimetria account or purchases can be published before any
-commercial slice. The commerce, verification and account sections below then
-do not apply. It uses the network for one optional function: saving a Report
-in the user's own [Google Drive](../../02-product/google_drive.md), without a
-Habimetria server. Texts, forms and the image list are in
+The app without purchases can be published before any commercial slice. The
+commerce and verification sections below then do not apply. It uses the network
+for two optional functions: the [account](../../02-product/optional_account.md)
+with Google, which only identifies the person at a Habimetria server, and saving
+a Report in the user's own [Google Drive](../../02-product/google_drive.md),
+without that server. Texts, forms and the image list are in
 [store/](../../../store/README.md); build and signing are in
 [toolchain](../../05-mobile/toolchain.md).
 
@@ -21,10 +22,12 @@ Ready in the repository, code-verified only:
 - Bundle with R8, signed from outside values; versions from properties.
 - Permissions: approximate and precise location, asked when photographing;
   `INTERNET`, `ACCESS_NETWORK_STATE` and `RECEIVE_BOOT_COMPLETED`, granted at
-  install, for Google Drive. Check the merged manifest of the final build.
-- Proposed Data safety answers that declare the uploaded files and what the PDF
-  carries as collected, optional and not shared; English reviewer instructions; listing
-  within the limits, drafts of the privacy policy and terms, license inventory.
+  install, for the account and Google Drive. Check the merged manifest of the
+  final build.
+- Proposed Data safety answers that declare the account data, the uploaded files
+  and what the PDF carries as collected, optional and not shared; English reviewer
+  instructions; listing within the limits, drafts of the privacy policy, terms and
+  [deletion page](../../../store/pt-BR/account_deletion.md), license inventory.
 
 Open, and owned by the owner:
 
@@ -37,16 +40,36 @@ Open, and owned by the owner:
 | Store images from the final interface | Ready in [images](../../../store/pt-BR/images/README.md); redo a capture when its screen changes |
 | Full journey of the signed build on real phones | No capture-to-PDF journey of the shrunk build is recorded yet |
 | Google's rule against backups to the Drive | The API terms ask for written consent and Google has not said whether this function counts; the owner publishes with it, see the [decision](../../../store/google_drive_setup.md#decision-googles-rule-on-backups) |
-| Google Cloud projects, clients and brand check | Connecting fails without them; see [setup](../../../store/google_drive_setup.md) |
+| Google Cloud projects, clients and brand check | Entering and connecting fail without the clients; the brand check is required before launch. See [setup](../../../store/google_drive_setup.md) |
+| Account deletion | Google asks for a way in the app and a public page, which it opens during the review, and refuses a version with a problem in these answers. The page must be on the air first; who reads the privacy mailbox answers in up to 15 days |
+| Operation of the account server | The periods in the policy hold only while the operator keeps the backups for up to 30 days, keeps the list of deleted Users apart from them, replays it after a restore and schedules `account-delete inactive`: [account deletion](../../03-architecture/account_deletion.md) |
+| Google account of the review | Without it the reviewer cannot see the two functions; it is typed only in Play Console |
 | Answers of the Data safety form | Only the owner may answer; the proposal lists what is left to decide |
-| Connect, save, disconnect and reconnect on real phones | No run against Google is recorded yet |
+| Enter, leave, delete and enter again; connect, save, disconnect and reconnect on real phones | No run against Google is recorded yet |
 
-If a later build adds an account, an SDK that sends data or another use of the
-network or of Google data, the Data safety form, the policy and the listing
-change before that upload.
+If a later build gives the account another use, or adds an SDK that sends data or
+another use of the network or of Google data, the Data safety form, the policy and
+the listing change before that upload.
+
+### Legal questions of the account
+
+Open for the lawyer. The texts follow the cautious answer until each one is
+settled; nothing here is legal advice.
+
+| Question | What the texts say meanwhile | If the answer changes it |
+|---|---|---|
+| Does [Marco Civil](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm), art. 15, apply to a free app of this publisher? It makes a company that offers internet applications professionally and with economic ends keep access records for 6 months; art. 7, X excepts them from deletion | The records are kept for 6 months, also after the deletion of the account, and used for nothing else | Stop keeping them, also in the proxy, and correct the policy, the deletion page, the forms and the question in the app |
+| Legal bases under the [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm). Proposal: the contract the person asks for by creating the account (art. 7, V), legitimate interest for security and abuse (IX) and legal duty for the access records (II); not consent | `[PREENCHER: bases legais da conta, após revisão jurídica]` in the policy; `make site-publish` stops while `legal_bases` is empty in `site/owner.json` | Write there the text the lawyer gives, in plain words |
+| Cloudflare decrypts the traffic of the account and may do it outside Brazil. Is it an international transfer (LGPD, arts. 9, V and 33; ANPD Resolution 19/2024), and does its contract carry the ANPD clauses? | The policy names Cloudflare and says that it may handle the data outside Brazil, without the countries or the mechanism | Complete the notice, or serve the account server without the Cloudflare proxy and take the sentence out |
+| Size of the publisher. LGPD, art. 41 asks for a named data protection officer; ANPD Resolution 2/2022 excepts small companies, which keep a contact channel | The policy gives only the privacy e-mail | Add the name and the contact of the `encarregado` to the policy and the site |
+| Adults only: LGPD, art. 14 and Lei 15.211/2025. The app does not check the age | For people over 18; an account known to be of a minor is deleted | Correct the policy, the terms and the target audience in Play Console |
 
 Sources read on 2026-12-23: Google
 [data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en),
+[account deletion](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en),
+[user data policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en),
+[Sign in with Google](https://developer.android.com/identity/sign-in/credential-manager-siwg),
+[brand rules of the button](https://developers.google.com/identity/branding-guidelines),
 [app content](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en),
 [sign-in details](https://support.google.com/googleplay/android-developer/answer/15748846?hl=en),
 [API user data policy](https://developers.google.com/terms/api-services-user-data-policy),

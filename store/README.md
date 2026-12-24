@@ -1,9 +1,10 @@
 # Store Texts — Google Play, pt-BR
 
-Source of the public texts for the Android app: local work, plus one optional
-function that uses the internet, saving a concluded Report in the user's own
-[Google Drive](../docs/02-product/google_drive.md). Nothing here is published
-automatically. The compliance checklist is in
+Source of the public texts for the Android app: local work, plus two optional
+functions that use the internet, the
+[account](../docs/02-product/optional_account.md) and saving a concluded Report in
+the user's own [Google Drive](../docs/02-product/google_drive.md). Nothing here is
+published automatically. The compliance checklist is in
 [store compliance](../docs/06-roadmap/commercial/store_compliance.md) and the
 signed build in [toolchain](../docs/05-mobile/toolchain.md).
 
@@ -11,19 +12,21 @@ signed build in [toolchain](../docs/05-mobile/toolchain.md).
 |---|---|
 | [title.txt](pt-BR/title.txt), [short_description.txt](pt-BR/short_description.txt), [full_description.txt](pt-BR/full_description.txt) | Main store listing |
 | [release_notes/1.0.0.txt](pt-BR/release_notes/1.0.0.txt) | Notes of that release, one file per version |
-| [privacy_policy.md](pt-BR/privacy_policy.md) | Public web page, opened from the in-app `Privacidade` |
+| [privacy_policy.md](pt-BR/privacy_policy.md), [privacy_google.md](pt-BR/privacy_google.md), [privacy_rights.md](pt-BR/privacy_rights.md) | Public web page, opened from the in-app `Privacidade`: one policy in three files, in this order |
 | [terms.md](pt-BR/terms.md) | Terms of use |
+| [account_deletion.md](pt-BR/account_deletion.md) | Public page to ask for the deletion of the account, required by Play |
 | [data_safety.md](pt-BR/data_safety.md) | Answers for the Data safety and App content forms |
 | [asset_checklist.md](pt-BR/asset_checklist.md) | Images of the listing: sizes, order and rules; the files are in [images](pt-BR/images/README.md) |
 | [reviewer_access.md](reviewer_access.md) | English instructions for the people who review the app at Google Play |
 | [play_console.md](play_console.md) | Order of the first release in Play Console |
 | [google_drive_setup.md](google_drive_setup.md) | What the owner prepares at Google before the connection works |
-| [site/](site/README.md) | Public pages: home, policy and terms, built from the texts above |
+| [site/](site/README.md) | Public pages: home, policy, terms and account deletion, built from the texts above |
 | [verify_listing.py](verify_listing.py) | `make verify-store`: character limits and forbidden claims |
 
 ## Before publishing
 
-The texts below describe the version [with Google Drive](#decision-google-drive-in-the-first-version).
+The texts below describe the version [with the account](#decision-optional-account-in-the-first-version)
+and [with Google Drive](#decision-google-drive-in-the-first-version).
 
 1. **Legal review is required.** The privacy policy and the terms are drafts
    written with the code, not legal advice. The owner put them on the air on
@@ -31,9 +34,11 @@ The texts below describe the version [with Google Drive](#decision-google-drive-
    and consumer law before the app is open to the public.
 2. Fill every `[PREENCHER: ...]` field. Those of the policy and the terms go
    into `site/owner.json`, which Git ignores because this repository is public;
-   the marks stay in the texts and `make site` lists what is missing.
-3. The [pages](site/README.md) are on the air; publish them again when a text
-   changes. Play requires the policy link in the
+   the marks stay in the texts and `make site` lists what is missing. The legal
+   bases of the account are one of them: the lawyer gives the text, from the
+   [proposal](../docs/06-roadmap/commercial/store_compliance.md#legal-questions-of-the-account).
+3. The [pages](site/README.md) on the air are older than the account: publish them
+   again before an app with it reaches anyone. Play requires the policy link in the
    listing **and** inside the app: build with
    `-Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/` and
    `Ajustes > Privacidade` opens it.
@@ -42,7 +47,7 @@ The texts below describe the version [with Google Drive](#decision-google-drive-
    document.
 5. Follow [play_console.md](play_console.md) up to the internal test: the Google
    Drive connection needs the signing certificates it shows.
-6. Prepare the Google Drive connection with
+6. Prepare the entry with Google and the Google Drive connection with
    [google_drive_setup.md](google_drive_setup.md). The home page, the policy
    and the terms must be public before Google checks the brand.
 7. Answer the Data safety form yourself. [data_safety.md](pt-BR/data_safety.md)
@@ -70,6 +75,19 @@ that same account, so there is no new registration or fee.
   then the payments profile, `site/owner.json` and the pages. Google may remove
   the apps of an account whose data it can no longer verify.
 
+## Decision: optional account in the first version
+
+Decided by the owner on 2026-12-23: the first version offers the
+[account](../docs/02-product/optional_account.md), only with Google and only to
+identify the person. The texts say `Hoje a conta só identifica você`: another use
+needs new texts and a new question first. The policy, the deletion page, the forms
+and the question in the app state the same periods as
+[account deletion](../docs/03-architecture/account_deletion.md).
+
+To publish without it, build without the account values and take the account out of
+the listing, the policy, the terms, the forms, the reviewer instructions and the
+pages, with the deletion page and its link in `site/layout.html`.
+
 ## Decision: Google Drive in the first version
 
 Decided by the owner on 2026-12-23: the first version has the function. Google's
@@ -89,13 +107,19 @@ true, change the texts and the forms first.
 
 | Statement | What makes it true |
 |---|---|
-| Habimetria receives nothing | `HostedService.ORIGIN` is null; the only network code in use is `vault.drive`, which talks to Google |
-| The internet is used only to save in Google Drive | `INTERNET`, `ACCESS_NETWORK_STATE` and `RECEIVE_BOOT_COMPLETED` come only from `src/androidDrive/AndroidManifest.xml`; no library adds another one to the merged release manifest |
+| Habimetria receives no Inspection, photo or Report | The account sends only the Google ID token, a random number, the maker and model of the phone and a random identifier; `API_SURFACE=account` has no route that takes a file |
+| Without entering the account, nothing reaches Habimetria | `vault.account` talks to the server only from `Conta do Habimetria` or to end a saved session |
+| The internet is used only for the account and to save in Google Drive | `INTERNET`, `ACCESS_NETWORK_STATE` and `RECEIVE_BOOT_COMPLETED` in the merged release manifest exist for these two; no library adds another one |
 | Nothing goes to Google Drive without a tap on that Report | `DriveExport.save` and `retry` are called only from the panel of the concluded page, in `vault.ui.drive` |
 | The app reaches only files it created there, and reads the account e-mail | The single scope `drive.file`; `DriveApi.account` asks only for `user(emailAddress)` |
 | The Google authorization is not stored by the app | `state.json` holds no token and no upload address |
 | `Desconectar` gives the permission back and leaves the files there | `DriveExport.disconnect`, also called by the full erase |
-| No Habimetria account | `HostedService.ORIGIN` is null, so no entry point exists |
+| The account is optional | Its only entry is in `Ajustes`; no function asks for it |
+| The account does not store or recover Inspections | It holds a name, an e-mail, the Google identifier and the sessions |
+| `Excluir conta` erases name, e-mail, Google identifier and phones at once | One transaction at the server: [account deletion](../docs/03-architecture/account_deletion.md) |
+| Access records end after 6 months, copies after 30 days, unused accounts after 24 months | The server erases the records; the operator keeps the backups no longer than that and schedules `account-delete inactive` |
+| Leaving or deleting the account does not disconnect Google Drive | The app never calls `revokeAccess` for the account |
+| The server is in Brazil; Cloudflare may handle the traffic elsewhere | Where the account server and its backups run; read the policy again if one moves |
 | Location is optional | Requested when photographing; refusal keeps every function |
 | The camera app may write a position into the photo, which the Report shows | `readExifGps` and `reportClaimLines` in the shared module |
 | No camera permission | The system camera app takes the photo |
@@ -103,8 +127,8 @@ true, change the texts and the forms first.
 | `Abrir PDF` gives the file to the phone's PDF reader | `AndroidDocuments.open`, read access to that file only |
 | A received ZIP is deleted after the check | `ReceivedReportCheck`; leftovers are swept on a later start |
 | Certificate file and password are not stored; its identity is | `CertificateDraft`, `ReportDeclarations` |
-| Uninstalling erases everything on the phone | Private app storage only; Android backup and device transfer are off |
-| `Apagar todos os dados deste celular` exists in `Ajustes > Privacidade` and keeps only the signing key | `EraseEverything` in the shared module and `PrivacyScreen` |
+| Uninstalling erases everything on the phone, not the account | Private app storage only; Android backup and device transfer are off |
+| `Apagar todos os dados deste celular` exists in `Ajustes > Privacidade` and keeps only the signing key; it leaves the account but does not delete it | `EraseEverything` in the shared module and `PrivacyScreen` |
 | A concluded Inspection can be deleted, an entry only after its exit | Deletion with confirmation on the concluded page and in the lists |
 | A problem registered after the Inspection can be deleted with its photos | `OccurrenceRemovalRepository`, `Problemas depois da vistoria` |
 

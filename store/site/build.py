@@ -16,6 +16,8 @@ ROOT = HERE.parent.parent
 FONTS = ROOT / "app/composeApp/src/commonMain/composeResources/font"
 BRAND = ROOT / "docs/05-mobile/assets"
 ADDRESS = "https://habimetria.comerc.app.br"
+# One page made of three files, in this order.
+POLICY = ("privacy_policy.md", "privacy_google.md", "privacy_rights.md")
 
 # Key in owner.json and what the texts call it in `[PREENCHER: ...]`.
 FIELDS = {
@@ -24,6 +26,7 @@ FIELDS = {
     "privacy_email": "e-mail de privacidade",
     "effective_date": "data",
     "jurisdiction": "foro, após revisão jurídica",
+    "legal_bases": "bases legais da conta, após revisão jurídica",
 }
 ADDRESSES = ("email", "privacy_email")
 PENDING = re.compile(r"\[PREENCHER: ([^\]]+)\]")
@@ -65,14 +68,18 @@ def home(values):
     return Template((HERE / "home.html").read_text(encoding="utf-8")).substitute(play=play)
 
 
+def text(*names):
+    return "\n".join((TEXTS / name).read_text(encoding="utf-8") for name in names)
+
+
 def pages(values):
-    policy, terms = (document((TEXTS / name).read_text(encoding="utf-8"))
-                     for name in ("privacy_policy.md", "terms.md"))
+    policy, terms, deletion = (document(text(*names)) for names in (POLICY, ["terms.md"], ["account_deletion.md"]))
     missing = (HERE / "not_found.html").read_text(encoding="utf-8")
     return {
         "index.html": ("Habimetria: Vistoria de Imóvel", "/", "home", home(values)),
         "privacidade/index.html": ("Política de privacidade do Habimetria", "/privacidade/", "text", policy),
         "termos/index.html": ("Termos de uso do Habimetria", "/termos/", "text", terms),
+        "excluir-conta/index.html": ("Excluir a conta do Habimetria", "/excluir-conta/", "text", deletion),
         "404.html": ("Página não encontrada", None, "text", missing),
     }
 

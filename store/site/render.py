@@ -1,4 +1,4 @@
-"""Turns the policy and the terms into HTML. It knows only the Markdown those
+"""Turns the public texts into HTML. It knows only the Markdown those
 texts use and stops on anything else, so nothing is published half converted."""
 import html
 import re
@@ -59,6 +59,18 @@ def facts(lines):
     return "<dl>" + "".join(f"<div><dt>{inline(k)}</dt><dd>{inline(v)}</dd></div>" for k, v in pairs) + "</dl>"
 
 
+def table(lines):
+    """A header, the line of dashes and the rows, all with the same columns."""
+    rows = [[cell.strip() for cell in line[1:-1].split("|")] for line in lines]
+    framed = all(len(line) > 1 and line[0] == line[-1] == "|" for line in lines)
+    if not framed or len(rows) < 3 or len(set(map(len, rows))) > 1 or not all(re.fullmatch("-{3,}", cell) for cell in rows[1]):
+        raise ValueError("table not supported here: " + lines[0])
+    head = "".join(f'<th scope="col">{inline(cell)}</th>' for cell in rows[0])
+    body = "".join(f'<tr><th scope="row">{inline(first)}</th>' + "".join(f"<td>{inline(cell)}</td>" for cell in rest) + "</tr>"
+                   for first, *rest in rows[2:])
+    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+
+
 def document(markdown):
     blocks = [block.split("\n") for block in re.split(r"\n\s*\n", markdown.strip())]
     output = []
@@ -72,6 +84,8 @@ def document(markdown):
             output.append(heading(lines[0]))
         elif lines[0].startswith("- "):
             output.append(listing(lines))
+        elif lines[0].startswith("|"):
+            output.append(table(lines))
         elif index == 1 and all(": " in line for line in lines):
             output.append(facts(lines))
         elif any(line.startswith("- ") for line in lines):

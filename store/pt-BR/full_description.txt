@@ -1,6 +1,6 @@
 O Habimetria organiza a vistoria de um imóvel: você fotografa cada cômodo, anota os problemas que encontrar e gera um relatório em PDF para guardar e compartilhar.
 
-A vistoria e o relatório são feitos no próprio celular, sem criar conta e sem internet.
+A vistoria e o relatório são feitos no próprio celular, sem precisar criar conta e sem internet.
 
 COMO FUNCIONA
 1. Escolha o tipo de vistoria (entrada, saída ou técnica) e informe o imóvel.
@@ -23,14 +23,15 @@ DEPOIS DE FINALIZAR
 As fotos, os problemas e os dados do relatório de uma vistoria concluída não podem mais ser alterados no app. Por isso a tela de revisão mostra antes o que falta, os problemas e os dados do relatório.
 
 SEUS DADOS
-• As vistorias ficam no seu celular. O app não envia nada para nós.
+• As vistorias ficam no seu celular. Nós não recebemos as suas fotos nem os seus relatórios.
 • Um arquivo só sai do celular quando você o compartilha ou toca em Salvar no Google Drive.
-• O que você salva no Google Drive vai direto para a sua conta, sem passar por nós. O app só vê o que ele mesmo salvou lá, e você pode desconectar quando quiser.
+• O que você salva no Google Drive vai direto do celular para lá, sem passar por nós. O app só vê o que ele mesmo salvou lá, e você pode desconectar quando quiser.
 • A localização das fotos é opcional. Sem a permissão, o app funciona do mesmo jeito. Se a câmera do celular grava a posição na imagem, ela também aparece no relatório.
-• Sem conta do Habimetria, sem anúncios e sem compras no app.
+• A conta do Habimetria é opcional, só com o Google. Se você entrar, recebemos o seu nome, o seu e-mail e os dados do acesso. Hoje ela só identifica você e não guarda as vistorias. Você pode excluí-la quando quiser.
+• Sem anúncios e sem compras no app.
 
 GUARDE UMA CÓPIA
-O app não envia nada sem você pedir. Se você perder o celular, trocar de aparelho ou desinstalar o app, perde as vistorias que estão nele. Depois de finalizar, compartilhe o PDF ou salve-o no seu Google Drive e confira se ele está lá. O app não traz esses arquivos de volta para o celular.
+O app não envia nada sem você pedir. Se você perder o celular, trocar de aparelho ou desinstalar o app, perde as vistorias que estão nele, mesmo se tiver uma conta. Depois de finalizar, compartilhe o PDF ou salve-o no seu Google Drive e confira se ele está lá. O app não traz esses arquivos de volta para o celular.
 
 BOM SABER
 O Habimetria ajuda a registrar e a organizar. Ele não substitui contrato, laudo técnico nem orientação jurídica, e não define quem é responsável por um problema. A data, a hora e a localização são informadas pelo aparelho.
