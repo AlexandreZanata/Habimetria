@@ -17,7 +17,7 @@ class SessionRotationTest {
                 respondPair(1)
             } else respondPair()
         }
-        f.sessions.login("user@example.test", "fixture password")
+        f.sessions.enter(identity())
         assertEquals(pair().access, f.sessions.accessToken())
         assertEquals(pair().refresh, f.vault.record?.refreshToken)
         f.clock.now = 900_000
@@ -47,7 +47,7 @@ class SessionRotationTest {
         f.vault.record = pair().stored(ORIGIN, DEVICE).copy(refreshToken = null)
         assertEquals("sign_in_required", assertFailsWith<SessionFailure> { f.sessions.accessToken() }.code)
         assertEquals(0, calls)
-        f.sessions.login("user@example.test", "fixture password")
+        f.sessions.enter(identity())
         assertEquals(1, calls)
         f.sessions.close()
     }

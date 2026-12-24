@@ -15,7 +15,7 @@ class AccountProfileTest {
                 respond("""{"id":"$id","email":"user@example.test","name":"Example"}""", HttpStatusCode.OK)
             } else respondPair()
         }
-        f.sessions.login("user@example.test", "synthetic-password")
+        f.sessions.enter(identity())
         assertEquals(USER, f.sessions.profile().id)
         other = true
         assertEquals("invalid_response", assertFailsWith<SessionFailure> { f.sessions.profile() }.code)
@@ -26,7 +26,7 @@ class AccountProfileTest {
         val f = SessionFixture { request ->
             if (request.url.encodedPath.endsWith("/profile")) respond("", HttpStatusCode.Unauthorized) else respondPair()
         }
-        f.sessions.login("user@example.test", "synthetic-password")
+        f.sessions.enter(identity())
         assertEquals("authentication_required", assertFailsWith<SessionFailure> { f.sessions.profile() }.code)
         assertNull(f.vault.record)
         assertNull(f.sessions.currentUser.value)

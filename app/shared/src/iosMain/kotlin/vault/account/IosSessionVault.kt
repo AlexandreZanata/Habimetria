@@ -1,5 +1,3 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-
 package vault.account
 
 import kotlinx.coroutines.Dispatchers
@@ -7,17 +5,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.FileSystem
-import okio.Path.Companion.toPath
-import platform.Foundation.NSNumber
-import platform.Foundation.NSURL
-import platform.Foundation.NSURLIsExcludedFromBackupKey
 
 private object IosSessionGate { val mutex = Mutex() }
 
 /** Lazy Keychain operations on a background dispatcher; no shared access group. */
 class IosSessionVault(filesDir: String) : SessionVault {
     private val fs = FileSystem.SYSTEM
-    private val directory = "$filesDir/account-installation-v1".toPath()
+    private val directory = iosAccountFolder(filesDir)
     private val installation = SessionInstallation(fs, directory / "installation")
     private val item = KeychainSessionItem()
 
@@ -36,10 +30,7 @@ class IosSessionVault(filesDir: String) : SessionVault {
     private suspend fun <T> protected(recover: Boolean = false, block: () -> T): T = withContext(Dispatchers.Default) {
         IosSessionGate.mutex.withLock {
             try {
-                fs.createDirectories(directory)
-                val url = NSURL.fileURLWithPath(directory.toString())
-                if (!url.setResourceValue(NSNumber(bool = true), NSURLIsExcludedFromBackupKey, null))
-                    throw SessionFailure("storage_unavailable")
+                prepareIosAccountFolder(directory)
                 if (recover) {
                     // Explicit forget can recover a corrupt marker or unreadable record.
                     item.delete()

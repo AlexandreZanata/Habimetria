@@ -9,32 +9,50 @@ import io.ktor.http.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Instant
 
 internal const val USER = "11111111-1111-4111-8111-111111111111"
 internal const val FAMILY = "22222222-2222-4222-8222-222222222222"
 internal const val DEVICE = "33333333-3333-4333-8333-333333333333"
 internal const val ORIGIN = "https://account.example.test"
-internal fun pair(n: Int = 0) = SessionPair(('A' + n).toString().repeat(42) + "A", "hr1_" + ('D' + n).toString().repeat(42) + "A", FAMILY, USER, "Bearer", 900, "2026-12-11T12:00:00Z")
+internal const val SESSION_END = "2026-12-11T12:00:00Z"
+internal fun pair(n: Int = 0) = SessionPair(('A' + n).toString().repeat(42) + "A", "hr1_" + ('D' + n).toString().repeat(42) + "A", FAMILY, USER, "Bearer", 900, SESSION_END)
+internal fun identity(token: String = "fixture.identity.token") = GoogleAnswer.Identity(token, "N".repeat(43))
 
 /** Test-only adapter. Production supplies Keystore/Keychain implementations. */
 internal class MemoryVault : SessionVault {
     var record: StoredSession? = null
     var failPending = false
     var failActive = false
+    var failErase = false
     private val guard = Mutex()
     override suspend fun read() = guard.withLock { record }
     override suspend fun compareAndSet(expected: StoredSession?, updated: StoredSession?) = guard.withLock {
         if (record != expected) return@withLock false
         if (updated != null && ((updated.refreshToken == null && failPending) || (updated.refreshToken != null && failActive))) throw SessionFailure("storage_unavailable")
+        if (updated == null && failErase) throw SessionFailure("storage_locked")
         record = updated; true
     }
     override suspend fun erase() { guard.withLock { record = null } }
 }
 internal class TestClock : SessionClock { var now = 0L; override fun millis() = now }
+/** Answers the reachability question itself; the handler sees account requests only. */
 internal class SessionFixture(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) {
+    var ping: MockRequestHandleScope.() -> HttpResponseData = { respond("""{"ping":"pong"}""") }
+    var pings = 0
+    var now = Instant.parse("2026-12-01T12:00:00Z")
     val vault = MemoryVault()
     val clock = TestClock()
-    val api = AccountApi(ORIGIN, MockEngine(handler))
-    val sessions = AccountSessions(api, vault, { DEVICE }, "android", "Fixture phone", clock)
+    val api = AccountApi(ORIGIN, MockEngine { request ->
+        if (request.url.encodedPath != "/api/v1/ping") return@MockEngine handler(request)
+        assertEquals(HttpMethod.Get, request.method)
+        assertNull(request.headers[HttpHeaders.Authorization])
+        pings++; ping()
+    })
+    val sessions = AccountSessions(api, vault, { DEVICE }, "android", "Fixture phone", clock) { now }
 }
+internal fun MockRequestHandleScope.refuse(status: HttpStatusCode, code: String) =
+    respond("""{"error":"$code","code":"$code"}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
 internal fun MockRequestHandleScope.respondPair(n: Int = 0) = respond(Json.encodeToString(pair(n)), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))

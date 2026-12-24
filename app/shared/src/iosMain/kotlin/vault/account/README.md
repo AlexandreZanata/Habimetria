@@ -5,6 +5,9 @@
   WhenUnlockedThisDeviceOnly. No file/preferences secret fallback.
 - `IosSessionVault.kt`: process-wide compare-and-set, background operations,
   readback before authority is exposed and explicit credential-only recovery.
+- `IosAccountFolder.kt`: the folder of the non-secret files, excluded from backup.
+- `IosDeviceIdentity.kt`: random id of the phone in that folder. The account is not
+  offered on iOS yet, so nothing calls it.
 
 The shared `SessionInstallation.kt` manages a one-byte non-secret marker in an
 excluded-from-backup directory. On a missing marker, any surviving Keychain

@@ -3,7 +3,8 @@ package vault.account
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-class SessionFailure(val code: String) : Exception(code)
+/** [refused]: the server answered that it did not do what was asked (4xx). */
+class SessionFailure(val code: String, internal val refused: Boolean = false) : Exception(code)
 
 @Serializable
 data class StoredSession(
@@ -13,6 +14,9 @@ data class StoredSession(
     val sessionId: String,
     val refreshToken: String?,
     val refreshExpiresAt: String,
+    // Set before asking the server to delete the account. The default keeps
+    // records of earlier versions readable.
+    val deletionAsked: Boolean = false,
 ) {
     override fun toString() = "[stored account credentials redacted]"
 }
@@ -51,4 +55,5 @@ data class LogoutResult(val localForgotten: Boolean, val remoteRevoked: Boolean)
 data class AccountProfile(val id: String, val email: String, val name: String)
 internal val ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 internal val ACCESS = Regex("[A-Za-z0-9_-]{43}")
+internal val NONCE = Regex("[A-Za-z0-9_-]{43}")
 internal val REFRESH = Regex("hr1_[A-Za-z0-9_-]{43}")

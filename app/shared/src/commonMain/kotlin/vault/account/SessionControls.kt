@@ -4,35 +4,27 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.withLock
 
 suspend fun AccountSessions.profile(): AccountProfile = guard.withLock {
-    val access = accessLocked()
-    val current = snapshot
-    try {
-        val profile = api.profile(access)
-        if (profile.id != current?.userId) throw SessionFailure("invalid_response")
-        profile
-    } catch (e: SessionFailure) {
-        if (e.code == "authentication_required") { if (current != null) vault.compareAndSet(current, null); clearMemory() }
-        throw e
+    authorized { access ->
+        api.profile(access).also { if (it.id != snapshot?.userId) throw SessionFailure("invalid_response") }
     }
 }
 
-suspend fun AccountSessions.devices(): List<DeviceSession> = guard.withLock {
-    val access = accessLocked()
-    val current = snapshot
-    try { api.devices(access) } catch (e: SessionFailure) {
-        if (e.code == "authentication_required") { if (current != null) vault.compareAndSet(current, null); clearMemory() }
-        throw e
-    }
-}
+suspend fun AccountSessions.devices(): List<DeviceSession> = guard.withLock { authorized { api.devices(it) } }
 
 suspend fun AccountSessions.revokeDevice(id: String) = guard.withLock {
+    authorized { api.revoke(it, id) }
+    snapshot?.takeIf { it.sessionId == id }?.let { vault.compareAndSet(it, null); clearMemory() }
+}
+
+/** One question of the current session. Runs only inside [AccountSessions.guard]. */
+internal suspend fun <T> AccountSessions.authorized(ask: suspend (access: String) -> T): T {
     val access = accessLocked()
-    val current = snapshot
-    try { api.revoke(access, id) } catch (e: SessionFailure) {
-        if (e.code == "authentication_required") { if (current != null) vault.compareAndSet(current, null); clearMemory() }
-        throw e
+    val current = checkNotNull(snapshot)
+    val answer = try { ask(access) } catch (e: SessionFailure) {
+        throw if (e.code == "authentication_required") ended(current) else current.unproven(e)
     }
-    if (current?.sessionId == id) { vault.compareAndSet(current, null); clearMemory() }
+    if (current.deletionAsked) unmark(current)
+    return answer
 }
 
 suspend fun AccountSessions.logout(): LogoutResult = guard.withLock {

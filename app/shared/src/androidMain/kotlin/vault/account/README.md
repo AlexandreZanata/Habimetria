@@ -12,3 +12,6 @@ the Keyguard precheck and OS app/credential-encrypted storage. Hardware-backed
 implementation is device-dependent, never assumed or advertised as attestation.
 Explicit erase forgets only account credentials/key, including corrupt records.
 No local collection is affected and no plaintext/preference fallback exists.
+
+`AndroidDeviceIdentity.kt` keeps the random, non-secret id of the phone in the same
+no-backup folder. Forgetting the session leaves it; the full erase removes it.
