@@ -37,8 +37,8 @@ and [with Google Drive](#decision-google-drive-in-the-first-version).
    the marks stay in the texts and `make site` lists what is missing. The legal
    bases of the account are one of them: the lawyer gives the text, from the
    [proposal](../docs/06-roadmap/commercial/store_compliance.md#legal-questions-of-the-account).
-3. The [pages](site/README.md) on the air are older than the account: publish them
-   again before an app with it reaches anyone. Play requires the policy link in the
+3. Publish the [pages](site/README.md) again whenever one of these texts changes,
+   before an app that depends on it reaches anyone. Play requires the policy link in the
    listing **and** inside the app: build with
    `-Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/` and
    `Ajustes > Privacidade` opens it.

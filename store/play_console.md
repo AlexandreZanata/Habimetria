@@ -11,10 +11,10 @@ Menu names were read on 2026-12-23 and may differ a little.
 
 - [x] [Public pages](site/README.md) on the air. Their legal review comes before
       the app is open to the public.
-- [ ] The pages published again with the [optional account](README.md#decision-optional-account-in-the-first-version):
+- [x] The pages published again with the [optional account](README.md#decision-optional-account-in-the-first-version):
       policy, terms and `https://habimetria.comerc.app.br/excluir-conta/`.
-- [ ] The account server on the air. Without it nobody can enter, and neither
-      can the reviewers.
+- [x] The [account server](../infra/account/README.md) on the air since 2026-12-23.
+      Without it nobody can enter, and neither can the reviewers.
 - [x] [Google Drive](README.md#decision-google-drive-in-the-first-version) goes in the first version. Its
       [setup](google_drive_setup.md) is ready before users receive the app.
 - [x] **owner** Upload key created on 2026-12-23:
@@ -60,7 +60,7 @@ no long review. The first bundle fixes `br.app.comerc.habimetria` forever.
 | Account creation and `Data deletion`, inside `Data safety` | The same file: entry with Google and the address of the [deletion page](pt-BR/account_deletion.md). Google opens that address, so publish it first |
 | `Sign-in details` | [reviewer_access.md](reviewer_access.md); **owner** types the Google account of the review |
 | `Store settings`: category, contact e-mail, website | `https://habimetria.comerc.app.br/` and the e-mail of `site/owner.json` |
-| `Main store listing` | [title](pt-BR/title.txt), [short](pt-BR/short_description.txt) and [full](pt-BR/full_description.txt) description, images and their alternative text |
+| `Main store listing` | [title](pt-BR/title.txt), [short](pt-BR/short_description.txt) and [full](pt-BR/full_description.txt) description, [images](pt-BR/asset_checklist.md) and the question about AI, answered there |
 
 The contact details of `Store settings` go public at once, without a review.
 
