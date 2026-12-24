@@ -10,6 +10,17 @@ data class AccountNews(val text: String, val kind: NoticeKind, val offersRetry: 
 // The saved access is there and will never open: only erasing it helps.
 internal val UNREADABLE_CODES = setOf("storage_unavailable", "origin_mismatch")
 
+// Nothing of the saved access can be used any more: entering again is what helps.
+internal val ENDED_CODES = setOf("authentication_required", "sign_in_required", "account_not_deleted", "deletion_unprovable")
+
+// Only who had asked to delete the account needs to know more than the page
+// says: whether it still exists, or that nobody can tell any more.
+internal fun endedNews(code: String, pages: AccountPages): AccountNews? = when (code) {
+    "account_not_deleted" -> AccountNews(DeletionStrings.endedBefore, NoticeKind.WARNING)
+    "deletion_unprovable" -> AccountNews(DeletionStrings.unprovable(pages.deletion), NoticeKind.WARNING)
+    else -> null
+}
+
 // Google's own screen ended without an identity. Closing it is a choice, not
 // an error; Google also answers this for a wrong setup, so something is said.
 internal fun googleNews(answer: GoogleAnswer): AccountNews? = when (answer) {
@@ -25,7 +36,7 @@ internal fun googleNews(answer: GoogleAnswer): AccountNews? = when (answer) {
 // Google, so the button is what tries again.
 internal fun entryNews(code: String, pages: AccountPages): AccountNews = AccountNews(
     when (code) {
-        "authentication_required" -> EntryStrings.refused
+        "authentication_required", "sign_in_required" -> EntryStrings.refused
         "email_in_use" -> EntryStrings.emailInUse(pages.deletion)
         "session_limit" -> EntryStrings.tooManyPhones
         "network_unavailable" -> EntryStrings.noNetwork

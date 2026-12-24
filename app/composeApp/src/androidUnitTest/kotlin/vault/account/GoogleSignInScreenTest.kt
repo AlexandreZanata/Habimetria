@@ -67,6 +67,23 @@ class GoogleSignInScreenTest {
         answer.complete("identity")
         assertEquals("identity", asking.await())
     }
+
+    // Two windows of the app: the one on top closes and the one below starts
+    // again, without being created.
+    @Test fun theActivityBelowAnswersAgainWhenTheOneOnTopCloses() = runTest {
+        screen.attach(first)
+        val asking = async { screen.over { answer.await() } }
+        runCurrent()
+        screen.attach(second)
+        screen.attach(first)
+        screen.detach(second, closing = true)
+        runCurrent()
+        assertFalse(asking.isCompleted)
+        assertSame<Context?>(first, wrapper.base)
+        answer.complete("identity")
+        assertEquals("identity", asking.await())
+        assertEquals("asked again", screen.over { "asked again" })
+    }
 }
 
 // Android's own class does nothing in tests on the computer.

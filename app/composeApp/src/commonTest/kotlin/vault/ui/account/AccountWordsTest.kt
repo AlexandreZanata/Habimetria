@@ -17,7 +17,7 @@ class AccountWordsTest {
     private val codes = listOf(
         "network_unavailable", "service_unavailable", "too_many_attempts", "authentication_required", "email_in_use", "session_limit",
         "hosted_data", "deletion_unknown", "origin_mismatch", "session_changed", "storage_locked", "storage_unavailable",
-        "invalid_response", "not_found",
+        "invalid_response", "not_found", "sign_in_required",
     )
     private val answers = listOf(
         GoogleAnswer.Closed, GoogleAnswer.NoAccount, GoogleAnswer.OutdatedServices, GoogleAnswer.Interrupted, GoogleAnswer.Unavailable,
@@ -27,6 +27,7 @@ class AccountWordsTest {
 
     private val accountTexts = codes.flatMap { listOf(entryNews(it, pages).text, sessionNews(it, pages).text) } +
         answers.mapNotNull { googleNews(it)?.text } +
+        ENDED_CODES.mapNotNull { endedNews(it, pages)?.text } +
         AccountWork.entries.map(AccountStrings::working) +
         help(withDrive = true, withAccount = true).last().let { listOf(it.question, it.answer) } +
         listOf(
@@ -36,7 +37,7 @@ class AccountWordsTest {
             EntryStrings.noGoogleServices, EntryStrings.endedBody, EntryStrings.deletionPageBody,
             DeletionStrings.erased, DeletionStrings.stays, DeletionStrings.notTouched, DeletionStrings.done, DeletionStrings.notDone,
             DeletionStrings.unknown, DeletionStrings.unknownBody, DeletionStrings.ifCheckFails, DeletionStrings.serverNotTold,
-            DeletionStrings.eraseKeepsAccount(pages.deletion), PrivacyStrings.accountBody, PrivacyStrings.eraseAccount,
+            DeletionStrings.eraseKeepsAccount(pages.deletion), DeletionStrings.eraseForgetsRequest(pages.deletion), PrivacyStrings.accountBody, PrivacyStrings.eraseAccount,
         )
 
     @Test
@@ -64,11 +65,37 @@ class AccountWordsTest {
         assertTrue("maiores de 18 anos" in EntryStrings.optional)
     }
 
+    // Another phone, the operator or 24 months without use may have deleted
+    // it: only the renewal of a deletion asked here says that it exists.
+    @Test
+    fun nothingPromisesThatTheAccountStillExists() {
+        accountTexts.forEach { assertFalse("continua existindo" in it, it) }
+        assertTrue("não exclui a conta" in EntryStrings.endedBody && "cria uma conta nova" in EntryStrings.endedBody)
+        assertTrue("não foi excluída" in endedNews("account_not_deleted", pages)!!.text)
+        assertTrue("Não deu para confirmar" in endedNews("deletion_unprovable", pages)!!.text)
+        assertNull(endedNews("sign_in_required", pages))
+    }
+
+    // Trying again only helps when the cause is known.
+    @Test
+    fun whatGoogleRefusedHasACause() {
+        listOf(GoogleAnswer.Interrupted, GoogleAnswer.Unavailable).forEach { assertTrue("internet" in googleNews(it)!!.text) }
+        val none = googleNews(GoogleAnswer.NoAccount)!!.text
+        assertTrue("não ofereceu" in none && "Google Play Services" in none)
+    }
+
+    // Half of a dialog at 360 dp holds about this much on one line.
+    @Test
+    fun theButtonsOfTheDialogsFitSideBySide() {
+        listOf(AccountStrings.endAccess, AccountStrings.forgetConfirm, DeletionStrings.delete).forEach { assertTrue(it.length <= 15, it) }
+    }
+
     // The periods of docs/03-architecture/account_deletion.md.
     @Test
     fun theQuestionSaysWhatIsErasedAndWhatStays() {
         listOf("nome", "e-mail", "Conta do Google", "celulares").forEach { assertTrue(it in DeletionStrings.erased, it) }
         assertTrue("6 meses" in DeletionStrings.stays && "30 dias" in DeletionStrings.stays && "enquanto o serviço existir" in DeletionStrings.stays)
+        assertTrue("cópias internas do servidor ainda podem ter o seu nome e o seu e-mail" in DeletionStrings.stays)
         assertTrue("vistorias deste celular" in DeletionStrings.notTouched && "Google Drive" in DeletionStrings.notTouched)
     }
 

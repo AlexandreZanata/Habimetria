@@ -76,7 +76,8 @@ new look extends the component instead of drawing its own.
   fit at 360 dp and 1.0x font scale; Room names are the exception.
 - `GoogleButton` (`vault.ui.account`) is the one exception to the rules above:
   Google's [brand rules](https://developers.google.com/identity/branding-guidelines)
-  fix its colors in both appearances, its system sans font and the colored `G`.
+  fix its colors in both appearances and the colored `G`. Its font is the sans of
+  the phone, not theirs: see [optional account](../02-product/optional_account.md#words).
   Nothing else may copy it or write a color literal.
 - `PanelCard`, `RowsCard` with `ActionRow` and `RowDivider`, `FeaturedPanel`
   (at most one per screen).

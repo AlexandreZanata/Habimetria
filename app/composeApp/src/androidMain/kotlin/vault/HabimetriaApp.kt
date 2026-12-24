@@ -3,6 +3,7 @@ package vault
 import android.app.Application
 import android.os.Build
 import android.os.StatFs
+import android.os.SystemClock
 import io.ktor.client.engine.android.Android
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +72,11 @@ class HabimetriaApp : Application() {
         val origin = getString(R.string.account_origin).ifEmpty { return null }
         val label = phoneLabel(Build.MANUFACTURER.orEmpty(), Build.MODEL.orEmpty())
         return OptionalAccount(
-            sessions = AccountSessions(AccountApi(origin, Android), accountVault, deviceIdentity::id, "android", label),
+            sessions = AccountSessions(
+                AccountApi(origin, Android), accountVault, deviceIdentity::id, "android", label,
+                // Counts while the phone sleeps, as System.nanoTime() does not.
+                clock = SystemClock::elapsedRealtime,
+            ),
             google = AndroidGoogleEntry(this, accountScreen, getString(R.string.google_server_client_id)),
             origin = origin,
             hasGoogleServices = hasGoogleServices(this),

@@ -61,6 +61,26 @@ class AccountTracesTest {
         assertForgotten()
     }
 
+    // Entered once, more than 30 days ago: nobody is left to be told.
+    @Test
+    fun aSessionThatAlreadyEndedLeavesNoWarning() = inside {
+        service.sessionLives = false
+        assertTrue(traces.leave(service.sessions).serverTold)
+        assertForgotten()
+    }
+
+    @Test
+    fun beforeErasingThePersonKnowsWhatHappensToTheAccount() = runTest {
+        val pages = AccountPages(SERVICE)
+        assertNull(traces.warning(pages))
+        service.vault.record = service.saved()
+        assertEquals(DeletionStrings.eraseKeepsAccount(pages.deletion), traces.warning(pages))
+        service.vault.record = service.saved().copy(deletionAsked = true)
+        assertEquals(DeletionStrings.eraseForgetsRequest(pages.deletion), traces.warning(pages))
+        service.vault.failure = "storage_unavailable"
+        assertEquals(DeletionStrings.eraseKeepsAccount(pages.deletion), traces.warning(pages))
+    }
+
     // An update may bring a build that no longer knows the service.
     @Test
     fun aBuildWithoutTheAccountForgetsWhatAnEarlierOneSaved() = inside {

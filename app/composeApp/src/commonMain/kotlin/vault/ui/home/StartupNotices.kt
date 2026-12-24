@@ -19,18 +19,20 @@ import vault.ui.components.NoticeKind
 import vault.ui.components.rememberActionRunner
 import vault.ui.inspection.openInspection
 
-// Problems found while opening the app. They stay until dismissed, since
-// each one asks the user to do, or not to do, something.
+// Problems found while opening the app, or left by the full erase. They stay
+// until dismissed, since each one asks the user to do, or not to do, something.
 @Composable
 internal fun StartupNotices(container: AppContainer) {
+    val untold by container.startup.untold.collectAsState()
     val news by container.startup.news.collectAsState()
-    val report = news?.report ?: return
+    val report = news?.report
     val action = rememberActionRunner()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (report.migrationError != null) {
+        untold?.let { Notice(it, NoticeKind.WARNING, onDismiss = container.startup::dismissUntold) }
+        if (report?.migrationError != null) {
             Notice(HomeStrings.importBody, NoticeKind.WARNING, title = HomeStrings.importTitle)
         }
-        if (report.missingPhotos.isNotEmpty()) {
+        if (report != null && report.missingPhotos.isNotEmpty()) {
             Notice(
                 HomeStrings.missingBody,
                 NoticeKind.WARNING,

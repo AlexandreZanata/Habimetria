@@ -30,8 +30,15 @@ internal class FakeAccountService {
     var online = true
     var silent = false
     var exists = true
+
+    // False when the session was ended somewhere else and the account is there.
+    var sessionLives = true
+
+    // What the clock of the server says in a refusal, for example past the end.
+    var date: String? = null
     var refusal: Pair<HttpStatusCode, String>? = null
     var deletionRefusal: Pair<HttpStatusCode, String>? = null
+    var losesDeletion = false
     var losesDeletionAnswer = false
     val asked = mutableListOf<String>()
     private val phones = mutableListOf(THIS_PHONE to "Motorola moto g54", OTHER_PHONE to "Samsung SM-A155M")
@@ -41,7 +48,7 @@ internal class FakeAccountService {
 
     // Another start of the app with what is saved on the phone.
     fun sessionsOver(vault: SessionVault) = AccountSessions(
-        AccountApi(SERVICE, MockEngine { answer(it) }), vault, { INSTALLATION }, "android", "Motorola moto g54",
+        AccountApi(SERVICE, MockEngine { answer(it) }), vault, { INSTALLATION }, "android", "Motorola moto g54", clock = { 0 },
     )
 
     fun saved() = StoredSession(SERVICE, INSTALLATION, PERSON, THIS_PHONE, secret(), END)
@@ -57,6 +64,8 @@ internal class FakeAccountService {
             refused != null -> refuse(refused.first, refused.second)
             path == "$SESSIONS/google" -> pair()
             !exists -> refuse(HttpStatusCode.Unauthorized, "authentication_required")
+            // Only the renewal knows the reason; the other routes have none.
+            !sessionLives -> refuse(HttpStatusCode.Unauthorized, if (path == "$SESSIONS/refresh") "session_ended" else "authentication_required")
             path == "$SESSIONS/refresh" -> pair()
             path == "/api/v1/account/profile" -> json("""{"id":"$PERSON","email":"ana@example.com","name":"Ana Souza"}""")
             path == SESSIONS -> json("""{"sessions":[${phones.joinToString { (id, label) -> phone(id, label) }}]}""")
@@ -71,6 +80,7 @@ internal class FakeAccountService {
 
     private fun MockRequestHandleScope.delete(): HttpResponseData {
         deletionRefusal?.let { return refuse(it.first, it.second) }
+        if (losesDeletion) throw IOException("lost before it arrived")
         exists = false
         if (losesDeletionAnswer) throw IOException("lost")
         return respond("", HttpStatusCode.NoContent)
@@ -89,7 +99,7 @@ internal class FakeAccountService {
     private fun MockRequestHandleScope.json(text: String) = respond(text, HttpStatusCode.OK, JSON)
 
     private fun MockRequestHandleScope.refuse(status: HttpStatusCode, code: String) =
-        respond("""{"error":"$code","code":"$code"}""", status, JSON)
+        respond("""{"error":"$code","code":"$code"}""", status, date?.let { headersOf(HttpHeaders.Date, it) } ?: JSON)
 
     private companion object {
         const val DAY = "2026-12-23T12:00:00Z"

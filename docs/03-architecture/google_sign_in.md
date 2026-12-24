@@ -106,8 +106,9 @@ IPv6 source counts by its `/64`.
   `clearCredentialState`. They never call `revokeAccess`: Google would end the Drive
   permission of the same account too.
 - Before spending the refresh secret the app asks `ping`, which answers `200` only
-  while the database answers too. With anything else the saved session stays untouched
-  and the screen says there is no network.
+  while the database answers too. With anything else the saved session stays untouched:
+  the screen says there is no internet when nothing answered, and that the service did
+  not answer as it should when something else came back.
 - The device id is random, kept in a file outside the backup and erased with the
   data of the phone. The label is the maker and model of the phone.
 - Origin and Google client id are build values, public by nature. Neither the app

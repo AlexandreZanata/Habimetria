@@ -19,6 +19,7 @@ import vault.account.devices
 import vault.account.logout
 import vault.account.profile
 import vault.account.revokeDevice
+import vault.account.takeDeletionDenial
 import vault.ui.components.NoticeKind
 import vault.ui.userErrorMessage
 
@@ -138,11 +139,9 @@ class AccountState internal constructor(
     }
 
     private suspend fun read() {
-        val doubted = phase == AccountPhase.DeletionUnknown
         phase = AccountPhase.In(sessions.profile())
-        // An account that still answers was not deleted.
-        if (doubted) news = AccountNews(DeletionStrings.notDone, NoticeKind.WARNING)
         phones = sessions.devices()
+        if (sessions.takeDeletionDenial()) news = AccountNews(DeletionStrings.notDone, NoticeKind.WARNING)
     }
 
     private suspend fun deleted() {
@@ -160,8 +159,8 @@ class AccountState internal constructor(
         when (e.code) {
             // The deletion asked before did happen.
             "account_deleted" -> return deleted()
-            "authentication_required", "sign_in_required" -> {
-                out(null)
+            in ENDED_CODES -> {
+                out(endedNews(e.code, pages))
                 phase = AccountPhase.Ended
                 return
             }

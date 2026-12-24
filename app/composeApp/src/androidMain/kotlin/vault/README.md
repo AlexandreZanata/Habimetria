@@ -4,7 +4,7 @@
   survives rotation, the camera, the file picker, the optional account and the
   Drive export, which the upload job uses without the interface.
 - [MainActivity.kt](MainActivity.kt): the window only; lends launchers to the
-  adapters below.
+  adapters below each time it appears, because Android may open two of them.
 
 Adapters of the shared interface:
 

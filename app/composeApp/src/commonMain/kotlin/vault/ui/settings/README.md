@@ -12,7 +12,7 @@ The `Google Drive` page is in [../drive/](../drive/README.md) and the
   stored and then what this process still remembers, ending on an empty start
   screen.
 - [EraseAllDialog.kt](EraseAllDialog.kt): Asks before erasing and says in one
-  message how it ended.
+  message how it ended; what is left to do waits on the start screen.
 - [FindingProblemsScreen.kt](FindingProblemsScreen.kt): Which problem types
   are offered.
 - [HelpScreen.kt](HelpScreen.kt): Questions first; tapping one shows its

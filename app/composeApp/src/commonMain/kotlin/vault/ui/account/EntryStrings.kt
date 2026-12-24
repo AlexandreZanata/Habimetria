@@ -26,17 +26,23 @@ object EntryStrings {
     const val endedTitle = "Seu acesso terminou"
     const val endedBody =
         "Cada acesso vale por até 30 dias e também termina quando é encerrado em outro celular. " +
-            "A conta continua existindo. Suas vistorias continuam neste celular."
+            "Isso não exclui a conta. Se ela já foi excluída, entrar de novo cria uma conta nova. " +
+            "Suas vistorias continuam neste celular."
 
     const val closed = "Você não entrou na conta. Para tentar de novo, toque em Continuar com o Google."
+
+    // Before Android 14 Google gives this same answer to most of its own failures.
     const val noGoogleAccount =
-        "Não há uma Conta do Google neste celular. Para adicionar, abra os ajustes do celular, procure Contas, " +
-            "toque em Adicionar conta e escolha Google. Depois volte aqui e tente de novo."
+        "O Google não ofereceu nenhuma conta. Veja se há uma Conta do Google neste celular: abra os ajustes do celular, " +
+            "procure Contas, toque em Adicionar conta e escolha Google. Se já houver uma, atualize o Google Play Services. " +
+            "Depois volte aqui e tente de novo."
     const val outdatedServices =
         "O Google Play Services deste celular está desatualizado ou desligado. Atualize o Google Play Services e tente de novo."
-    const val interrupted = "O pedido ao Google parou no meio. Tente de novo."
+    const val interrupted =
+        "O Google não respondeu. Confira a internet e toque de novo em Continuar com o Google. Suas vistorias não são afetadas."
     const val googleUnavailable =
-        "Não deu para abrir a tela do Google. Veja se o Google Play Services está atualizado, reinicie o celular e tente de novo."
+        "Não deu para abrir a tela do Google. Confira a internet, veja se o Google Play Services está atualizado, " +
+            "reinicie o celular e tente de novo."
     const val refused = "Não deu para entrar com esta Conta do Google. Tente com outra Conta do Google."
     const val tooManyPhones = "Esta conta já está aberta em muitos celulares. Encerre o acesso de um deles e tente de novo."
     const val noNetwork =

@@ -50,6 +50,20 @@ class EraseTellingTest {
         assertFailsWith<IllegalArgumentException> { eraseTelling(null, null, null) { throw IllegalArgumentException("disk") } }
     }
 
+    // Ten seconds are not enough to read what is left to do, and the phone
+    // no longer knows it.
+    @Test
+    fun whatIsLeftToDoWaitsOnTheStartScreen() {
+        fun place(google: Boolean, server: Boolean, complete: Boolean): String {
+            var place = ""
+            Erased(google, server, complete).tell({ place += "here" }, { place += "start" }, { place += "passing" })
+            return place
+        }
+        assertEquals("passing", place(google = true, server = true, complete = true))
+        assertEquals(listOf("start", "start"), listOf(place(false, true, true), place(true, false, true)))
+        assertEquals("here", place(google = false, server = false, complete = false))
+    }
+
     @Test
     fun oneMessageTellsWhoDoesNotKnow() {
         val texts = listOf(true, false).flatMap { google -> listOf(true, false).map { server -> google to server } }

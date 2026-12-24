@@ -59,16 +59,57 @@ class AccountDeletionStateTest {
 
     // The request never arrived: the account still answers.
     @Test
-    fun anAccountThatStillAnswersWasNotDeleted() = insideTest {
+    fun anAccountThatStillAnswersWasNotDeleted() = stillAnswers(offlineFirst = true)
+
+    // The app was closed meanwhile, so no screen remembers the doubt.
+    @Test
+    fun anotherStartOfTheAppSaysThatItWasNotDeleted() = stillAnswers(offlineFirst = false)
+
+    private fun stillAnswers(offlineFirst: Boolean) = insideTest {
         service.vault.record = service.saved().copy(deletionAsked = true)
-        service.online = false
+        service.online = !offlineFirst
         open()
-        service.online = true
-        state.check()
-        settle()
+        if (offlineFirst) {
+            service.online = true
+            state.check()
+            settle()
+        }
         assertNotNull(assertIs<AccountPhase.In>(state.phase).profile)
         assertEquals(DeletionStrings.notDone, text())
         assertEquals(false, service.vault.record?.deletionAsked)
+        state.reload()
+        settle()
+        assertNull(text(), "said once")
+    }
+
+    // The session ended somewhere else and the request never arrived: saying
+    // that the account was deleted would leave the person's data there.
+    @Test
+    fun aSessionThatEndedIsNeverToldAsADeletion() = insideTest {
+        open()
+        service.losesDeletion = true
+        state.delete()
+        settle()
+        assertEquals(AccountPhase.DeletionUnknown, state.phase)
+        service.sessionLives = false
+        state.check()
+        settle()
+        assertEquals(AccountPhase.Ended, state.phase)
+        assertEquals(DeletionStrings.endedBefore, text())
+        assertNull(service.vault.record)
+        assertEquals(0, google.forgets)
+    }
+
+    // The doubt ends one day, without an answer.
+    @Test
+    fun afterTheEndOfTheSessionNobodyKnows() = insideTest {
+        service.vault.record = service.saved().copy(deletionAsked = true)
+        service.exists = false
+        service.date = "Thu, 01 Jan 2099 00:00:01 GMT"
+        open()
+        assertEquals(AccountPhase.Ended, state.phase)
+        assertEquals(DeletionStrings.unprovable(pages.deletion), text())
+        assertFalse(state.saved)
     }
 
     @Test

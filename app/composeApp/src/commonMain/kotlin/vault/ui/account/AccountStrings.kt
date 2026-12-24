@@ -49,7 +49,7 @@ object AccountStrings {
     fun lastUse(platform: String, date: String?) = if (date == null) platform else "$platform · último acesso em $date"
 
     const val signOut = "Sair da conta"
-    const val signedOut = "Você saiu da conta. Ela continua existindo."
+    const val signedOut = "Você saiu da conta. Isso não exclui a conta."
     const val signedOutHereOnly =
         "Você saiu da conta neste celular, mas não deu para avisar o servidor. " +
             "Este celular ainda pode aparecer na lista da conta por até 30 dias."
@@ -60,7 +60,10 @@ object AccountStrings {
         "Não deu para abrir o acesso salvo neste celular. Apague esse acesso para poder entrar de novo. Suas vistorias não são apagadas."
     const val forget = "Apagar o acesso salvo"
     const val forgetTitle = "Apagar o acesso salvo?"
+
+    // Half of the dialog at 360 dp does not hold the label of the page.
+    const val forgetConfirm = "Apagar acesso"
     const val forgetBody =
-        "Este celular esquece a conta, e o servidor não é avisado. A conta continua existindo. Suas vistorias não são apagadas."
+        "Este celular esquece a conta, e o servidor não é avisado. Isso não exclui a conta. Suas vistorias não são apagadas."
     const val forgotten = "Acesso salvo apagado. O servidor não foi avisado."
 }

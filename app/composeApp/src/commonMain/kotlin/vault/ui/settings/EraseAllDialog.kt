@@ -26,7 +26,9 @@ internal fun EraseAllDialog(container: AppContainer, onDismiss: () -> Unit) {
     val action = rememberActionRunner()
     val messenger = LocalMessenger.current
     val inDrive = container.drive?.settings?.collectAsState()?.value?.connected == true
-    val inAccount by produceState(false) { value = container.accountTraces?.hasSession() == true }
+    val accountWarning by produceState<String?>(null) {
+        value = container.account?.let { container.accountTraces?.warning(it.pages) }
+    }
     ConfirmDialog(
         title = PrivacyStrings.confirmTitle,
         confirmLabel = PrivacyStrings.confirm,
@@ -37,8 +39,7 @@ internal fun EraseAllDialog(container: AppContainer, onDismiss: () -> Unit) {
         onConfirm = {
             action.run {
                 container.eraseAllData { erased ->
-                    val text = erasedText(erased)
-                    if (erased.complete) messenger.show(text) else action.error = text
+                    erased.tell(here = { action.error = it }, start = container.startup::tellAfterErase, passing = messenger::show)
                 }
             }
         },
@@ -46,10 +47,22 @@ internal fun EraseAllDialog(container: AppContainer, onDismiss: () -> Unit) {
         BodyText(PrivacyStrings.confirmBody)
         SupportingText(PrivacyStrings.confirmCopies)
         if (inDrive) SupportingText("${DriveSettingsStrings.eraseDisconnects} ${DriveSettingsStrings.staysThere}")
-        container.account?.takeIf { inAccount }?.let { SupportingText(DeletionStrings.eraseKeepsAccount(it.pages.deletion)) }
+        accountWarning?.let { SupportingText(it) }
         CheckRow(PrivacyStrings.understood, understood, { understood = it }, enabled = !action.busy)
         if (action.busy) BusyStatus(PrivacyStrings.erasing)
         ErrorNotice(action.error)
+    }
+}
+
+// `here`: the dialog is still open. `start`: something is left for the person
+// to do, long to read and known by nobody else, so it waits on the start
+// screen until it is closed.
+internal fun Erased.tell(here: (String) -> Unit, start: (String) -> Unit, passing: (String) -> Unit) {
+    val text = erasedText(this)
+    when {
+        !complete -> here(text)
+        googleTold && serverTold -> passing(text)
+        else -> start(text)
     }
 }
 

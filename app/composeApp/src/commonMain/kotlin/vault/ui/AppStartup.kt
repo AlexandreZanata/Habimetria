@@ -41,6 +41,10 @@ class AppStartup(
     val state: StateFlow<StartupState> = _state.asStateFlow()
     private val _news = MutableStateFlow<StartupNews?>(null)
     val news: StateFlow<StartupNews?> = _news.asStateFlow()
+
+    // What the full erase left for the person to do. Nothing else remembers it.
+    private val _untold = MutableStateFlow<String?>(null)
+    val untold: StateFlow<String?> = _untold.asStateFlow()
     private var started = false
 
     // keepWizard: the platform is restoring the answers typed before the
@@ -58,6 +62,14 @@ class AppStartup(
 
     fun dismissNews() {
         _news.value = null
+    }
+
+    fun tellAfterErase(text: String) {
+        _untold.value = text
+    }
+
+    fun dismissUntold() {
+        _untold.value = null
     }
 
     // Announced once, on whatever screen was restored.

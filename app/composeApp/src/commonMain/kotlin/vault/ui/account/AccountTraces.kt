@@ -21,6 +21,13 @@ class AccountTraces(
     // An access that cannot be read is an access too.
     suspend fun hasSession(): Boolean = attempt { vault.read() != null } ?: true
 
+    // Said before the full erase is confirmed. Null when nobody entered.
+    suspend fun warning(pages: AccountPages): String? = when {
+        !hasSession() -> null
+        attempt { vault.read()?.deletionAsked == true } == true -> DeletionStrings.eraseForgetsRequest(pages.deletion)
+        else -> DeletionStrings.eraseKeepsAccount(pages.deletion)
+    }
+
     // For the full erase of the phone. The server is told if it answers in
     // time; the phone forgets in any case. `sessions` is null in builds that
     // no longer know the service.

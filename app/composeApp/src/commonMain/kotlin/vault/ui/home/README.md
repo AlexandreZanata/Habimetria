@@ -8,4 +8,4 @@ Behavior: [local_navigation_ux.md](../../../../../../../../docs/02-product/local
   then the results.
 - [HomeStrings.kt](HomeStrings.kt): Text of `Vistorias`.
 - [StartupNotices.kt](StartupNotices.kt): Problems found while opening the
-  app.
+  app, and what the full erase left for the person to do.

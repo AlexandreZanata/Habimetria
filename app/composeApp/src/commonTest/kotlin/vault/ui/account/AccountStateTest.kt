@@ -53,9 +53,33 @@ class AccountStateTest {
         assertEquals(AccountPhase.Ended, state.phase)
         assertFalse(state.saved)
         assertEquals(EntryStrings.endedTitle, AccountStrings.row(state.saved, state.phase))
+        assertNull(text())
         service.exists = true
         enter()
         assertIs<AccountPhase.In>(state.phase)
+    }
+
+    // Found out by a list or a button, and not when the page opens.
+    @Test
+    fun aSessionEndedElsewhereIsNoticedByAnyRequest() = insideTest {
+        open()
+        service.sessionLives = false
+        state.endAccess(state.phones!!.single { it.id == OTHER_PHONE })
+        settle()
+        assertEquals(AccountPhase.Ended, state.phase)
+        assertNull(service.vault.record)
+    }
+
+    // Ended from another phone while this one showed the person as in.
+    @Test
+    fun leavingASessionThatAlreadyEndedWarnsAboutNothing() = insideTest {
+        service.online = false
+        open()
+        service.online = true
+        service.sessionLives = false
+        state.signOut()
+        settle()
+        assertEquals(AccountStrings.signedOut, text())
     }
 
     @Test

@@ -18,7 +18,7 @@ internal fun ForgetAccess(state: AccountState) {
     if (asking) {
         ConfirmDialog(
             title = AccountStrings.forgetTitle,
-            confirmLabel = AccountStrings.forget,
+            confirmLabel = AccountStrings.forgetConfirm,
             destructive = true,
             onDismiss = { asking = false },
             onConfirm = {

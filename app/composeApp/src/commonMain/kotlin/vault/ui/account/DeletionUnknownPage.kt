@@ -15,7 +15,7 @@ import vault.ui.components.SupportingText
 @Composable
 internal fun DeletionUnknownPage(account: OptionalAccount, news: AccountNews?) {
     val state = account.state
-    ScrollScreen(footer = {
+    ScrollScreen(scroll = rememberNewsScroll(news), footer = {
         WorkStatus(state.work)
         PrimaryButton(DeletionStrings.check, state::check, enabled = state.work == null)
     }) {

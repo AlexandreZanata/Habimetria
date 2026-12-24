@@ -34,16 +34,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
-        app.camera.attach(takePicture)
-        app.files.attach(openDocument)
-        app.location.attach(askLocation)
-        app.driveScreen.attach(askGoogle)
-        app.accountScreen.attach(this)
         val container = app.container
         container.startup.start(keepWizard = savedInstanceState != null)
         if (savedInstanceState == null) app.resumeDrive()
         wireSystemBack(container.navigator)
         setContent { App(container, ::applySystemBars) }
+    }
+
+    // Not in onCreate: when a second window of the app closes, the one below
+    // comes back without being created again. Before any answer is delivered.
+    override fun onStart() {
+        super.onStart()
+        app.camera.attach(takePicture)
+        app.files.attach(openDocument)
+        app.location.attach(askLocation)
+        app.driveScreen.attach(askGoogle)
+        app.accountScreen.attach(this)
     }
 
     override fun onDestroy() {
