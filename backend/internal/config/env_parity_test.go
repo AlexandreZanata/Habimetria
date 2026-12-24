@@ -10,15 +10,22 @@ import (
 // infra/.env.example must match FromEnv defaults so a host run with
 // `cp infra/.env.example infra/.env` behaves like unset env.
 // Compose may override service addresses via ${VAR:-container-default};
-// this test pins the host-run contract only.
+// this test pins the host-run contract only. The two addresses that differ
+// inside compose stay commented, still with the value a host run gets.
 func TestEnvExampleMatchesFromEnv(t *testing.T) {
+	commented := map[string]bool{"DATABASE_URL": true, "S3_ENDPOINT": true}
 	keys := []string{
-		"PORT", "DATABASE_URL", "VERIFY_BASE_URL",
+		"APP_ENV", "PORT", "DATABASE_URL", "VERIFY_BASE_URL", "PANEL_ORIGIN", "LEGACY_API_MODE",
+		"API_SURFACE", "TRUSTED_PROXY", "GOOGLE_SIGN_IN_CLIENT_ID",
 		"STORAGE_BACKEND", "S3_ENDPOINT", "S3_REGION", "S3_BUCKET",
 		"S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_PATH_STYLE", "LOCAL_STORAGE_DIR",
-		"HMAC_KEY", "PAYMENTS_MODE", "PAYMENTS_PROVIDER",
-		"STRIPE_SECRET_KEY", "STRIPE_API_BASE", "ASAAS_API_KEY", "ASAAS_API_BASE",
-		"SEAL_PRICE_CENTS", "SEAL_CURRENCY",
+		"HMAC_KEY",
+	}
+	for key := range commerceEnvironmentValues(CommerceConfig{}) {
+		keys = append(keys, key)
+	}
+	for key := range mailEnvironmentValues(AccountMailConfig{}) {
+		keys = append(keys, key)
 	}
 	saved := make(map[string]string, len(keys))
 	for _, k := range keys {
@@ -45,27 +52,36 @@ func TestEnvExampleMatchesFromEnv(t *testing.T) {
 	}
 	file := map[string]string{}
 	for _, line := range strings.Split(string(raw), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") || !strings.Contains(line, "=") {
+		k, v, assigned := strings.Cut(strings.TrimSpace(line), "=")
+		name, isComment := strings.CutPrefix(k, "#")
+		if !assigned || isComment && !commented[name] {
 			continue
 		}
-		k, v, _ := strings.Cut(line, "=")
-		file[strings.TrimSpace(k)] = strings.TrimSpace(v)
+		if !isComment && commented[name] {
+			t.Errorf(".env.example sets %s, which would reach compose with a host address", name)
+		}
+		file[strings.TrimSpace(name)] = strings.TrimSpace(v)
 	}
 
 	got := FromEnv()
 	want := map[string]string{
-		"PORT": got.Port, "DATABASE_URL": got.DatabaseURL,
+		"APP_ENV": got.Environment, "PORT": got.Port, "DATABASE_URL": got.DatabaseURL,
 		"VERIFY_BASE_URL": got.VerifyBaseURL, "STORAGE_BACKEND": got.StorageBackend,
-		"S3_ENDPOINT": got.S3Endpoint, "S3_REGION": got.S3Region,
+		"PANEL_ORIGIN":    got.PanelOrigin,
+		"LEGACY_API_MODE": got.LegacyAPIMode,
+		"API_SURFACE":     got.APISurface, "TRUSTED_PROXY": got.TrustedProxy,
+		"GOOGLE_SIGN_IN_CLIENT_ID": got.GoogleClientID,
+		"S3_ENDPOINT":              got.S3Endpoint, "S3_REGION": got.S3Region,
 		"S3_BUCKET": got.S3Bucket, "S3_ACCESS_KEY": got.S3AccessKey,
 		"S3_SECRET_KEY":     got.S3SecretKey,
 		"S3_PATH_STYLE":     map[bool]string{true: "true", false: "false"}[got.S3PathStyle],
 		"LOCAL_STORAGE_DIR": got.LocalDir, "HMAC_KEY": got.HMACKey,
-		"PAYMENTS_MODE": got.PaymentsMode, "PAYMENTS_PROVIDER": got.PaymentsProvider,
-		"STRIPE_SECRET_KEY": got.StripeSecretKey, "STRIPE_API_BASE": got.StripeAPIBase,
-		"ASAAS_API_KEY": got.AsaasAPIKey, "ASAAS_API_BASE": got.AsaasAPIBase,
-		"SEAL_PRICE_CENTS": got.SealPriceCents, "SEAL_CURRENCY": got.SealCurrency,
+	}
+	for key, value := range commerceEnvironmentValues(got.Commerce) {
+		want[key] = value
+	}
+	for key, value := range mailEnvironmentValues(got.AccountMail) {
+		want[key] = value
 	}
 	for _, k := range keys {
 		fv, ok := file[k]
@@ -76,5 +92,15 @@ func TestEnvExampleMatchesFromEnv(t *testing.T) {
 		if fv != want[k] {
 			t.Errorf(".env.example %s=%q, FromEnv default %q", k, fv, want[k])
 		}
+	}
+}
+
+func TestRetiredPaymentSettingsHaveNoEffect(t *testing.T) {
+	before := FromEnv()
+	for _, key := range []string{"PAYMENTS_MODE", "PAYMENTS_PROVIDER", "STRIPE_SECRET_KEY", "STRIPE_API_BASE", "ASAAS_API_KEY", "ASAAS_API_BASE", "SEAL_PRICE_CENTS", "SEAL_CURRENCY"} {
+		t.Setenv(key, "retired-fixture")
+	}
+	if after := FromEnv(); after != before {
+		t.Fatal("retired per-seal payment configuration changed application settings")
 	}
 }

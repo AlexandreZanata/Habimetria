@@ -1,88 +1,119 @@
-# Capture Flow — Entry and Exit
+# Capture Flow — The Four-Step Inspection Journey
 
-## Local journey (L0 authority)
+One question per screen, one primary action per screen. Everything works
+without account, payment or network. Capture mechanics are in
+[capture UX](../05-mobile/capture-ux.md).
 
-1. `Start inspection` (no signup, no payment, no network).
-2. Checkout-style address (street + number + optional complement +
-   neighborhood) + Tenancy + Inspection created locally. The form
-   prefills from the latest unfinished inspection.
-3. Rooms typed manually by the user (for example "Suite principal").
-   Automatic templates are not part of the primary flow.
-   Unfinished inspections resume from Home with rooms intact;
-   `Iniciar vistoria` opens the first room's capture with one tap.
-4. Per room guided checklist, five categories:
-   overview → walls → openings → floor → ceiling.
-   `Próximo cômodo` moves forward in room order; the last room
-   leads to review. Skipped rooms stay visible as gaps.
-5. `+ Report issue` or `All good`.
-6. Review → coverage % → seal locally → PDF on-device → share via system UI.
+## Step 1 — `Imóvel`
+
+Nothing is written until the last answer. Property, Tenancy, Inspection and
+Rooms are then created in one transaction, so Back costs nothing and no
+partial rows appear.
+
+1. `Que vistoria é esta?` Three choices, none preselected, each with one line
+   that states its consequence:
+   - `Entrada no imóvel` (`kind = entry`)
+   - `Saída do imóvel` (`kind = exit`)
+   - `Vistoria técnica` (`kind = technical`): for architects and engineers;
+     says up front that an ART/RRT PDF is required to finish and that it has
+     no exit or comparison.
+2. `Qual é o imóvel?` Existing active Properties first, then `Outro endereço`
+   with an empty form (street, number, optional complement, neighborhood,
+   optional city and state). An address is never prefilled from another job.
+   A matching active Property triggers `Este endereço já está cadastrado`.
+   Choosing a Property that has a concluded entry and no exit asks whether
+   this is the exit.
+   For `Saída`, this question lists one row per Tenancy with a SEALED entry
+   and no exit, with the entry date. The last option is
+   `Minha vistoria de entrada não está neste celular`, which records a
+   standalone exit without comparison.
+3. `Quais cômodos o imóvel tem?` Tap to add from suggestions (the user's own
+   list from `Ajustes`, or the built-in one). A tapped suggestion then offers
+   the next number (`Quarto 1`, `Quarto 2`). Nothing is preselected and no
+   Room is created automatically; every label stays editable and
+   `Outro cômodo` accepts any name. A linked exit copies the entry's Rooms
+   and skips this question.
+
+A Property page, a card or a menu that starts an Inspection enters this same
+flow with the answers it already knows.
+
+While the Inspection is a DRAFT, step 1 can be reopened from the header. It
+shows the Property and the kind, corrects an entry to technical and back, and
+edits the Rooms. It never changes the Property of an Inspection.
+
+## Step 2 — `Fotos`
+
+- The hub lists Rooms with progress in words (`Nenhuma foto ainda`,
+  `Faltam piso e teto`, `Pronto`). The pinned button names the next action:
+  `Fotografar Sala`, `Continuar em Cozinha` or `Revisar vistoria`.
+- Inside a Room there is one checklist of five suggested shots: overview,
+  walls, openings, floor, ceiling. The pinned button takes the next missing
+  shot and moves on after it is saved. A finished row shows its count and
+  offers another photo. `Não tem aqui` marks a category as not applicable
+  (`Não tem neste cômodo`) and can be undone.
+- `Foto de problema` is always available: camera first, then the
+  problem type. It records a Finding with its own photo, without a shot
+  category, so it never counts as coverage. A Finding can also be added to
+  any existing photo.
+- In a linked exit, each row shows the entry photo of the same category, and
+  after the new photo asks what changed: `Sem mudança`, `Desgaste de uso` or
+  `Mudou` (`no_change | wear | changed`), none preselected.
+- Suggested shots are never mandatory. Photos can be viewed, rotated for
+  display and deleted, always with confirmation before deletion.
+- Deleting the last exit photo of a category also clears its change answer.
+- A Room with photos is emptied before it can be removed; the message says how
+  many photos it has and opens it.
 
 Coverage counts distinct applicable categories, never photo count.
-Repeated photos of the same category do not complete the checklist.
-Non-applicable categories are recorded explicitly.
+
+## Step 3 — `Revisão`
+
+Shows what is missing, what was recorded and what will be printed: gaps by
+Room, Findings with edit and remove, changes since the entry, and report
+data. Gaps warn and never block. The pinned button is:
+
+- disabled with an explanation while there is no photo;
+- `Completar dados (N)` while [required report data](report_data.md) is
+  missing, opening the exact fields;
+- `Finalizar vistoria` otherwise.
+
+One confirmation then lists address, responsible person, date, photos and
+problems as they will be printed, and explains in plain words that photos,
+Rooms, Findings and data can no longer be changed. It introduces the word
+`lacre` once. Confirming seals the Inspection (SEALED, terminal).
+
+Finishing is refused, always with the reason and a way to the fix, when a
+photo file is missing or damaged, when the Inspection is larger than
+[one package](../03-architecture/local_validation_architecture.md) can carry,
+when the phone has no space for the Report, or when a write failed.
+
+## Step 4 — `Relatório`
+
+The PDF is generated right after sealing by a process-owned job, once.
+Sealing and generation are separate results: a PDF failure is shown as
+`Vistoria concluída. Falta gerar o PDF.` with a retry, never as a failed
+Inspection. `Compartilhar PDF` is the primary action. The rest is in
+[concluded inspection](concluded_inspection.md).
+
+## Finding input
+
+- Photo and type are required; the note is optional. No type is preselected.
+- Types: stain | scratch | crack | broken | moisture | hole | other, plus the
+  user's own. A type already used by any Inspection is hidden instead of
+  deleted, so old records keep their name.
+- Findings can be edited and removed while DRAFT.
+
+## Entry, exit and comparison
+
+- One Tenancy owns one entry and one exit. Starting an exit copies the
+  entry's Rooms and reuses participants, contract and city.
+- The comparison shows entry and exit photos of the same Room and category,
+  full screen, side by side or overlaid, with a filter for what changed.
+  Tags stay in the app and enter no document. The app never assigns
+  liability and never claims to analyze images.
 
 ## API-dependent flow (optional integration)
 
-1. `Start inspection` (no signup wall)
-2. Property address (minimal)
-3. Rooms from template: living, kitchen, bedroom, bathroom, exterior
-4. Per room guided checklist: overview → walls → doors/windows → floor → ceiling
-5. `+ Report issue` or `All good`
-6. Review → coverage % → email for magic link → seal → pay → share
-
-## Finding input (minimal)
-
-- Photo (required)
-- Preset (required): stain | scratch | crack | broken | moisture | hole | other
-- Note (optional)
-
-No mandatory: description, state, classification, responsible fields.
-
-## Exit flow (schema-ready in MVP, UI in V1.2)
-
-- Reopen property → exit inspection → repeat same room/position
-- Side-by-side or slider: entry photo vs exit photo
-- User tags: `no_change | changed | wear`
-- AI suggestion only after V1.4. AI never assigns liability.
-
-## Coverage index (no AI)
-
-Per room % + total %. Example prompt:
-
-> "Bathroom 60% — add ceiling, inside shower, under sink."
-
-Drives completeness and perceived protection.
-
-## Local PDF profiles
-
-- Property detail lets the user start a rental or technical Inspection.
-  Technical Inspection owns Property directly and has no dummy Tenancy.
-- Review includes optional report details for rental use. Technical use
-  requires author/council, scope, methods, limitations, analysis,
-  conclusions, an ART/RRT reference and author acknowledgement before seal.
-  Professional review also requires the declared inspection date, summary,
-  references and explicit attribution/registered responsibility/applicability
-  acknowledgements. Capture fields remain unchanged; details save incrementally.
-- SEALED review displays frozen metadata; editing requires a new Inspection
-  or Occurrence, never an unlock. A new PDF version preserves previous bytes.
-- Share checks stored PDF, receipt, Manifest and originals again. Users can
-  share a plain PDF or a portable offline verification package. Unknown
-  installation keys remain unknown; sharing never records party agreement.
-
-## Local identification and post-generation declarations
-
-Rental identification is opt-in: users can omit name, CPF and contact.
-Supplied CPF check digits are checked; masking affects PDF presentation only,
-while the signed Manifest/ZIP retains the complete supplied data. Explain
-this before collection and export. Professional identity remains necessary;
-additional CPF/email/phone remain optional.
-
-After READY, the user can deliberately append authorship, receipt, agreement
-or disagreement to the exact selected Report version. Show signing intent,
-optional actor/role/note and an explicit confirmation. Anonymous local
-statements identify only the installation key. Disagreement needs a note.
-Optional Android A1 signing selects a bounded private PKCS12 import, previews
-the certificate holder and asks for explicit signing intent. Private key and
-password are never exported or saved. The PDF remains unchanged; signatures
-and declarations accompany the fresh ZIP export. External identity trust,
-revocation and certified time are not inferred from an included certificate.
+The server path keeps its own order: start, address, Room template, guided
+checklist, review, magic link, seal, share. It is not part of the local
+product and has no entry point in local-only builds.

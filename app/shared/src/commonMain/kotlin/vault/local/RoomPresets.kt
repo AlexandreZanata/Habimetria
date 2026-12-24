@@ -16,7 +16,8 @@ class RoomPresetRepository(private val db: VaultDatabase) {
     suspend fun list(): List<RoomPreset> =
         db.roomPresetDao().listAll().map { RoomPreset(it.id, it.label) }
 
-    suspend fun add(label: String): RoomPreset {
+    // Check and write share the lock, so a double tap adds one preset.
+    suspend fun add(label: String): RoomPreset = localWrite {
         val clean = validate(label)
         if (db.roomPresetDao().listAll().any { it.label.equals(clean, ignoreCase = true) }) {
             throw LocalValidationException("room preset already exists")
@@ -27,10 +28,10 @@ class RoomPresetRepository(private val db: VaultDatabase) {
             sort = db.roomPresetDao().maxSort() + 1,
         )
         db.roomPresetDao().insert(row)
-        return RoomPreset(row.id, row.label)
+        return@localWrite RoomPreset(row.id, row.label)
     }
 
-    suspend fun rename(id: String, label: String): RoomPreset {
+    suspend fun rename(id: String, label: String): RoomPreset = localWrite {
         val clean = validate(label)
         if (db.roomPresetDao().listAll().any { it.id != id && it.label.equals(clean, ignoreCase = true) }) {
             throw LocalValidationException("room preset already exists")
@@ -38,7 +39,7 @@ class RoomPresetRepository(private val db: VaultDatabase) {
         if (db.roomPresetDao().rename(id, clean) == 0) {
             throw LocalValidationException("room preset not found")
         }
-        return RoomPreset(id, clean)
+        return@localWrite RoomPreset(id, clean)
     }
 
     suspend fun delete(id: String) {

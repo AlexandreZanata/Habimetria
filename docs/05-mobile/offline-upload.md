@@ -1,5 +1,8 @@
 # Offline Upload — Never Lose a Photo
 
+Optional hosted integration. Local builds register no upload worker and show
+no server state; see [capture UX](capture-ux.md) for local durability.
+
 ```text
 shutter → save local → enqueue → background upload → server ack → ✓
 ```

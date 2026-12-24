@@ -8,9 +8,9 @@ side for iOS targets (`compileKotlinIosSimulatorArm64`).
 
 - `iOSApp.swift` — app entry.
 - `ContentView.swift` — `MainViewController` bridge from `:composeApp`.
-- `SwiftPdfRenderer.swift` — `PlatformPdf` in Swift (PDFKit render,
-  CoreImage QR, share sheet). Same pages as Android. Full pagination
-  and local-receipt parity land in L6.
+- `SwiftDocuments.swift` — `PlatformDocuments` in Swift (Quick Look and
+  share sheet, with a readable file name). The Report itself is drawn by
+  the shared `IosPlanRenderer.kt`.
 
 ## macOS assembly (required, not verified on Linux)
 
@@ -24,6 +24,10 @@ side for iOS targets (`compileKotlinIosSimulatorArm64`).
    iOS version, device and output in the L8 acceptance report.
 4. Add `Info.plist` usage keys (required for capture/location):
    `NSCameraUsageDescription` and `NSLocationWhenInUseUsageDescription`.
-   Without them the OS denies silently at runtime.
-4. Swift does not compile on Linux; `xcodebuild`/`swift` absent
+   Without them the OS denies silently at runtime. The header is dark in
+   both appearances: set `UIStatusBarStyle` to `UIStatusBarStyleLightContent`
+   and `UIViewControllerBasedStatusBarAppearance` to `NO`.
+5. The camera has no viewfinder yet: `IosPhotoCapture` takes the shot from
+   the capture session directly. A preview is required before any iOS release.
+6. Swift does not compile on Linux; `xcodebuild`/`swift` absent
    here is expected, not a failure.

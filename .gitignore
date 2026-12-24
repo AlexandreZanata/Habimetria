@@ -4,6 +4,19 @@ build/
 .idea/
 *.local
 .gradle/
+.kotlin/
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
 local.properties
+*.apk
+*.aab
+*.apks
+mapping.txt
 *.hprof
 audit-pack-*.txt
+__pycache__/
+# Publisher data of the public pages, see store/site/README.md.
+store/site/owner.json

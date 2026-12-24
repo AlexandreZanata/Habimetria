@@ -1,152 +1,84 @@
 package vault
 
-import android.Manifest
-import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.OnBackPressedCallback
-import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
-import vault.api.AppContext
-import vault.api.appFilesDir
-import vault.local.LocalSession
-import vault.local.NavigationProgress
-import vault.local.SyncMode
-import vault.local.openLocalSession
-import vault.nav.RestoreFacts
-import vault.nav.Route
 import vault.nav.VaultNavigator
-import vault.nav.trailFor
-import vault.nav.validatedTrail
-import vault.pdf.AndroidPlanRenderer
-import vault.pdf.AndroidPlatformPdf
-import vault.ui.AndroidPhotoCapture
 import vault.ui.App
-import vault.ui.ServerConfig
-import vault.ui.UploadWorker
-import vault.ui.createContainer
+import vault.ui.shell.SystemBars
 
-// Primary flow is local-first (L3): rooms, capture, review and seal run
-// on-device with no account, payment or network. The API integration
-// stays compiled and tested as an optional path (ServerConfig origin).
+// The window only. Everything with state lives in HabimetriaApp; this
+// class lends it the launchers that need an Activity.
 class MainActivity : ComponentActivity() {
-    private val baseUrl = ServerConfig.DEFAULT_BASE_URL
-    private val photoCapture = AndroidPhotoCapture()
-    private val filePicker = vault.ui.AndroidFilePicker()
-    private val openDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { filePicker.onResult(it) }
+    private val app get() = application as HabimetriaApp
 
-    // Capture delegates to the system camera (no in-app preview), so no
-    // CAMERA permission is needed here; location is best-effort per photo
-    // (denied still captures).
-    private val takePicture = registerForActivityResult(
-        ActivityResultContracts.TakePicture(),
-    ) { success -> photoCapture.onTakePictureResult(success) }
-
-    // Location is best-effort (denied still captures).
-    private val permissions = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { /* denial surfaces per-photo as explicit status, never a block */ }
+    private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { app.camera.onResult(it) }
+    private val openDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { app.files.onResult(it) }
+    private val askLocation = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        app.location.onResult()
+    }
+    private val askGoogle = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+        app.driveScreen.onResult(it)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        AppContext.app = applicationContext
-        photoCapture.attach(takePicture)
-        filePicker.attach(openDocument)
-        val missing = arrayOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-        ).filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
-        }.toTypedArray()
-        if (missing.isNotEmpty()) permissions.launch(missing)
-        val filesDir = appFilesDir()
-        val session = openLocalSession(filesDir, SyncMode.LOCAL_ONLY)
-        val container = createContainer(
-            baseUrl = baseUrl,
-            filesDir = filesDir,
-            photoCapture = photoCapture,
-            platformPdf = AndroidPlatformPdf(),
-            onQueued = { UploadWorker.scheduleIfAllowed(applicationContext, baseUrl, SyncMode.LOCAL_ONLY) },
-            syncMode = SyncMode.LOCAL_ONLY,
-            local = session,
-            planRenderer = AndroidPlanRenderer(),
-            filePicker = filePicker,
-        )
-        val navigator = resumeNavigator(session)
-        wireSystemBack(navigator)
-        setContent { App(container, navigator) }
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        val container = app.container
+        container.startup.start(keepWizard = savedInstanceState != null)
+        if (savedInstanceState == null) app.resumeDrive()
+        wireSystemBack(container.navigator)
+        setContent { App(container, ::applySystemBars) }
+    }
+
+    // Not in onCreate: when a second window of the app closes, the one below
+    // comes back without being created again. Before any answer is delivered.
+    override fun onStart() {
+        super.onStart()
+        app.camera.attach(takePicture)
+        app.files.attach(openDocument)
+        app.location.attach(askLocation)
+        app.driveScreen.attach(askGoogle)
+        app.accountScreen.attach(this)
+    }
+
+    override fun onDestroy() {
+        app.camera.detach(takePicture)
+        app.files.detach(openDocument)
+        app.location.detach(askLocation)
+        app.driveScreen.detach(askGoogle, closing = isFinishing)
+        app.accountScreen.detach(this, closing = isFinishing)
+        super.onDestroy()
+    }
+
+    // The system gesture and the arrow in the header share one rule. On a
+    // root with nothing to go back to, Android closes the app itself.
+    private fun wireSystemBack(navigator: VaultNavigator) {
+        val callback = object : OnBackPressedCallback(navigator.canGoBack.value) {
+            override fun handleOnBackPressed() {
+                navigator.back()
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, callback)
         lifecycleScope.launch {
-            session.startup()
-            navigator.restoreStack(validatedTrail(session))
+            repeatOnLifecycle(Lifecycle.State.CREATED) { navigator.canGoBack.collect { callback.isEnabled = it } }
         }
     }
 
-    // System back mirrors the in-app Voltar (same floors): it never
-    // kills the app mid-journey, only Home exits.
-    private fun wireSystemBack(navigator: VaultNavigator) {
-        onBackPressedDispatcher.addCallback(
-            this,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    val exit = when (val r = navigator.route.value) {
-                        Route.Home -> true
-                        Route.Properties, Route.Inspections, Route.Settings -> {
-                            navigator.selectDestination(Route.Home)
-                            false
-                        }
-                        is Route.PropertyDetail -> {
-                            navigator.goBackOr(Route.Properties)
-                            false
-                        }
-                        is Route.Rooms -> {
-                            navigator.goBackOr(Route.Home)
-                            false
-                        }
-                        is Route.Room -> {
-                            navigator.goBackOr(Route.Rooms(r.inspectionId))
-                            false
-                        }
-                        else -> !navigator.goBack()
-                    }
-                    if (exit) {
-                        isEnabled = false
-                        onBackPressedDispatcher.onBackPressed()
-                        isEnabled = true
-                    }
-                }
-            },
-        )
+    private fun applySystemBars(bars: SystemBars) {
+        WindowCompat.getInsetsController(window, window.decorView).run {
+            isAppearanceLightStatusBars = !bars.lightStatusIcons
+            isAppearanceLightNavigationBars = !bars.lightNavigationIcons
+        }
     }
-
-    // Resume where the user stopped with a full trail, never a bare
-    // single route: system and in-app back always walk
-    // Room → Rooms → Home instead of dying or ping-ponging. The first
-    // frame restores optimistically; startup re-resolves against the
-    // repository so removed targets and newly sealed inspections correct
-    // to list roots or read-only review without false trust.
-    private fun resumeNavigator(session: LocalSession): VaultNavigator {
-        val navigator = VaultNavigator()
-        val progress: NavigationProgress = session.navigation.load()
-        navigator.restoreStack(
-            trailFor(
-                progress,
-                RestoreFacts(
-                    inspectionExists = true,
-                    inspectionSealed = false,
-                    roomExists = true,
-                    propertyExists = true,
-                ),
-            ),
-        )
-        return navigator
-    }
-
-    // Startup revalidation lives in shared vault.nav.validatedTrail so
-    // JVM tests cover the stale-route fallbacks (deleted vs archived,
-    // missing vs sealed); the activity only restores the returned trail.
 }

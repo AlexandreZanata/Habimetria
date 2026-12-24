@@ -12,6 +12,11 @@ import vault.local.db.VaultDatabase
 interface RoomsOperations {
     suspend fun addRoom(inspectionId: String, label: String, sortHint: Int? = null): LocalRoom
 
+    // Adds several rooms after the existing ones, all or none. Labels that
+    // already exist (case-insensitive) are skipped, so a repeated tap adds
+    // nothing. Returns only the rooms created, in the given order.
+    suspend fun addRooms(inspectionId: String, labels: List<String>): List<LocalRoom>
+
     // Copies Settings-managed preset rooms into this DRAFT inspection,
     // skipping labels that already exist (case-insensitive). One atomic
     // write; returns the full room list.
@@ -35,39 +40,32 @@ internal class LocalRooms(private val db: VaultDatabase) : RoomsOperations {
         val inspection = guard.requireDraft(inspectionId)
         val clean = guard.validLabel(label)
         val existing = db.roomDao().listForInspection(inspection.id)
-        val row = LocalRoom(
-            id = newLocalId("room"),
-            inspectionId = inspection.id,
-            roomKey = "room_" + newLocalId("k").substringAfter("_"),
-            label = clean,
-            sort = sortHint ?: existing.size,
-            naCategories = "",
-        )
+        val row = draftRoom(inspection.id, clean, sortHint ?: nextSort(existing))
         db.roomDao().insert(row)
         return@localWrite row
     }
 
+    override suspend fun addRooms(inspectionId: String, labels: List<String>): List<LocalRoom> = localWrite {
+        val inspection = guard.requireDraft(inspectionId)
+        return@localWrite append(inspection.id, labels.map(guard::validLabel))
+    }
+
     override suspend fun addRoomsFromPresets(inspectionId: String): List<LocalRoom> = localWrite {
         val inspection = guard.requireDraft(inspectionId)
-        val existing = db.roomDao().listForInspection(inspection.id)
-        val taken = existing.map { it.label.lowercase() }.toMutableSet()
-        var sort = existing.size
-        for (preset in db.roomPresetDao().listAll()) {
-            val clean = preset.label.trim()
-            if (clean.isEmpty() || clean.length > MAX_ROOM_LABEL) continue
-            if (!taken.add(clean.lowercase())) continue
-            db.roomDao().insert(
-                LocalRoom(
-                    id = newLocalId("room"),
-                    inspectionId = inspection.id,
-                    roomKey = "room_" + newLocalId("k").substringAfter("_"),
-                    label = clean,
-                    sort = sort++,
-                    naCategories = "",
-                ),
-            )
-        }
+        val labels = db.roomPresetDao().listAll().map { it.label.trim() }
+            .filter { it.isNotEmpty() && it.length <= MAX_ROOM_LABEL }
+        append(inspection.id, labels)
         db.roomDao().listForInspection(inspection.id)
+    }
+
+    private suspend fun append(inspectionId: String, labels: List<String>): List<LocalRoom> {
+        val existing = db.roomDao().listForInspection(inspectionId)
+        val taken = existing.map { it.label.lowercase() }.toSet()
+        val first = nextSort(existing)
+        val rows = distinctLabels(labels).filter { it.lowercase() !in taken }
+            .mapIndexed { index, label -> draftRoom(inspectionId, label, first + index) }
+        db.journeyCreationDao().insertRooms(rows)
+        return rows
     }
 
     override suspend fun renameRoom(roomId: String, label: String): LocalRoom = localWrite {
@@ -91,7 +89,7 @@ internal class LocalRooms(private val db: VaultDatabase) : RoomsOperations {
         if (attached.isNotEmpty()) {
             throw LocalValidationException("room has evidence; move or remove it first")
         }
-        db.roomDao().delete(roomId)
+        db.roomDao().deleteWithComparisons(roomId)
     }
 
     // Reordering is DRAFT-only and renormalizes sort to 0..n-1.
@@ -103,9 +101,9 @@ internal class LocalRooms(private val db: VaultDatabase) : RoomsOperations {
         val rooms = db.roomDao().listForInspection(room.inspectionId).toMutableList()
         rooms.removeAll { it.id == roomId }
         rooms.add(newIndex.coerceIn(0, rooms.size), room)
-        rooms.forEachIndexed { index, current ->
-            if (current.sort != index) db.roomDao().update(current.copy(sort = index))
-        }
+        db.roomDao().updateAll(
+            rooms.mapIndexedNotNull { index, current -> if (current.sort == index) null else current.copy(sort = index) },
+        )
         return@localWrite db.roomDao().listForInspection(room.inspectionId)
     }
 
@@ -125,3 +123,19 @@ internal class LocalRooms(private val db: VaultDatabase) : RoomsOperations {
     override suspend fun roomsFor(inspectionId: String): List<LocalRoom> =
         db.roomDao().listForInspection(inspectionId)
 }
+
+// Past the highest position, never the count: after a deletion the count is
+// already in use and the report order would become arbitrary.
+private fun nextSort(existing: List<LocalRoom>): Int = (existing.maxOfOrNull { it.sort } ?: -1) + 1
+
+// First spelling wins; "Sala" and "sala" are one Room.
+internal fun distinctLabels(labels: List<String>): List<String> = labels.distinctBy { it.lowercase() }
+
+internal fun draftRoom(inspectionId: String, label: String, sort: Int) = LocalRoom(
+    id = newLocalId("room"),
+    inspectionId = inspectionId,
+    roomKey = "room_" + newLocalId("k").substringAfter("_"),
+    label = label,
+    sort = sort,
+    naCategories = "",
+)

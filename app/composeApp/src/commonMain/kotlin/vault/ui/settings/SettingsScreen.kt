@@ -1,120 +1,112 @@
 package vault.ui.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MeetingRoom
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import vault.ui.Strings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import vault.drive.DriveExport
+import vault.local.ThemeMode
+import vault.nav.Route
+import vault.ui.AppContainer
+import vault.ui.account.AccountState
+import vault.ui.account.AccountStrings
+import vault.ui.account.accountOffered
+import vault.ui.components.ActionRow
+import vault.ui.components.ChipGroup
+import vault.ui.components.ChoiceChip
+import vault.ui.components.ErrorNotice
+import vault.ui.components.PanelCard
+import vault.ui.components.RowDivider
+import vault.ui.components.RowsCard
+import vault.ui.components.ScrollScreen
+import vault.ui.components.SectionTitle
+import vault.ui.components.SupportingText
+import vault.ui.components.rememberActionRunner
+import vault.ui.drive.DriveSettingsStrings
+import vault.ui.drive.DriveStrings
 
-// Settings destination: one "tools and references" card with divider-
-// separated rows (icon, title, subtitle, chevron). The header already
-// carries the screen title, so the body starts at the section heading.
-// Every entry navigates; there are no placeholder actions.
+private class Entry(val title: String, val icon: ImageVector, val route: Route, val supporting: String? = null)
+
+// Everything that is not about one Inspection. Groups follow
+// docs/02-product/local_navigation_ux.md.
 @Composable
-fun SettingsScreen(
-    onOpenReports: () -> Unit,
-    onOpenProblems: () -> Unit,
-    onOpenRoomPresets: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            SettingsStrings.toolsTitle,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.semantics { heading() },
+fun SettingsScreen(container: AppContainer) {
+    val open = container.navigator::navigate
+    ScrollScreen {
+        Entries(open, Entry(SettingsStrings.myData, Icons.Outlined.Person, Route.MyData, SettingsStrings.myDataSupporting))
+        Appearance(container)
+        SectionTitle(SettingsStrings.lists)
+        Entries(
+            open,
+            Entry(SettingsStrings.rooms, Icons.Outlined.MeetingRoom, Route.RoomPresets, SettingsStrings.roomsSupporting),
+            Entry(SettingsStrings.problems, Icons.Outlined.ReportProblem, Route.FindingProblems, SettingsStrings.problemsSupporting),
         )
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        ) {
-            Column {
-                SettingsToolRow(
-                    icon = Icons.Filled.Description,
-                    title = Strings.settingsReportsTitle,
-                    subtitle = Strings.settingsReportsBody,
-                    onClick = onOpenReports,
-                )
-                HorizontalDivider()
-                SettingsToolRow(
-                    icon = Icons.Filled.Home,
-                    title = SettingsStrings.roomPresetsTitle,
-                    subtitle = SettingsStrings.roomPresetsBody,
-                    onClick = onOpenRoomPresets,
-                )
-                HorizontalDivider()
-                SettingsToolRow(
-                    icon = Icons.Filled.Build,
-                    title = SettingsStrings.problemsTitle,
-                    subtitle = SettingsStrings.problemsBody,
-                    onClick = onOpenProblems,
-                )
-            }
-        }
+        container.drive?.let { DriveEntry(it, open) }
+        SectionTitle(SettingsStrings.received)
+        Entries(open, Entry(SettingsStrings.verify, Icons.AutoMirrored.Outlined.FactCheck, Route.VerifyReport(), SettingsStrings.verifySupporting))
+        if (accountOffered(container.account)) container.account?.let { AccountEntry(it.state, open) }
+        SectionTitle(SettingsStrings.about)
+        Entries(
+            open,
+            Entry(SettingsStrings.help, Icons.AutoMirrored.Outlined.HelpOutline, Route.Help),
+            Entry(SettingsStrings.privacy, Icons.Outlined.PrivacyTip, Route.Privacy, SettingsStrings.privacySupporting),
+            Entry(SettingsStrings.aboutApp, Icons.Outlined.Info, Route.About),
+            Entry(SettingsStrings.licenses, Icons.Outlined.Description, Route.Licenses),
+        )
     }
 }
 
 @Composable
-private fun SettingsToolRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+private fun DriveEntry(drive: DriveExport, open: (Route) -> Unit) {
+    val settings by drive.settings.collectAsState()
+    val state = DriveSettingsStrings.state(settings)
+    SectionTitle(SettingsStrings.yourReports)
+    Entries(open, Entry(DriveStrings.name, Icons.Outlined.CloudUpload, Route.GoogleDrive, state))
+}
+
+@Composable
+private fun AccountEntry(state: AccountState, open: (Route) -> Unit) {
+    SectionTitle(SettingsStrings.yourAccount)
+    Entries(open, Entry(AccountStrings.name, Icons.Outlined.AccountCircle, Route.Account, AccountStrings.row(state.saved, state.phase)))
+}
+
+@Composable
+private fun Entries(open: (Route) -> Unit, vararg entries: Entry) = RowsCard {
+    entries.forEachIndexed { index, entry ->
+        if (index > 0) RowDivider()
+        ActionRow(entry.title, { open(entry.route) }, icon = entry.icon, supporting = entry.supporting)
+    }
+}
+
+// The choice is applied at once and written to a file off the main thread.
+@Composable
+private fun Appearance(container: AppContainer) {
+    val chosen by container.theme.mode.collectAsState()
+    val action = rememberActionRunner()
+    SectionTitle(SettingsStrings.appearance)
+    PanelCard {
+        ChipGroup {
+            ThemeMode.entries.forEach { mode ->
+                ChoiceChip(
+                    SettingsStrings.theme(mode), selected = chosen == mode,
+                    onClick = { action.run { withContext(Dispatchers.Default) { container.theme.select(mode) } } },
+                )
+            }
         }
-        Icon(
-            imageVector = Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.outline,
-        )
+        SupportingText(SettingsStrings.appearanceSupporting)
+        ErrorNotice(action.error)
     }
 }

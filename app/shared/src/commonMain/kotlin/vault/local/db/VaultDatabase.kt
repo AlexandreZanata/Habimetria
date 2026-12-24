@@ -42,16 +42,24 @@ abstract class VaultDatabase : RoomDatabase() {
     abstract fun findingProblemDao(): FindingProblemDao
     abstract fun roomPresetDao(): RoomPresetDao
     abstract fun inspectionRemovalDao(): InspectionRemovalDao
+    abstract fun storedFileOwnersDao(): StoredFileOwnersDao
+    abstract fun eraseDao(): EraseDao
+    abstract fun queueImportDao(): QueueImportDao
     abstract fun manifestDao(): ManifestDao
     abstract fun reportDao(): ReportDao
     abstract fun trustDao(): TrustDao
     abstract fun occurrenceDao(): OccurrenceDao
     abstract fun occurrenceAttachmentDao(): OccurrenceAttachmentDao
+    abstract fun occurrenceRowDao(): OccurrenceRowDao
     abstract fun comparisonDao(): ComparisonDao
     abstract fun aiSuggestionDao(): AiSuggestionDao
     abstract fun visualDiffDao(): VisualDiffDao
     abstract fun mirrorLinkDao(): MirrorLinkDao
     abstract fun inspectionListingDao(): InspectionListingDao
+    abstract fun journeyCreationDao(): JourneyCreationDao
+    abstract fun exitCandidateDao(): ExitCandidateDao
+    abstract fun inspectionKindChangeDao(): InspectionKindChangeDao
+    abstract fun inspectionProgressDao(): InspectionProgressDao
     abstract fun tenancyListingDao(): TenancyListingDao
     abstract fun propertyRemovalDao(): PropertyRemovalDao
     abstract fun propertyListingDao(): PropertyListingDao

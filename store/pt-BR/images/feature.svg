@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500">
+  <rect width="1024" height="500" fill="#123D35"/>
+  <g transform="translate(159 109) scale(1.75)">
+    <path fill="#F4F3EE" d="M27 31H43.6V53H76.4V31H93V89H76.4V70.4H65.4V64.4H54.6V70.4H43.6V89H27Z"/>
+  </g>
+  <text x="352" y="252" fill="#F4F3EE" font-family="Manrope" font-size="96" font-weight="600" letter-spacing="-2.8">habimetria</text>
+  <text x="512" y="337" fill="#A7B8A7" font-family="Manrope" font-size="30" text-anchor="middle">Cada detalhe, documentado.</text>
+</svg>

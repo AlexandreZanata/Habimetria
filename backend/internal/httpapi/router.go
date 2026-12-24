@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"vault/internal/httpapi/routepolicy"
 	"vault/internal/service"
 )
 
@@ -23,14 +24,35 @@ type Deps struct {
 	Occurrence *service.OccurrenceService
 	Compare    *service.CompareService
 	HMACKey    string
+	Panel      http.Handler
+	Account    *AccountHandler
+	Guard      func(string, http.HandlerFunc) http.HandlerFunc
 }
 
-// NewRouter wires MVP routes.
-func NewRouter(d Deps) *http.ServeMux {
-	mux := http.NewServeMux()
-	hh := NewHealthHandler(d.Health)
-	mux.HandleFunc("GET /healthz", hh.Live)
-	mux.HandleFunc("GET /readyz", hh.Ready)
+// NewRouter binds every API endpoint to its reviewed transport policy.
+func NewRouter(d Deps) *routepolicy.Router {
+	mux := routepolicy.New(apiRoutePolicies, func(rule routepolicy.Rule, next http.Handler) http.Handler {
+		if rule.Class == routepolicy.AccountControl {
+			return d.Account.Guard(next)
+		}
+		if d.Guard == nil || rule.Class != routepolicy.HostedOwner || rule.Scope == "" {
+			return nil
+		}
+		protected := d.Guard(rule.Scope, next.ServeHTTP)
+		if protected == nil {
+			return nil
+		}
+		return protected
+	})
+	mux.HandleFunc("POST /api/v1/account/registrations", d.Account.Register)
+	mux.HandleFunc("POST /api/v1/account/verification", d.Account.Verify)
+	mux.HandleFunc("POST /api/v1/account/recovery", d.Account.Recover)
+	mux.HandleFunc("POST /api/v1/account/password", d.Account.ResetPassword)
+	mux.HandleFunc("POST /api/v1/account/sessions", d.Account.Login)
+	bindAccount(mux, d.Health, d.Account)
+	if d.Panel != nil {
+		mux.Handle("/painel/", d.Panel)
+	}
 
 	ph := NewPropertyHandler(d.Property)
 	mux.HandleFunc("POST /api/v1/properties", ph.Create)
@@ -84,10 +106,6 @@ func NewRouter(d Deps) *http.ServeMux {
 	cmp := NewCompareHandler(d.Compare)
 	mux.HandleFunc("POST /api/v1/tenancies/{id}/comparisons", cmp.Upsert)
 	mux.HandleFunc("GET /api/v1/tenancies/{id}/comparisons", cmp.List)
-
-	mux.HandleFunc("GET /api/v1/ping", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{"ping": "pong"})
-	})
 	return mux
 }
 

@@ -19,6 +19,12 @@ import platform.CoreFoundation.CFNumberRef
 import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.CFStringRef
 import platform.CoreFoundation.kCFAllocatorDefault
+import platform.Foundation.NSDate
+import platform.Foundation.NSISO8601DateFormatWithFractionalSeconds
+import platform.Foundation.NSISO8601DateFormatWithInternetDateTime
+import platform.Foundation.NSISO8601DateFormatter
+import platform.Foundation.NSTimeZone
+import platform.Foundation.localTimeZone
 import platform.ImageIO.CGImageSourceCopyPropertiesAtIndex
 import platform.ImageIO.CGImageSourceCreateWithData
 import platform.ImageIO.kCGImagePropertyPixelHeight
@@ -58,18 +64,15 @@ private fun numberProp(props: CFDictionaryRef?, key: CFStringRef?): Double? = me
     if (platform.CoreFoundation.CFNumberGetValue(raw, platform.CoreFoundation.kCFNumberDoubleType, value.ptr)) value.value else null
 }
 
+// The system parser accepts a fraction or its absence, never both.
+private fun parsedInstant(iso: String): NSDate? =
+    listOf(NSISO8601DateFormatWithInternetDateTime, NSISO8601DateFormatWithInternetDateTime or NSISO8601DateFormatWithFractionalSeconds)
+        .firstNotNullOfOrNull { options -> NSISO8601DateFormatter().apply { formatOptions = options }.dateFromString(iso) }
+
+// The offset is the one in force on that day, not today's.
 actual fun formatSealedAtDevice(iso: String): String {
-    val parsed = platform.Foundation.NSISO8601DateFormatter().apply {
-        formatOptions =
-            platform.Foundation.NSISO8601DateFormatWithInternetDateTime or
-            platform.Foundation.NSISO8601DateFormatWithFractionalSeconds
-    }.dateFromString(iso) ?: return iso
-    val formatter = platform.Foundation.NSDateFormatter().apply {
-        locale = platform.Foundation.NSLocale(localeIdentifier = "pt_BR")
-        // System timezone by default: the seal reads in device-local time.
-        dateFormat = "dd/MM/yyyy 'às' HH:mm"
-    }
-    return formatter.stringFromDate(parsed) ?: iso
+    val date = parsedInstant(iso) ?: return iso
+    return formatDeviceTime(iso, (NSTimeZone.localTimeZone.secondsFromGMTForDate(date) / 60).toInt()) ?: iso
 }
 
 actual fun imageDimensions(bytes: ByteArray): ImageDims? = imageInfo(bytes)?.dimensions()

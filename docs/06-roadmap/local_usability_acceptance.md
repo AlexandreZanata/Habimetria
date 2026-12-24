@@ -8,19 +8,24 @@ Scope: [U01–U12](local_usability_plan.md), supplementing the
 
 ## Navigation and comprehension
 
-1. From capture, review, seal, Report, verify, Occurrence and comparison,
-   reach each global destination with one tap; return to the same draft
-   without lost notes, photos or Room progress.
-2. Switch global destinations 50 times; no duplicate-root stack growth.
-   Re-selecting a destination opens its root. Back follows the detail
-   hierarchy without replaying the tab-switch sequence.
-3. Open/resume directly, rotate/resize, force-stop/restart and change
-   Property. Restore stable IDs and current states, never stale edit routes.
-4. During capture commit, seal and PDF rendering, attempt tab changes and
-   rapid taps. Preserve committed state; no duplicate writes or unexpected
-   navigation after late completion. Native share/camera cancellation is safe.
-5. List DRAFT/SEALED Inspections and finalized/pending Reports; errors are
-   visible and retryable rather than falsely represented as an empty list.
+1. From any Room, Review or report-data screen, `Sair` returns to `Vistorias`
+   in one tap; `Continuar` on the card returns to the same step without lost
+   notes, photos or Room progress.
+2. Switch the three destinations 50 times; no duplicate-root stack growth.
+   Re-selecting a destination opens its root. Back follows the table in
+   [local navigation](../02-product/local_navigation_ux.md) without replaying
+   the switch sequence.
+3. Rotate, resize, change theme, force-stop and restart in every step.
+   Restore stable IDs and current states, never stale edit routes; typed
+   text, open dialogs and list position survive.
+4. During photo saving, sealing and PDF generation, attempt rapid taps and
+   leave the screen. Preserve committed state; no duplicate writes and no
+   unexpected navigation after late completion. Native share and camera
+   cancellation is safe.
+5. Every concluded entry offers its exit from the card, the Property page and
+   the concluded page. An exit without an entry on this device can be made
+   and says that there is nothing to compare.
+6. Read errors are visible and retryable, never shown as an empty list.
 
 ## Property removal and integrity
 
@@ -78,14 +83,11 @@ devices, identifying OS, hardware, build and warm/cold conditions.
 
 ## Usability and release evidence
 
-Observe five first-time users with no navigation coaching (protocol:
-[usability sessions](usability_sessions.md)): resume a draft,
-switch Property, reach review, find/share a Report, and remove an empty
-Property or archive one with history. Record per-task completion, taps,
-time, help requests and confusion between deletion and archive.
-Target at least four of five unaided completions for each task and zero
-unintended deletion or misunderstanding that archive deletes photos.
-This small qualitative gate identifies problems; it is not a population claim.
+Run the [usability sessions](usability_sessions.md) with first-time users from
+both audiences, without coaching. Its targets apply here: at least four of
+five unaided completions per task and group, and zero lost data or unintended
+deletions. This small qualitative gate identifies problems; it is not a
+population claim.
 
 Attach commit/build, test logs, measured contrast/performance, screenshots,
 screen-reader recordings and independent verification output to the release

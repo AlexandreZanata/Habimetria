@@ -1,10 +1,10 @@
 package vault.local
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import okio.FileSystem
-import okio.Path.Companion.toPath
 import vault.local.db.VaultDatabase
 import vault.local.db.localDatabaseBuilder
-import vault.queue.CaptureStore
 import vault.queue.QueueStatus
 
 // SyncMode selects the production path. LOCAL_ONLY is the L1 default for
@@ -35,14 +35,6 @@ fun QueueStatus.toSyncIndicator(): SyncIndicator = when (this) {
 // Single gate for every network worker (UploadPump, WorkManager, BGTask).
 fun uploadsEnabled(mode: SyncMode): Boolean = mode == SyncMode.WITH_SERVER_SYNC
 
-data class SessionStartup(
-    val migration: QueueMigrationReport?,
-    val reconcile: ReconcileReport,
-    // Corrupt-queue failures land here instead of crashing startup or
-    // silently skipping photos. The UI must surface this string.
-    val migrationError: String? = null,
-)
-
 // LocalSession is the local application core: database, repositories,
 // originals, navigation progress and the sync policy in one place.
 // UI layers receive this instead of calling VaultApi directly.
@@ -51,58 +43,68 @@ class LocalSession(
     val filesDir: String,
     val syncMode: SyncMode,
     private val fs: FileSystem = FileSystem.SYSTEM,
+    private val freeSpace: FreeSpace = FreeSpace { null },
 ) {
     val repository = LocalVaultRepository(db)
     val overviews = LocalOverviewRepository(db)
     val coverage = VaultCoverage(db)
+    val journey = JourneySnapshotRepository(db)
+    val cards = InspectionCardRepository(db)
     val originals = OriginalStore(fs, filesDir)
     val derivatives = DerivativeStore(fs, filesDir, platformScaler())
     val propertyCovers = PropertyCovers(filesDir, fs)
     val navigation = NavigationStore(fs, filesDir)
+    val profiles = AuthorProfileStore(fs, filesDir)
+    val starter = JourneyStarter(db, profiles)
+    val exitCandidates = ExitCandidates(db)
+    val kindChange = InspectionKindChange(db, profiles)
     val trust = TrustStore(db)
     val findingProblems = FindingProblemRepository(db)
+    val findings = FindingRowRepository(db)
     val roomPresets = RoomPresetRepository(db)
-    val inspectionRemoval = InspectionRemovalRepository(db, originals, derivatives, filesDir)
-    val propertyRemoval = PropertyRemovalRepository(db)
+    val inspectionRemoval = InspectionRemovalRepository(db, originals, derivatives, filesDir, fs)
+    val propertyRemoval = PropertyRemovalRepository(db, propertyCovers)
+    val orphanSweep = OrphanSweep(db, fs, filesDir)
+    val eraseEverything = EraseEverything(db, fs, filesDir)
     val occurrences = LocalOccurrenceRepository(db)
+    val occurrenceRows = OccurrenceRowRepository(db, originals)
+    val occurrenceRemoval = OccurrenceRemovalRepository(db, originals, derivatives)
+    val intake = PhotoIntake(db, repository, occurrences, originals, derivatives, PendingCaptures(fs, filesDir))
     val compare = CompareRepository(db)
+    val entryReferences = EntryReferenceRepository(db)
     val inspector = AiInspectorRepository(db)
     val diff = VisualDiffRepository(db)
 
+    // Opened on first use, away from the main thread: the platform key
+    // store is slow. One signer serves the whole session.
+    val signer: InstallationSigner by lazy { platformSigner(filesDir) }
+    val sealer: LocalSealer by lazy { LocalSealer(db, originals, signer, fs) }
+    val reports: ReportGenerator by lazy { ReportGenerator(db, filesDir, originals, derivatives, signer, fs, freeSpace) }
+    val finisher = InspectionFinisher(lazy { sealer }, lazy { reports })
+
     val uploadsAllowed: Boolean get() = uploadsEnabled(syncMode)
 
-    // Startup: import any legacy queue, then reconcile files against rows.
-    // Works with the API stopped and networking blocked. Queue corruption
-    // is reported, never thrown and never hidden.
-    suspend fun startup(): SessionStartup {
-        fs.deleteRecursively("$filesDir/vault/picked".toPath())
-        val queue = CaptureStore(fs, "$filesDir/queue")
-        var migrationError: String? = null
-        val migration = try {
-            if (queue.load().isNotEmpty()) {
-                QueueMigration(fs, filesDir).migrate(queue, db, originals, derivatives)
-            } else {
-                try {
-                    queue.loadStrict()
-                    null
-                } catch (e: Exception) {
-                    migrationError = e.message?.take(200)
-                    null
-                }
-            }
-        } catch (e: Exception) {
-            migrationError = e.message?.take(200)
-            null
-        }
-        return SessionStartup(migration, originals.reconcile(db), migrationError)
+    // Safe to run on every start; see StartupChecks. Queue corruption is
+    // reported, never thrown and never hidden.
+    suspend fun startup(): SessionStartup =
+        StartupChecks(db, fs, filesDir, originals, derivatives, eraseEverything).run()
+
+    // Call once per start, after pending captures were recovered. A failed
+    // queue import means some photos have no row yet: nothing is swept.
+    suspend fun sweepOrphans(startup: SessionStartup): Int {
+        if (startup.migrationError != null) return 0
+        val pending = intake.pending
+        return orphanSweep.sweep(pending.list().map { pending.photoPath(it.photoId) }.toSet())
     }
 
-    // Delete one photo end to end: findings, row, derivatives, then the
-    // original. Sealed inspections stay frozen (repository throws).
+    // Delete one photo end to end: findings, row, original, then the
+    // derivatives. A view still open could rebuild a thumbnail for as long
+    // as the original exists, so it goes first. Sealed inspections stay
+    // frozen (repository throws).
     suspend fun deleteEvidence(evidenceId: String) {
-        repository.deleteEvidence(evidenceId)
-        derivatives.deleteDerivatives(evidenceId)
-        originals.deleteOriginal(evidenceId)
+        withContext(NonCancellable) { repository.deleteEvidence(evidenceId) }
+        cleanAfterCommit { originals.deleteOriginal(evidenceId) }
+        cleanAfterCommit { derivatives.deleteDerivatives(evidenceId) }
     }
 
     // Manual display correction: DRAFT-only rotation. Original bytes stay
@@ -122,7 +124,8 @@ fun openLocalSession(
     filesDir: String,
     syncMode: SyncMode = SyncMode.LOCAL_ONLY,
     fs: FileSystem = FileSystem.SYSTEM,
+    freeSpace: FreeSpace = FreeSpace { null },
 ): LocalSession {
     val db = localDatabaseBuilder("$filesDir/vault/vault.db").build()
-    return LocalSession(db, filesDir, syncMode, fs)
+    return LocalSession(db, filesDir, syncMode, fs, freeSpace)
 }

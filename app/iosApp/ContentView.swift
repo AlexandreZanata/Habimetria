@@ -10,7 +10,7 @@ struct ContentView: View {
 
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController(platformPdf: SwiftPdfRenderer())
+        MainViewControllerKt.MainViewController(documents: SwiftDocuments())
     }
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
 }

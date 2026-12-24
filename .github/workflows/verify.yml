@@ -6,6 +6,8 @@ on:
 
 jobs:
   backend:
+    # The protected branch requires the pull request check names.
+    name: ${{ github.event_name == 'pull_request' && 'backend' || 'backend-push' }}
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -27,13 +29,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.25.0"
-      - run: make vet fmt-check test cover secrets
+          go-version: "1.27.5"
+      - run: make vet fmt-check test cover secrets verify-commerce-config
+      - run: make verify-infra
       - run: make test-integration
       - run: go run ./cmd/verify --format json testdata/fixture-package
         working-directory: backend
 
   mobile-linux:
+    name: ${{ github.event_name == 'pull_request' && 'mobile-linux' || 'mobile-linux-push' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,3 +51,16 @@ jobs:
       # android-actions/setup-android@v3 runs `sdkmanager tools`, which
       # no longer exists and fails every mobile-linux run.
       - run: make verify-mobile
+
+  mobile-release:
+    name: ${{ github.event_name == 'pull_request' && 'mobile-release' || 'mobile-release-push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      # No upload key here: the bundle stays unsigned and is not published.
+      - run: make verify-store verify-release

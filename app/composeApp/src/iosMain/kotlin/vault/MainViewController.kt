@@ -1,31 +1,38 @@
 package vault
 
 import androidx.compose.ui.window.ComposeUIViewController
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
-import vault.local.openLocalSession
-import vault.local.SyncMode
+import kotlinx.coroutines.MainScope
+import platform.Foundation.NSBundle
 import vault.api.appFilesDir
+import vault.documents.PlatformDocuments
+import vault.local.openLocalSession
 import vault.pdf.IosPlanRenderer
-import vault.pdf.PlatformPdf
 import vault.ui.App
-import vault.ui.IosPhotoCapture
-import vault.ui.createContainer
+import vault.ui.AppContainer
+import vault.ui.capture.IosPhotoCapture
+import vault.ui.capture.NoLocationAccess
+import vault.ui.files.IosFilePicker
 
-// Entry point embedded by iosApp's ContentView. The Swift host injects
-// its PDFKit/CoreImage pipeline; capture runs through AVFoundation (L4).
-fun MainViewController(platformPdf: PlatformPdf) = ComposeUIViewController {
-    val session = remember { openLocalSession(appFilesDir(), SyncMode.LOCAL_ONLY) }
-    LaunchedEffect(session) { session.startup() }
-    val container = remember { createContainer(
-            baseUrl = "http://localhost:8080",
-            filesDir = appFilesDir(),
-            photoCapture = IosPhotoCapture(),
-            platformPdf = platformPdf,
-            planRenderer = IosPlanRenderer(),
-            local = session,
-            syncMode = SyncMode.LOCAL_ONLY,
-            filePicker = vault.ui.IosFilePicker(),
-        ) }
+private var shared: AppContainer? = null
+
+// Entry point embedded by iosApp's ContentView. The Swift host opens and
+// shares documents; one container serves the whole process, as on Android.
+fun MainViewController(documents: PlatformDocuments) = ComposeUIViewController {
+    val container = shared ?: createContainer(documents).also {
+        shared = it
+        it.startup.start()
+    }
     App(container)
 }
+
+// Core Location asks for its own permission on the first photo.
+private fun createContainer(documents: PlatformDocuments) = AppContainer(
+    session = openLocalSession(appFilesDir()),
+    scope = MainScope(),
+    camera = IosPhotoCapture(),
+    location = NoLocationAccess,
+    files = IosFilePicker(),
+    documents = documents,
+    renderer = IosPlanRenderer(),
+    versionName = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "",
+)

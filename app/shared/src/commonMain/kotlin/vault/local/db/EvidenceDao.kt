@@ -27,6 +27,16 @@ interface EvidenceDao {
     @Query("DELETE FROM evidences WHERE id = :id")
     suspend fun delete(id: String)
 
+    @Query("DELETE FROM findings WHERE evidenceId = :id")
+    suspend fun deleteFindings(id: String)
+
+    // The Findings go only together with their photo.
+    @Transaction
+    suspend fun deleteWithFindings(id: String) {
+        deleteFindings(id)
+        delete(id)
+    }
+
     @Update
     suspend fun update(evidence: LocalEvidence)
     // Atomic sequence assignment: concurrent captures never share a number.

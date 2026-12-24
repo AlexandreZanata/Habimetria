@@ -76,6 +76,22 @@ class PropertyRemovalTest {
     }
 
     @Test
+    fun coverGoesWithItsPropertyAndStaysWhenBlocked() = runTest {
+        val session = removalSession()
+        val repo = session.repository
+        val empty = repo.createPropertyStructured("Rua H", "8", null, "Centro")
+        val blocked = repo.createPropertyStructured("Rua I", "9", null, "Centro")
+        repo.createTenancy(blocked.id)
+        val covers = listOf(empty, blocked).map { property ->
+            session.propertyCovers.saveCover(property.id, "cover".encodeToByteArray()).toPath()
+        }
+        session.propertyRemoval.deleteEmpty(empty.id)
+        session.propertyRemoval.deleteEmpty(blocked.id)
+        assertEquals(listOf(false, true), covers.map { FileSystem.SYSTEM.exists(it) })
+        session.close()
+    }
+
+    @Test
     fun staleEligibilityCannotAuthorizeAfterConcurrentTenancy() = runTest {
         val session = removalSession()
         val prop = session.repository.createPropertyStructured("Rua E", "5", null, "Oeste")

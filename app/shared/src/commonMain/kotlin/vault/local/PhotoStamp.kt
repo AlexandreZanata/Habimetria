@@ -3,23 +3,22 @@ package vault.local
 import vault.local.db.LocalEvidence
 
 // Short on-photo location stamp drawn over the photo rect (bottom-right)
-// in the Report PDF, mirroring field geotag-camera stamps: device capture
-// time, reported place, and device coordinates. Presentation of frozen
-// snapshot data only: originals and derivatives never change and no new
-// sealed field is introduced. Missing GPS stays explicit; the reported
-// address is a user-supplied place, never a GPS-certified fact.
+// in the Report PDF: device capture time, reported place and device
+// coordinates, in the words of the claims below the photo. Presentation of
+// frozen snapshot data only: originals and derivatives never change and no
+// new sealed field is introduced. Missing GPS stays explicit; the reported
+// address is a user-supplied place, never a GPS-certified fact. An imported
+// photo only knows when it was imported, so no time is stamped.
 internal fun photoStampLines(evidence: LocalEvidence, address: String): List<String> = buildList {
-    add("${evidence.capturedAtDevice} (dispositivo)")
+    if (evidence.origin != ORIGIN_IMPORTED) {
+        add("${deviceTimeText(evidence.capturedAtDevice, evidence.deviceUtcOffsetMinutes)} (dispositivo)")
+    }
     val place = address.trim()
     if (place.isNotEmpty()) add(place)
     if (evidence.latitude == null || evidence.longitude == null) {
-        add("GPS indisponível: " + when (evidence.locationStatus) {
-            "DENIED" -> "permissão negada"
-            "DISABLED" -> "localização desativada"
-            else -> "sem leitura registrada"
-        })
+        add(absentLocationText(evidence.locationStatus))
     } else {
-        val accuracy = evidence.accuracyM?.let { " · ±${canonicalFloat(it)} m" } ?: ""
+        val accuracy = evidence.accuracyM?.let { " · ±${metersText(it)}" } ?: ""
         val approximate = if (evidence.locationStatus == "APPROXIMATE") " (aproximada)" else ""
         add("${canonicalDouble(evidence.latitude)}, ${canonicalDouble(evidence.longitude)}$accuracy$approximate")
     }

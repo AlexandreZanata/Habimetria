@@ -5,7 +5,6 @@ import vault.local.db.LocalEvidence
 import vault.local.db.LocalFinding
 import vault.local.db.LocalInspection
 import vault.local.db.LocalProperty
-import vault.local.db.LocalRoom
 import vault.local.db.LocalTenancy
 import vault.local.db.VaultDatabase
 
@@ -37,20 +36,18 @@ interface InspectionsOperations {
 
 internal class LocalInspections(private val db: VaultDatabase) : InspectionsOperations {
     private val guard = LocalWriteGuard(db)
+    private val exits = LinkedExits(db)
 
     override suspend fun createTechnicalInspection(propertyId: String): LocalInspection = localWrite {
-        val property = db.propertyDao().get(propertyId) ?: throw LocalValidationException("property not found")
-        require(!property.archived) { "property archived" }
+        val property = activeProperty(db, propertyId)
         val row = LocalInspection(newLocalId("ins"), null, "technical", STATUS_DRAFT, deviceNowIso(), null, property.id)
         db.inspectionDao().insert(row)
         return@localWrite row
     }
 
     override suspend fun createTenancy(propertyId: String, type: String): LocalTenancy = localWrite {
-        val property = db.propertyDao().get(propertyId)
-            ?: throw LocalValidationException("property not found")
-        if (property.archived) throw LocalValidationException("property archived")
-        val row = LocalTenancy(newLocalId("ten"), propertyId, type, deviceNowIso())
+        val property = activeProperty(db, propertyId)
+        val row = LocalTenancy(newLocalId("ten"), property.id, type, deviceNowIso())
         db.tenancyDao().insert(row)
         return@localWrite row
     }
@@ -58,8 +55,8 @@ internal class LocalInspections(private val db: VaultDatabase) : InspectionsOper
     override suspend fun createInspection(tenancyId: String, kind: String): LocalInspection = localWrite {
         guard.requireTenancy(tenancyId)
         require(kind in listOf("entry", "exit")) { "unsupported tenancy inspection kind" }
-        val propertyId = db.tenancyDao().get(tenancyId)!!.propertyId
-        val row = LocalInspection(newLocalId("ins"), tenancyId, kind, STATUS_DRAFT, deviceNowIso(), null, propertyId)
+        val property = activeProperty(db, db.tenancyDao().get(tenancyId)!!.propertyId)
+        val row = LocalInspection(newLocalId("ins"), tenancyId, kind, STATUS_DRAFT, deviceNowIso(), null, property.id)
         db.inspectionDao().insert(row)
         return@localWrite row
     }
@@ -71,35 +68,17 @@ internal class LocalInspections(private val db: VaultDatabase) : InspectionsOper
         db.inspectionDao().listForTenancy(tenancyId).firstOrNull { it.kind == "entry" }
 
     override suspend fun exitInspectionFor(tenancyId: String): LocalInspection? =
-        db.inspectionDao().listForTenancy(tenancyId).firstOrNull { it.kind == "exit" }
+        exits.existing(tenancyId)
 
     // Exit inspection: allowed only after the entry is sealed, only once
     // per tenancy. Rooms mirror the entry (labels, order, N/A) with fresh
-    // ids linked for V1.3 pairing; photos repeat per room/position.
+    // ids linked for V1.3 pairing; photos repeat per room/position. The
+    // exit and its rooms commit together, so a crash never blocks a retry.
 
     override suspend fun startExitInspection(tenancyId: String): LocalInspection = localWrite {
-        guard.requireTenancy(tenancyId)
-        val entry = entryInspectionFor(tenancyId)
-            ?: throw LocalValidationException("sealed entry required first")
-        if (entry.status != STATUS_SEALED) {
-            throw LocalValidationException("entry must be sealed first")
-        }
-        if (exitInspectionFor(tenancyId) != null) {
-            throw LocalValidationException("exit already exists")
-        }
-        val exit = LocalInspection(newLocalId("ins"), tenancyId, "exit", STATUS_DRAFT, deviceNowIso(), null)
-        db.inspectionDao().insert(exit)
-        for (source in db.roomDao().listForInspection(entry.id)) {
-            db.roomDao().insert(
-                LocalRoom(
-                    id = newLocalId("room"), inspectionId = exit.id,
-                    roomKey = "room_" + newLocalId("k").substringAfter("_"),
-                    label = source.label, sort = source.sort,
-                    naCategories = source.naCategories, sourceRoomId = source.id,
-                ),
-            )
-        }
-        return@localWrite exit
+        val draft = exits.draftFor(tenancyId)
+        db.journeyCreationDao().create(null, null, draft.inspection, draft.rooms, null)
+        return@localWrite draft.inspection
     }
 
     override suspend fun getInspection(id: String): LocalInspection? = db.inspectionDao().get(id)

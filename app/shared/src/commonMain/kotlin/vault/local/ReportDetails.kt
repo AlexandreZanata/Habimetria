@@ -37,28 +37,33 @@ data class ReportDetails(
     val professionalReview: ProfessionalReview = ProfessionalReview(),
 ) {
     fun validate(kind: String, forSeal: Boolean = true): ReportDetails {
-        require(photoLayout in listOf("standard", "detail")) { "unsupported photo layout" }
-        require(profile in listOf("rental", "technical")) { "unsupported report profile" }
+        require(photoLayout in PHOTO_LAYOUTS) { "unsupported photo layout" }
+        require(profile in REPORT_PROFILES) { "unsupported report profile" }
         require((kind == "technical") == (profile == "technical")) { "report profile does not match inspection" }
-        require(reportDetailsJson.encodeToString(this).length <= 100_000) { "report details too long" }
+        require(reportDetailsJson.encodeToString(this).length <= MAX_REPORT_DETAILS_LENGTH) { "report details too long" }
         identification?.validate()
         context.validate(profile == "technical" && forSeal)
-        responsibilityDocument?.let { require(safeArtifactId(it.id) && it.size in 1..10L * 1024 * 1024 && it.sha256.matches(Regex("[0-9a-f]{64}"))) { "invalid responsibility document" } }
+        responsibilityDocument?.let { require(it.wellFormed()) { "invalid responsibility document" } }
         if (profile == "technical" && forSeal) {
             professionalReview.validate()
             require(listOf(authorName, authorTitle, purpose, scope, methods, limitations, analysis, conclusions,
                 registration, responsibilityReference).all { it.isNotBlank() }) { "complete professional report details" }
-            require(councilState.matches(Regex("[A-Z]{2}")) && councilState in BRAZIL_STATES) { "invalid council state" }
-            require((council == "CREA" && responsibilityType == "ART") ||
-                (council == "CAU" && responsibilityType == "RRT")) { "council and ART/RRT mismatch" }
+            require(councilState in BRAZIL_STATES) { "invalid council state" }
+            require(councilMatchesResponsibility()) { "council and ART/RRT mismatch" }
             require(responsibilityDocument != null) { "ART/RRT document required" }
             require(authorAcknowledged) { "author acknowledgement required" }
         }
         return this
     }
+
+    internal fun councilMatchesResponsibility(): Boolean =
+        (council == "CREA" && responsibilityType == "ART") || (council == "CAU" && responsibilityType == "RRT")
 }
 
-private val BRAZIL_STATES = setOf("AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
+internal val PHOTO_LAYOUTS = listOf("standard", "detail")
+internal val REPORT_PROFILES = listOf("rental", "technical")
+internal const val MAX_REPORT_DETAILS_LENGTH = 100_000
+val BRAZIL_STATES: Set<String> = setOf("AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
     "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO")
 internal val reportDetailsJson = Json { encodeDefaults = true }
 
@@ -76,6 +81,9 @@ class ReportDetailsRepository(private val db: VaultDatabase) {
     internal suspend fun saveLocked(inspectionId: String, details: ReportDetails) {
         val inspection = LocalWriteGuard(db).requireDraft(inspectionId)
         details.validate(inspection.kind, forSeal = false)
-        db.inspectionReportDetailsDao().save(InspectionReportDetails(inspectionId, reportDetailsJson.encodeToString(details)))
+        // Text cut inside an emoji leaves half a character, and the database
+        // would merge it with the closing quote: the record becomes unreadable.
+        val json = reportDetailsJson.encodeToString(details).encodeToByteArray().decodeToString()
+        db.inspectionReportDetailsDao().save(InspectionReportDetails(inspectionId, json))
     }
 }

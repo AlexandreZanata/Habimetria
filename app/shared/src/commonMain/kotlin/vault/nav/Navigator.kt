@@ -3,187 +3,108 @@ package vault.nav
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import vault.local.NavigationProgress
 
-// App routes. Navigation state lives here, never in screen-local memory,
-// so process death, deep links and tests share one source of truth.
-// Home/Properties/Inspections/Reports are the global destination roots;
-// PropertyDetail and the inspection journey screens are detail routes.
-sealed interface Route {
-    data object Home : Route
-    data object NewInspection : Route
-    data object Properties : Route
-    data class PropertyDetail(val propertyId: String) : Route
-    data object Inspections : Route
-    data object Reports : Route
-    data object Settings : Route
-    data object FindingProblems : Route
-    data object RoomPresets : Route
-    data class Rooms(val inspectionId: String) : Route
-    data class Room(val inspectionId: String, val roomId: String, val label: String) : Route
-    data class Review(val inspectionId: String) : Route
-    data class Seal(val inspectionId: String) : Route
-    data class Pdf(val inspectionId: String, val reportId: String, val verifyCode: String) : Route
-    data class LocalPdf(val inspectionId: String) : Route
-    data class LocalVerify(val inspectionId: String) : Route
-    data class LocalOccurrence(val inspectionId: String) : Route
-    data class LocalCompare(val exitInspectionId: String) : Route
-    data class LocalInspector(val inspectionId: String) : Route
-    data class LocalDiff(val exitInspectionId: String) : Route
-}
+// The navigation stack, owned by the application process and used from
+// the main thread. Back always goes up one level: moving inside the
+// journey replaces entries instead of stacking them, so history never
+// replays. A route appears at most once, which also makes it a stable
+// key for the saved state of its screen.
+class VaultNavigator(initial: List<Route> = listOf(Route.Home)) {
+    private val _stack = MutableStateFlow(initial.ifEmpty { listOf(Route.Home) })
+    val stack: StateFlow<List<Route>> = _stack.asStateFlow()
+    private val backHandlers = ArrayDeque<BackHandler>()
+    private val _canGoBack = MutableStateFlow(_stack.value.size > 1)
 
-// Persisted destination codes for NavigationProgress.destination.
-// "" is legacy/home; unknown codes fall back to Home.
-object Destinations {
-    const val HOME = "home"
-    const val PROPERTIES = "properties"
-    const val INSPECTIONS = "inspections"
-    const val REPORTS = "reports"
-    const val SETTINGS = "settings"
+    // Observed by the platform so the system Back gesture leaves the app
+    // only when there is nothing to go back to.
+    val canGoBack: StateFlow<Boolean> = _canGoBack.asStateFlow()
 
-    fun rootFor(code: String): Route = when (code) {
-        PROPERTIES -> Route.Properties
-        INSPECTIONS -> Route.Inspections
-        // Legacy reports destination now lives inside settings.
-        REPORTS, SETTINGS -> Route.Settings
-        else -> Route.Home
-    }
-
-    fun codeFor(route: Route): String = when (route) {
-        Route.Properties -> PROPERTIES
-        Route.Inspections -> INSPECTIONS
-        Route.Settings -> SETTINGS
-        else -> HOME
-    }
-}
-
-fun Route.isDestinationRoot(): Boolean = when (this) {
-    Route.Home, Route.Properties, Route.Inspections, Route.Settings -> true
-    else -> false
-}
-
-// Destination owning a route, for bar/rail highlight. The whole
-// capture → seal → PDF journey belongs to Inspections; property
-// screens belong to Properties; the address form belongs to Home.
-// Every route maps to exactly one root, so the bar always shows
-// a meaningful selection.
-fun Route.destination(): Route = when (this) {
-    Route.Home, Route.NewInspection -> Route.Home
-    Route.Properties, is Route.PropertyDetail -> Route.Properties
-    Route.Inspections -> Route.Inspections
-    Route.Settings, Route.Reports, Route.FindingProblems -> Route.Settings
-    else -> Route.Inspections
-}
-
-// Repository facts needed to validate a stored trail. Callers read these
-// from LocalVaultRepository; navigation stays sync and JVM-testable.
-data class RestoreFacts(
-    val inspectionExists: Boolean,
-    val inspectionSealed: Boolean,
-    val roomExists: Boolean,
-    val propertyExists: Boolean,
-)
-
-// Restart trail from stored progress: stable IDs only, revalidated.
-// Removed targets fall back to their list root, SEALED never restores
-// an edit route, and stale rooms/property links are dropped.
-fun trailFor(progress: NavigationProgress, facts: RestoreFacts): List<Route> {
-    val root = Destinations.rootFor(progress.destination)
-    val inspectionId = progress.inspectionId?.takeIf { it.isNotBlank() }
-    val propertyId = progress.propertyId?.takeIf { it.isNotBlank() }
-    if (inspectionId == null) {
-        if (propertyId != null) {
-            return if (facts.propertyExists) {
-                listOf(Route.Properties, Route.PropertyDetail(propertyId))
-            } else {
-                listOf(Route.Properties)
-            }
-        }
-        return listOf(root)
-    }
-    if (!facts.inspectionExists) return listOf(root)
-    if (facts.inspectionSealed) return listOf(Route.Home, Route.Review(inspectionId))
-    val roomId = progress.roomId?.takeIf { it.isNotBlank() }
-    val label = progress.roomLabel?.takeIf { it.isNotBlank() }
-    if (roomId != null && label != null && facts.roomExists) {
-        return listOf(Route.Home, Route.Rooms(inspectionId), Route.Room(inspectionId, roomId, label))
-    }
-    return listOf(Route.Home, Route.Rooms(inspectionId))
-}
-
-class VaultNavigator(initial: Route = Route.Home) {
-    private val stack = ArrayDeque<Route>().also { it.add(initial) }
-    private val _route = MutableStateFlow<Route>(initial)
-    val route: StateFlow<Route> = _route.asStateFlow()
-
-    val canGoBack: Boolean get() = stack.size > 1
+    val current: Route get() = _stack.value.last()
 
     fun navigate(route: Route) {
-        stack.add(route)
-        _route.value = route
+        val now = _stack.value
+        when (route) {
+            is Route.Rooms -> show(base(now) + route)
+            is Route.Room -> show(base(now) + Route.Rooms(route.inspectionId) + route)
+            is Route.Review -> show(base(now) + Route.Rooms(route.inspectionId) + route)
+            is Route.Concluded -> show(base(now) + route)
+            Route.Home, Route.Properties, Route.Settings -> selectDestination(route)
+            else -> {
+                val at = now.indexOf(route)
+                show(if (at >= 0) now.take(at + 1) else now + route)
+            }
+        }
     }
 
-    // Tab selection never grows the stack: re-selecting the current root
-    // is a no-op, switching roots replaces the trail. 50 switches stay
-    // at depth 1; Back never replays the tab-switch sequence.
+    // Tabs never grow the stack. Selecting the current tab returns to its
+    // root; Back from another tab returns to the home list.
     fun selectDestination(route: Route) {
         require(route.isDestinationRoot()) { "selectDestination needs a destination root" }
-        if (stack.lastOrNull() == route) return
-        stack.clear()
-        stack.add(route)
-        _route.value = route
+        show(listOf(Route.Home, route).distinct())
     }
 
-    // Validated restart replaces the whole trail. Empty trails fall back
-    // to Home so a navigator never ends up without a bottom route.
-    fun restoreStack(routes: List<Route>) {
-        stack.clear()
-        if (routes.isEmpty()) stack.add(Route.Home) else stack.addAll(routes)
-        _route.value = stack.last()
+    fun restore(trail: List<Route>) = show(trail.ifEmpty { listOf(Route.Home) })
+
+    // Returns false when the app itself should close.
+    fun back(): Boolean {
+        val handler = backHandlers.lastOrNull()
+        if (handler != null && handler.onBack()) return true
+        return up()
     }
 
-    // Starting a new inspection resets the journey; back never leaks
-    // across inspections.
-    fun startInspection(inspectionId: String) {
-        stack.clear()
-        stack.add(Route.Home)
-        stack.add(Route.Rooms(inspectionId))
-        _route.value = Route.Rooms(inspectionId)
-    }
-
-    fun goBack(): Boolean {
-        if (stack.size <= 1) return false
-        stack.removeLast()
-        _route.value = stack.last()
+    // Leaves the current screen without asking its handler, for the
+    // screen's own "leave" decision and for the journey exit action.
+    fun up(): Boolean {
+        val now = _stack.value
+        if (now.size <= 1) return false
+        show(now.dropLast(1))
         return true
     }
 
-    // Back with a floor: resuming straight into a screen leaves a
-    // single-route stack where goBack() dies. The floor keeps the
-    // bottom Voltar identical to the header back in every entry point:
-    // first room → rooms list, rooms list → home.
-    fun goBackOr(fallback: Route) {
-        if (!goBack()) navigate(fallback)
+    // Leaves the whole journey at once; captures are already durable.
+    fun leaveJourney() = show(base(_stack.value))
+
+    // A removed target must not stay reachable through Back.
+    fun forgetInspection(inspectionId: String) =
+        show(_stack.value.filterNot { it.inspectionIdOrNull() == inspectionId })
+
+    fun forgetProperty(propertyId: String) = show(
+        _stack.value.filterNot {
+            (it as? Route.PropertyDetail)?.propertyId == propertyId ||
+                (it as? Route.Occurrences)?.propertyId == propertyId
+        },
+    )
+
+    // A screen with inner steps handles Back first while it is visible.
+    fun handleBack(onBack: () -> Boolean): BackHandler {
+        val handler = BackHandler(onBack)
+        backHandlers.addLast(handler)
+        publishBack()
+        return handler
     }
 
-    // Sealed inspections are read-only: edit screens bounce to review
-    // instead of trapping back behind dead routes. Trailing Rooms/Room
-    // of the same inspection are dropped so Voltar from review never
-    // lands back on a sealed editor.
-    fun openSealedReview(inspectionId: String) {
-        while (true) {
-            val last = stack.lastOrNull() ?: break
-            val sameInspection = when (last) {
-                is Route.Rooms -> last.inspectionId == inspectionId
-                is Route.Room -> last.inspectionId == inspectionId
-                else -> false
-            }
-            if (!sameInspection) break
-            stack.removeLast()
+    inner class BackHandler internal constructor(internal val onBack: () -> Boolean) {
+        fun remove() {
+            backHandlers.remove(this)
+            publishBack()
         }
-        if (stack.isEmpty()) stack.add(Route.Home)
-        val review = Route.Review(inspectionId)
-        stack.add(review)
-        _route.value = review
+    }
+
+    // Lists and Property pages survive a journey; everything else opened
+    // on the way is dropped when an inspection step or result opens.
+    private fun base(stack: List<Route>): List<Route> = stack
+        .takeWhile { it.isDestinationRoot() || it is Route.PropertyDetail }
+        .ifEmpty { listOf(Route.Home) }
+
+    private fun show(next: List<Route>) {
+        _stack.value = next.ifEmpty { listOf(Route.Home) }
+        publishBack()
+    }
+
+    private fun publishBack() {
+        _canGoBack.value = _stack.value.size > 1 || backHandlers.isNotEmpty()
     }
 }
+
+// Destination that owns the visible screen, for the bar and rail.
+fun List<Route>.destination(): Route = lastOrNull { it.isDestinationRoot() } ?: Route.Home

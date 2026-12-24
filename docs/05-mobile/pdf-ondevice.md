@@ -37,15 +37,25 @@ The PDF uses hash-checked originals, bypassing unverified preview caches.
 Bounded codecs prevent full-resolution camera pixels from entering PDF drawing.
 
 A4 portrait pages contain each portrait/landscape image without crop or stretch.
-Standard image height is at most 300 pt; detail presentation allows 520 pt.
+Standard image height is at most 340 pt; detail presentation allows 520 pt and
+gives up the part above 340 pt when that keeps the photo's text on its page.
 Changing height changes width to preserve the oriented aspect ratio. Images
-are derivatives up to 1600 px; layout identity is local-pdf/v4. Presentation
+are derivatives up to 1600 px; layout identity is local-pdf/v6. Presentation
 is selected before seal; new rendering requires a new Report ID/version.
 
-Native font metrics feed shared pagination before drawing. Cover, physical
-Room index, reviewed professional sections, photo references/categories,
-coverage gaps/non-applicable categories, all Findings/notes, methodology and
-full hash appendix use complete text. Long paragraphs split across pages;
+The text layer keeps every character that was typed. On Android the font's
+ligatures and contextual alternates are off, because their shapes ("fi",
+"(", ")", "-") are lost when the PDF is searched, copied or read aloud.
+
+Native Manrope font metrics feed the shared A4 plan before drawing. The
+cover, identification, overview, individual photo pages and technical
+details follow the Habimetria visual model. Sections are numbered without
+gaps and the Room index reflects physical pagination. Each photo page carries the photo,
+its caption, its observations and then the device claims in small type.
+Rooms without photos are named once in the overview and take no page.
+Reviewed professional fields, shot categories, missing shots, all Findings
+and notes, and digests remain complete. Headings stay with their content, a photo with
+its caption, and long paragraphs split across pages;
 no silent truncation, guessed photo aspect or emergency unnumbered pages.
 A logical outline carries physical page references; current Android/iOS
 writers do not embed native bookmarks. Native adapters render exact positions and final page/total values.
@@ -54,13 +64,24 @@ its PDF context before consuming final bytes. Bytes may differ by platform.
 Manual display rotation (DRAFT-only quarter turns) is frozen in Manifest v5;
 originals stay immutable and derivatives are regenerated from verified bytes.
 
+Shared layout code is `Pdf*.kt` and `ReportClaims.kt` in the
+[local core](../../app/shared/src/commonMain/kotlin/vault/local/README.md);
+labelled fields and subheadings are in
+[PdfFields.kt](../../app/shared/src/commonMain/kotlin/vault/local/PdfFields.kt).
+Plan tests are `Pdf*Test.kt` over
+[PdfPlanFixture.kt](../../app/shared/src/commonTest/kotlin/vault/local/PdfPlanFixture.kt).
+
 ## Device claims
 
-Every photo prints capture time/origin/UTC offset where recorded, location
-availability or WGS84 coordinates, estimated horizontal accuracy, permission
-level, provider, fix age/time and nullable simulation indication. Denied,
-disabled, absent, approximate and stale/unknown readings stay explicit.
-EXIF GPS is a separate declaration; discrepancies are displayed.
+Every photo prints its capture time as `22/12/2026 às 14:30 (UTC-4)`, from the
+recorded device offset, or in UTC when no offset was recorded. With a location
+reading it also prints WGS84 coordinates, estimated horizontal accuracy,
+permission level, provider, fix age/time and nullable simulation indication.
+Without one it prints only the reason, in words. Approximate and
+stale/unknown readings stay explicit. EXIF GPS is a separate declaration;
+discrepancies are displayed. A manual display rotation is stated. The stored
+seal instant is the only raw ISO value, in the technical details. Unreadable
+stored times are printed as stored.
 
 Capture does not wait for GPS. GPS/time are device claims, not certified
 scene location or trusted shutter time. A negative simulation indication
@@ -116,8 +137,15 @@ to avoid Indeterminate at VALIDAR.
 
 ## Budgets and qualification
 
-PDF output cap: 50 MiB; package: 512 MiB. Target: <10 MiB for 100 photos,
-subject to readable evidence. Work runs off the UI thread with progress,
+PDF output cap: 50 MiB; package: 512 MiB. Target: about 0.1–0.3 MiB per photo,
+subject to readable evidence. Android's PdfDocument stores drawn bitmaps
+without photographic compression (about 3 MiB for a real 1600 px photo), so
+the Android adapter draws a placeholder and `embedPdfPhotos` writes the
+prepared JPEG bytes in its place, with no second lossy pass. An unrecognized
+writer output falls back to drawing the photos. When the prepared photos
+exceed 44 MiB together, their printed copies shrink in steps down to 960 px
+(about 200 dpi at standard height); originals never change.
+Measured on an Android 16 emulator: 25 camera-like photos, 49 pages, 2.4 MiB. Work runs off the UI thread with progress,
 cancel and retry. Total native PDF memory can grow with retained pages;
 large reports and low-memory hardware need separate qualification.
 
@@ -130,12 +158,11 @@ changes against signed references; it cannot guarantee universal legal acceptanc
 ## Authorship and corporate editorial extension
 
 [Authorship contract](report_authorship_contract.md) defines optional rental
-identification, professional applicability declarations, A4 editorial margins
-(30 mm top/left, 20 mm bottom/right), 12 pt body, summary/keywords, numbered
-sections and a contents list with physical page references. Personal CPF is
-masked unless the user selects full display; the ZIP retains supplied data.
-Analysis/conclusions follow photographic evidence. Navy accents and black
-body text provide a restrained corporate presentation using local fonts.
+identification, professional applicability declarations, 12 pt body,
+summary/keywords, and numbered sections. Personal CPF is masked unless the
+user selects full display. The ZIP retains supplied data. Analysis and
+conclusions follow photographic evidence. The report uses the pine, warm
+paper and sage palette of the Habimetria visual model.
 This editorial baseline does not certify full ABNT technical conformity.
 
 New receipt v2 requires an installation-signed declaration index. Explicit

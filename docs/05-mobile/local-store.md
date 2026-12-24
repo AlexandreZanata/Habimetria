@@ -80,17 +80,21 @@ Normative for the on-device core. Code: `vault.local.db` in `:shared`.
 
 - `LocalSession` bundles database, repository, coverage, originals,
   navigation progress and the sync policy. Open via `openLocalSession`;
-  `startup()` migrates any legacy queue then reconciles files vs rows.
+  `startup()` migrates any legacy queue then reconciles files vs rows. A
+  failure keeps the app on an explicit error with a retry, never on an
+  empty list.
 - `SyncMode.LOCAL_ONLY` (default) disables every network worker through
-  the single `uploadsEnabled` gate (`UploadWorker.scheduleIfAllowed`).
-  `WITH_SERVER_SYNC` keeps the optional API integration.
+  the single `uploadsEnabled` gate. `WITH_SERVER_SYNC` keeps the optional
+  API integration, which has no screen in local builds.
 - UI indicators stay split: `storedLocally` means durable on-device;
   `SyncIndicator (QUEUED | UPLOADING | CONFIRMED | FAILED)` means server
   sync only. `LOCAL_ONLY` never shows a server state.
 - `NavigationStore` (`vault/progress.json`, atomic write) restores the
   last inspection/room after process death, outside domain tables.
-- Per-screen `LocalSession` injection completes with the L2/L3 rewiring;
-  `AppContainer` already carries `syncMode` and the optional session.
+- `AppContainer` owns one `LocalSession` per process and hands it to every
+  screen.
+- `vault/pending` holds the photo being taken and what it is for, until its
+  row is committed. Startup files or drops what an interrupted process left.
 
 ## Capture claims and derivatives (L4)
 
@@ -105,7 +109,8 @@ Normative for the on-device core. Code: `vault.local.db` in `:shared`.
   iOS retains its Core Location delegate and requests foreground one-shot
   refreshes when authorized; permission/fix acquisition never blocks capture.
 - EXIF GPS is parsed from JPEG bytes in shared code (`ExifClaim`) and
-  never overwrites the fix; gaps over 100 m surface in review.
+  never overwrites the fix; gaps over 100 m surface in review. A position
+  outside the valid range is no claim at all.
 - Derivatives (`derivatives/<id>_thumb.jpg`, `<id>_preview.jpg`) are
   produced at capture from the original, which is never recompressed
   or rotated by the process. Grids decode thumbs with original fallback.

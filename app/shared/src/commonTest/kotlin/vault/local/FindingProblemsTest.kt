@@ -57,6 +57,15 @@ class FindingProblemsTest {
     }
 
     @Test
+    fun otherIsAlwaysTheLastChoice() = runTest {
+        val repo = freshProblems()
+        repo.addCustom("Vidro riscado")
+        assertEquals("OTHER", repo.listActive().last().code)
+        assertEquals("OTHER", repo.listAll().last().code)
+        assertEquals("Arranhão", repo.listActive().first().label)
+    }
+
+    @Test
     fun codeBasedFindingsRespectAvailability() = runTest {
         problemSeq++
         val dir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY.resolve("vault-problems-$problemSeq").toString()

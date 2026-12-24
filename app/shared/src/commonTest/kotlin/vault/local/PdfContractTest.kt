@@ -47,7 +47,7 @@ class PdfContractTest {
         assertEquals((0 until 100).map { "e$it" }.toSet(), photoIds.toSet())
         val findings = pages.flatMap { it.items }.filterIsInstance<PageItem.Finding>()
         assertEquals(1, findings.size)
-        assertEquals("CRACK", findings.single().entry.preset)
+        assertEquals("Trinca", findings.single().entry.preset)
         // Sequential pages starting at 1 with no empties.
         assertEquals((1..pages.size).toList(), pages.map { it.number })
         assertTrue(pages.all { it.items.isNotEmpty() })
@@ -73,6 +73,50 @@ class PdfContractTest {
         pages.flatMap { it.items }.filterIsInstance<PageItem.Photo>().forEach {
             assertEquals(0.25, it.rect.w / it.rect.h, 0.000001)
             assertTrue(it.rect.y + it.rect.h + 30 <= bottomLimitPt())
+        }
+    }
+
+    @Test
+    fun editorialSequenceLinksRoomPagesAndMovesTheQrToIntegrity() {
+        val model = modelFixture(photos = 6, rooms = 6)
+        val pages = paginateModel(model) { ImageDims(1448, 1086) }
+        val titles = outlineForPages(pages).associate { it.title to it.pageNumber }
+        assertEquals(1, titles["Relatório de vistoria"])
+        assertEquals(2, titles["Imóvel, autoria e escopo"])
+        assertEquals(3, titles["Síntese e navegação"])
+        assertEquals(10, titles["Integridade e autoria"])
+        val summary = pages[2].items.filterIsInstance<PageItem.Text>()
+        for (index in model.rooms.indices) {
+            val room = model.rooms[index]
+            val page = index + 4
+            assertEquals(page, titles[room.label])
+            val row = summary.single { it.text == room.label }
+            assertTrue(summary.any { it.text == page.pdfNumber() && it.rect!!.y == row.rect!!.y })
+            val photo = pages[page - 1].items.filterIsInstance<PageItem.Photo>().single()
+            assertEquals(room.photos.single().evidenceId, photo.entry.evidenceId)
+        }
+        assertEquals(listOf(10), pages.filter { page -> page.items.any { it is PageItem.Qr } }.map { it.number })
+        pages.forEach { page ->
+            assertTrue(page.chrome.filterIsInstance<PageItem.Text>().any {
+                it.text == "${page.number.pdfNumber()} / ${pages.size.pdfNumber()}"
+            })
+        }
+    }
+
+    @Test
+    fun multiPageIndexUsesPhysicalRoomNumbersAfterContinuations() {
+        val model = modelFixture(photos = 37, rooms = 37)
+        val pages = paginateModel(model) { ImageDims(800, 600) }
+        val titles = outlineForPages(pages).associate { it.title to it.pageNumber }
+        val indexPages = pages.subList(2, titles.getValue(model.rooms.first().label) - 1)
+        assertTrue(indexPages.size > 1)
+        for (room in model.rooms) {
+            val index = indexPages.single { page ->
+                page.items.filterIsInstance<PageItem.Text>().any { it.text == room.label }
+            }
+            val cells = index.items.filterIsInstance<PageItem.Text>()
+            val label = cells.single { it.text == room.label }
+            assertTrue(cells.any { it.text == titles.getValue(room.label).pdfNumber() && it.rect!!.y == label.rect!!.y })
         }
     }
 

@@ -8,10 +8,16 @@ data class PersonalIdentification(
     val exposeCpf: Boolean = false,
 ) {
     fun validate() {
-        require(cpf.isBlank() || validCpf(cpf)) { "invalid CPF check digits" }
-        require(email.length <= 254 && (email.isBlank() || Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(email))) { "invalid email" }
-        require(phone.length <= 40) { "phone too long" }
+        require(cpfAccepted()) { "invalid CPF check digits" }
+        require(emailAccepted()) { "invalid email" }
+        require(phoneAccepted()) { "phone too long" }
     }
+    // Blank is accepted everywhere: identification is optional.
+    internal fun cpfAccepted() = cpf.isBlank() || validCpf(cpf)
+    internal fun emailAccepted() = email.length <= 254 &&
+        (email.isBlank() || Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(email))
+    internal fun phoneAccepted() = phone.length <= 40
+
     fun displayedCpf(): String {
         val digits = cpf.filter(Char::isDigit)
         if (digits.isEmpty()) return ""

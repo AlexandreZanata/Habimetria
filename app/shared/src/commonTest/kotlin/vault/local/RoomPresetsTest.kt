@@ -1,6 +1,10 @@
 package vault.local
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import vault.local.db.VaultDatabase
@@ -100,6 +104,20 @@ class RoomPresetsTest {
         // Preset list itself keeps working while inspections are sealed.
         presets.rename(presets.list().single().id, "Sala íntima")
         assertEquals("Sala íntima", presets.list().single().label)
+        db.close()
+    }
+
+    // A second tap can arrive before the first name is stored.
+    @Test
+    fun simultaneousAddsKeepOnePreset() = runTest {
+        val (db, _) = freshPresetVault()
+        val presets = RoomPresetRepository(db)
+        repeat(30) { round ->
+            withContext(Dispatchers.Default) {
+                List(3) { async { runCatching { presets.add("Quarto $round") } } }.awaitAll()
+            }
+            assertEquals(1, presets.list().count { it.label == "Quarto $round" })
+        }
         db.close()
     }
 }

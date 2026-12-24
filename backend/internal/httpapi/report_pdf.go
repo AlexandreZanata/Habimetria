@@ -3,12 +3,14 @@ package httpapi
 import (
 	"net/http"
 
+	"vault/internal/httpapi/transfer"
 	"vault/internal/service"
 )
 
 // Attach accepts the final app-rendered PDF (multipart field `file`).
 // Returns 201 with report_sha256 once stored and recorded.
 func (h *ReportHandler) Attach(w http.ResponseWriter, r *http.Request) {
+	transfer.Allow(w)
 	r.Body = http.MaxBytesReader(w, r.Body, service.MaxPDFBytes+(1<<20))
 	if err := r.ParseMultipartForm(MaxMultipartMemory); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid multipart body"})

@@ -36,12 +36,31 @@ class ReportProfilesTest {
         assertTrue(SEAL_REPORT_DETAILS in sealer.assess(inspection.id).reasons)
         val attachment = "$dir/declared-responsibility.pdf"
         fs.write(attachment.toPath()) { writeUtf8("%PDF-synthetic-fixture") }
-        val complete = ResponsibilityDocuments(dir).attach(session.db, inspection.id, attachment, "TEST-NOT-ART.pdf")
+        val attached = ResponsibilityDocuments(dir).attach(session.db, inspection.id, attachment, "TEST-NOT-ART.pdf")
+        // Declared before the file existed, so both are asked again.
+        assertFalse(attached.authorAcknowledged || attached.professionalReview.registeredResponsibilityAcknowledged)
+        assertTrue(attached.professionalReview.attributionsAcknowledged)
+        assertTrue(SEAL_REPORT_DETAILS in sealer.assess(inspection.id).reasons)
+        val complete = attached.copy(authorAcknowledged = true, professionalReview = ProfessionalReview(true, true, true))
+        ReportDetailsRepository(session.db).save(inspection.id, complete)
         val manifest = (sealer.seal(inspection.id) as SealOutcome.Sealed).manifest
         assertEquals(complete, manifestSnapshot(manifest).details)
         assertNull(manifestSnapshot(manifest).tenancy)
         assertFailsWith<SealedModificationException> { ReportDetailsRepository(session.db).save(inspection.id, details.copy(scope = "Outra")) }
         session.close()
+    }
+
+    @Test
+    fun textCutInsideAnEmojiKeepsTheRecordReadable() = runTest {
+        val fixture = FinishFixture()
+        val inspection = fixture.draft(photos = 1)
+        val details = ReportDetailsRepository(fixture.session.db)
+        details.save(inspection, ReportDetails(authorName = "Ana \uD83D", purpose = "Entrada"))
+        val stored = details.get(inspection)
+        assertTrue(stored.authorName.startsWith("Ana ") && stored.authorName.none(Char::isSurrogate), stored.authorName)
+        assertEquals("Entrada", stored.purpose)
+        assertIs<SealOutcome.Sealed>(fixture.session.sealer.seal(inspection))
+        fixture.close()
     }
 
     @Test

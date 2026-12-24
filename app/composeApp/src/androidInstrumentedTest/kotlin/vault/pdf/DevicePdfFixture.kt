@@ -4,7 +4,7 @@ import okio.FileSystem
 import okio.Path.Companion.toPath
 import vault.local.*
 
-internal suspend fun seedDeviceInspection(session: LocalSession, technical: Boolean, photoCount: Int): String {
+internal suspend fun seedDeviceInspection(session: LocalSession, technical: Boolean, photoCount: Int, textured: Boolean = false): String {
     val repo = session.repository
     val property = repo.createProperty("ENDEREÇO SINTÉTICO — TESTE DE PDF")
     val inspection = if (technical) repo.createTechnicalInspection(property.id) else repo.createInspection(repo.createTenancy(property.id).id)
@@ -19,13 +19,13 @@ internal suspend fun seedDeviceInspection(session: LocalSession, technical: Bool
     val rooms = List(5) { repo.addRoom(inspection.id, "Ambiente sintético ${it + 1} · Suíte São João") }
     repeat(photoCount) { index ->
         val id = newLocalId("fixture")
-        val bytes = devicePhoto(index % 8 + 1, portrait = index % 9 == 0)
+        val bytes = if (textured) texturedDevicePhoto(index) else devicePhoto(index % 8 + 1, portrait = index % 9 == 0)
         val original = session.originals.storeOriginal(id, bytes)
         val row = repo.recordEvidence(inspection.id, rooms[index % rooms.size].id, "$id.bin", "image/jpeg", original.size, original.sha256,
             shotCategory = ShotCategory.entries[index % ShotCategory.entries.size], evidenceId = id,
             location = if (index % 2 == 0) LocationClaim(null,null,null,null,null,null,LocationStatus.DENIED) else
                 LocationClaim(-15.0,-56.0,200f,120_000,"synthetic","coarse",LocationStatus.APPROXIMATE, mockSignal = "MOCKED", isMocked = true),
-            deviceUtcOffsetMinutes = -240, exifOrientation = index % 8 + 1)
+            deviceUtcOffsetMinutes = -240, exifOrientation = if (textured) 1 else index % 8 + 1)
         if (index == 0) repo.addFinding(row.roomId!!, row.id, vault.findings.FindingPreset.CRACK,
             ("NOTA COMPLETA SINTÉTICA com acentos — não descreve defeito real. ").repeat(200) + " FIM_DA_NOTA")
     }

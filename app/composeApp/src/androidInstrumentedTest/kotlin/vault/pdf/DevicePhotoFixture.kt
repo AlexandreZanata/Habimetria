@@ -47,3 +47,24 @@ internal fun checkDeviceOrientations() {
         normalized.recycle()
     }
 }
+
+// Flat colours compress to almost nothing, unlike a camera picture. This
+// deterministic texture has edges, gradients and sensor-like grain, so the
+// measured Report size is close to real use.
+internal fun texturedDevicePhoto(seed: Int): ByteArray {
+    val width = 3000
+    val height = 2250
+    val random = java.util.Random(seed.toLong())
+    val pixels = IntArray(width * height) { index ->
+        val x = index % width
+        val y = index / width
+        val wall = 150 + 40 * kotlin.math.sin(x / 310.0 + seed) + 30 * kotlin.math.cos(y / 270.0)
+        val tile = if ((x / 180 + y / 180) % 2 == 0) 12 else -12
+        fun channel(shift: Int) = (wall + tile + shift + random.nextInt(17) - 8).toInt().coerceIn(0, 255)
+        Color.rgb(channel(14), channel(2), channel(-16))
+    }
+    val bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+    return try {
+        ByteArrayOutputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it); it.toByteArray() }
+    } finally { bitmap.recycle() }
+}

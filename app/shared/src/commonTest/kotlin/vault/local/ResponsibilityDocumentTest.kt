@@ -1,7 +1,12 @@
 package vault.local
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.Path
 import okio.Path.Companion.toPath
 import vault.local.db.localDatabaseBuilder
 import kotlin.test.*
@@ -55,5 +60,28 @@ class ResponsibilityDocumentTest {
         assertFalse(fs.exists(documents.path(document.id).toPath()))
         assertFalse(fs.exists(exported.toPath()))
         session.close()
+    }
+
+    // Cancelling between the commit and its answer used to delete the file
+    // of a document the details already named, and block the seal.
+    @Test
+    fun leavingWhileAttachingKeepsDetailsAndFileTogether() = runTest {
+        val fixture = FinishFixture()
+        val inspection = fixture.draft(photos = 0)
+        val source = "${fixture.directory}/art.pdf"
+        fixture.fs.write(source.toPath()) { writeUtf8("%PDF-synthetic") }
+        lateinit var screen: Job
+        val leaving = object : ForwardingFileSystem(fixture.fs) {
+            override fun atomicMove(source: Path, target: Path) {
+                screen.cancel()
+                super.atomicMove(source, target)
+            }
+        }
+        val documents = ResponsibilityDocuments(fixture.directory, leaving)
+        screen = launch(start = CoroutineStart.LAZY) { documents.attach(fixture.session.db, inspection, source, "art.pdf") }
+        screen.join()
+        val attached = assertNotNull(ReportDetailsRepository(fixture.session.db).get(inspection).responsibilityDocument)
+        assertEquals("%PDF-synthetic", documents.verified(attached).decodeToString())
+        fixture.close()
     }
 }

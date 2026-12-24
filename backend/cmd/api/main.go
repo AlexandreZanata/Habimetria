@@ -2,8 +2,8 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -12,12 +12,10 @@ import (
 
 	"vault/internal/config"
 	"vault/internal/httpapi"
-	"vault/internal/service"
-	"vault/internal/storage"
-	"vault/internal/storage/localstore"
-	"vault/internal/storage/s3store"
 	"vault/internal/store/postgres"
 	"vault/migrations"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
@@ -43,72 +41,24 @@ func main() {
 		log.Fatalf("apply migrations: %v", err)
 	}
 
-	store, err := openStorage(dbCtx, cfg)
+	routes, err := surface(dbCtx, cfg, pool)
 	if err != nil {
-		log.Fatalf("open storage: %v", err)
+		log.Fatalf("configure %s surface: %v", cfg.APISurface, err)
 	}
 
-	mux := httpapi.NewRouter(httpapi.Deps{
-		Health:     service.NewHealth(pool),
-		Property:   service.NewProperty(pool),
-		Tenancy:    service.NewTenancy(pool),
-		Inspection: service.NewInspection(pool),
-		Room:       service.NewRoom(pool),
-		Evidence:   service.NewEvidence(pool, store),
-		Finding:    service.NewFinding(pool),
-		Coverage:   service.NewCoverage(pool),
-		Seal:       service.NewSeal(pool, buildPayments(cfg), cfg.HMACKey),
-		Report:     service.NewReport(pool, store, cfg.VerifyBaseURL),
-		Share:      service.NewShare(pool, store, cfg.VerifyBaseURL, cfg.HMACKey),
-		Occurrence: service.NewOccurrence(pool),
-		Compare:    service.NewCompare(pool),
-		HMACKey:    cfg.HMACKey,
-	})
-
-	srv := &http.Server{Addr: ":" + cfg.Port, Handler: httpapi.SecurityHeaders(mux)}
-	go func() {
-		log.Printf("vault api listening on :%s", cfg.Port)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("listen: %v", err)
-		}
-	}()
-
-	<-ctx.Done()
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Printf("shutdown: %v", err)
+	listener, err := net.Listen("tcp", ":"+cfg.Port)
+	if err != nil {
+		log.Fatalf("listen: %v", err)
+	}
+	log.Printf("vault api listening on :%s with the %s surface", cfg.Port, cfg.APISurface)
+	if err := serve(ctx, newServer(httpapi.SecurityHeaders(routes)), listener, shutdownTimeout); err != nil {
+		log.Fatalf("api stopped: %v", err)
 	}
 }
 
-// buildPayments selects the paywall backend. Default off keeps the MVP
-// frictionless (photos + evidence + PDF). Live mode enforces provider
-// proofs at seal; see docs/03-architecture/payments.md.
-func buildPayments(cfg config.Config) service.PaymentPort {
-	if cfg.PaymentsMode != "live" {
-		return service.StubPayment{}
+func surface(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) (http.Handler, error) {
+	if cfg.APISurface == config.SurfaceAccount {
+		return accountSurface(cfg, pool)
 	}
-	if cfg.PaymentsProvider == "asaas" {
-		return service.NewAsaasProvider(cfg.AsaasAPIKey, cfg.AsaasAPIBase, nil)
-	}
-	return service.NewStripeProvider(cfg.StripeSecretKey, cfg.StripeAPIBase, nil)
-}
-
-// openStorage selects the S3 or local backend from env.
-func openStorage(ctx context.Context, cfg config.Config) (storage.Port, error) {
-	if cfg.StorageBackend == "local" {
-		return localstore.New(cfg.LocalDir), nil
-	}
-	s := s3store.New(s3store.Config{
-		Endpoint:     cfg.S3Endpoint,
-		Region:       cfg.S3Region,
-		Bucket:       cfg.S3Bucket,
-		AccessKey:    cfg.S3AccessKey,
-		SecretKey:    cfg.S3SecretKey,
-		UsePathStyle: cfg.S3PathStyle,
-	})
-	if err := s.EnsureBucket(ctx); err != nil {
-		return nil, fmt.Errorf("ensure bucket: %w", err)
-	}
-	return s, nil
+	return fullSurface(ctx, cfg, pool)
 }

@@ -32,7 +32,13 @@ class PdfDeviceRunner : Instrumentation() {
                 var peakPss = Debug.getPss()
                 for ((technical, count) in listOf(false to 100, true to 20)) {
                     val inspection = seedDeviceInspection(session, technical, count)
-                    if (technical) ResponsibilityDocuments(dir).attach(session.db, inspection, "$dir/rental.pdf", "SYNTHETIC-PDF-NOT-AN-ART.pdf")
+                    if (technical) {
+                        val attached = ResponsibilityDocuments(dir)
+                            .attach(session.db, inspection, "$dir/rental.pdf", "SYNTHETIC-PDF-NOT-AN-ART.pdf")
+                        // A new file undoes what was declared before it.
+                        ReportDetailsRepository(session.db).save(inspection, attached.copy(
+                            authorAcknowledged = true, professionalReview = ProfessionalReview(true, true, true)))
+                    }
                     LocalSealer(session.db, session.originals, signer).seal(inspection)
                     val started = System.nanoTime()
                     var completedPages = 0

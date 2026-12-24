@@ -51,11 +51,14 @@ class ReportRemovalTest {
         fs.createDirectories(generator.reportsDir().toPath())
         fs.write(generator.pdfPath("rep1").toPath()) { write(byteArrayOf(1, 2, 3)) }
         fs.write(generator.receiptPath("rep1").toPath()) { writeUtf8("{}") }
+        val external = externalSignedPath(dir, "rep1", EXTERNAL_METHOD_GOVBR).toPath()
+        fs.write(external) { writeUtf8("signed copy") }
 
         assertIs<ReportDeleteOutcome.Deleted>(generator.deleteReport("rep1"))
         assertEquals(null, session.db.reportDao().get("rep1"))
         assertFalse(fs.exists(generator.pdfPath("rep1").toPath()))
         assertFalse(fs.exists(generator.receiptPath("rep1").toPath()))
+        assertFalse(fs.exists(external))
         // Manifest and inspection survive: the report regenerates on demand.
         assertTrue(session.db.manifestDao().getByInspection(inspection.id) != null)
         assertIs<ReportDeleteOutcome.Missing>(generator.deleteReport("rep1"))

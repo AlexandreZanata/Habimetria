@@ -24,10 +24,13 @@ beta: the device matrix below, the five-user sessions per
   plus `make verify-mobile` on Linux.
 - `make test-integration` passes against a real PostgreSQL 18.6;
   an unconfigured suite (skip) never counts as DB integration.
-- `infra/.env.example` matches `config.FromEnv` defaults;
+- `infra/.env.example` matches `config.FromEnv` defaults and renders a stack
+  whose API reaches the services by name;
   `docker compose -f infra/docker-compose.yml config` renders with
   `postgres`/`minio` healthy dependencies and the API `/healthz` gate.
-- Live boot fails fast without a real `HMAC_KEY`
+- `APP_ENV=production` boot fails fast without a random 32+ byte `HMAC_KEY` or
+  with the development database and storage credentials, independently of
+  billing; non-loopback/HTTPS advertised origins also enforce it
   (`config.Validate`, covered by `internal/config` tests).
 - `make verify-all` green on the release commit.
 - `make bench-apk` release APK vs 15 MB budget recorded.

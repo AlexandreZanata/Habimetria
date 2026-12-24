@@ -1,191 +1,115 @@
-# KMP App — Habimetria (M1 scaffold)
+# KMP App — Habimetria
 
-Compose Multiplatform + shared logic. Photo-first, offline queue (M2).
+Local-first property inspections in Compose Multiplatform. The current build
+works without an account and without a server. Two optional functions use the
+network, both on Android: saving a concluded Report in the user's own
+[Google Drive](../docs/02-product/google_drive.md) and the
+[Conta do Habimetria](../docs/02-product/optional_account.md), which only
+identifies the person and exists only in
+[builds that configure it](../docs/05-mobile/toolchain.md#optional-account).
 
 ## Modules
 
 ```text
 app/
-  shared/      # pure Kotlin: models, VaultApi (Ktor), queue, coverage
-  composeApp/  # CMP UI (Home, Room) + Android app + iOS entry
-  iosApp/      # Swift host (project assembly in M2, macOS runner)
+  shared/           # pure Kotlin: local core, database, seal, PDF plan, navigation
+  composeApp/       # Compose UI, Android app, iOS view controller
+  baselineprofile/  # device-only startup measurements and profile journeys
+  iosApp/           # Swift host sources, no Xcode project yet
+  tools/            # checks of generated PDFs
 ```
 
-Bundled decorative artwork and its generation prompt are documented in
-[Home artwork](../docs/05-mobile/home_artwork.md).
+The full source layout and object lifetimes are in
+[KMP layout](../docs/05-mobile/kmp-layout.md); pinned versions, signing and
+the release build are in [toolchain](../docs/05-mobile/toolchain.md).
 
-UI chrome lives in `composeApp/.../vault/ui/`:
-`VaultShell` (single inset boundary + header),
-`VaultChrome` (destination bar/rail, header subtitle, shell wiring).
-`HomeScreen` prioritizes new/resume via the hero to `Route.NewInspection`;
-property management lives in `vault/ui/property/`: `NewInspectionScreen`
-(dedicated address form), `PropertyListScreen` (search, aggregated
-overviews, detail entry), `PropertyDetailScreen` (bounded inspection
-history with DRAFT/SEALED filter), `PropertyDataForm` (editable data
-section), `PropertyForm` (address form, creation block),
-`HomeHeroBanner` (short copy + Brazilian house), `PropertyCards` (property rows),
-`HomePropertyStates` (shared loading/error/empty), `PropertyActions`
-(creation helpers), `PropertyStrings` (feature copy).
-Journey destinations read bulk overviews from `LocalOverviewRepository`
-(`shared/.../vault/local/LocalOverviews.kt`, queries in `ListingDaos`):
-`vault/ui/inspection/` (`InspectionListScreen` with Em andamento/Selada
-filters; `InspectionRows` options menu per state plus `InspectionDeleteHost`
-confirmation; DRAFT resumes, SEALED opens read-only review) and
-`vault/ui/report/` (`ReportListScreen` with finalized READY reports
-plus explicit pending "Gerar PDF" entries; DRAFT never offers
-generation, pending never claims an existing report; `ReportRows`
-with red delete plus `ReportDeleteHost` confirmation).
-`vault/ui/settings/` (`SettingsScreen`: device-local sections; reports
-live here as a detail route under Configurações; `FindingProblemsScreen`
-toggles built-ins and manages customs, `SettingsStrings` owns the copy).
-Finding display labels live in `shared/.../vault/findings/FindingLabels.kt`
-(`label()` per `AppLocale`); stored codes never change.
-Generated-report removal lives in `shared/.../vault/local/ReportGenerator.kt`
-(`deleteReport` removes row, PDF and receipt; sealed data regenerates).
-Inspection removal lives in `shared/.../vault/local/InspectionRemoval.kt`
-(`InspectionRemovalRepository` via `LocalSession.inspectionRemoval`,
-transactional deletes in `vault/local/db/InspectionRemovalDao.kt`): DRAFT
-and SEALED delete with confirmation; comparisons block instead of
-corrupting the other side; tenancies, properties and occurrences survive.
-The capture journey (`LocalRoomsScreen`, `LocalRoomScreen`,
-`LocalReviewScreen`, `LocalSealScreen`, `LocalPdfScreen`) shares
-`vault/ui/journey/`: `JourneyShortcuts` (Cômodos/Revisão entries),
-`RoomSetup` (labeled input, text-only empty state),
-room rows/dialogs, capture controls, photo viewer and finding input.
-Journey screens keep one header Back control (no bottom Voltar),
-saveable input (category, finding note/preset) and busy-guarded
-writes; committed photos/notes live in durable storage.
-Property removal use cases live in `shared/.../vault/local/PropertyRemoval.kt`
-(`PropertyRemovalRepository` via `LocalSession.propertyRemoval`, transactional
-queries in `vault/local/db/PropertyRemovalDao.kt`): empty unlinked Properties
-delete, populated ones archive/restore with sealed hashes unchanged.
-The Imóveis list confirms through `PropertyRemovalHost` (fresh eligibility
-wording in `PropertyRemovalDialog`, busy-guarded commit, live-region
-feedback) with labeled menus in `PropertyCards`; navigation refs revalidate
-in `PropertyActions`. Archived history filters through `PropertyVisibility`
-(Ativos/Arquivados, badge, restore keeping stable IDs); Home hides
-archived, creation requires restore, Vistorias/Relatórios label archived
-rows via overview flags, and startup revalidates stale trails through
-shared `vault.nav.validatedTrail`.
+## Where things are
 
-## Accessibility (U10)
+| Area | Index |
+|---|---|
+| Local core: vault, journey, seal, PDF, packages, removal | [vault/local](shared/src/commonMain/kotlin/vault/local/README.md) |
+| Room database, DAOs and migrations | [vault/local/db](shared/src/commonMain/kotlin/vault/local/db/README.md) |
+| Saving a Report in the user's Google Drive | [vault/drive](shared/src/commonMain/kotlin/vault/drive/README.md), [its screens](composeApp/src/commonMain/kotlin/vault/ui/drive/README.md) |
+| Routes, navigator and restore after restart | [vault/nav](shared/src/commonMain/kotlin/vault/nav/README.md) |
+| Screens, shell and components | [vault/ui](composeApp/src/commonMain/kotlin/vault/ui/README.md) |
+| Android app and its adapters | [androidMain](composeApp/src/androidMain/kotlin/vault/README.md) |
+| iOS adapters of the interface | [iosMain](composeApp/src/iosMain/kotlin/vault/README.md) |
+| Platform side of the local core | [Android](shared/src/androidMain/kotlin/vault/README.md), [iOS](shared/src/iosMain/kotlin/vault/README.md), [JVM](shared/src/jvmMain/README.md) |
+| Certificate signing shared by Android and JVM | [jvmAndAndroidMain](shared/src/jvmAndAndroidMain/README.md) |
+| Optional account: sessions with the service | [vault/account](shared/src/commonMain/kotlin/vault/account/README.md), [its screens](composeApp/src/commonMain/kotlin/vault/ui/account/README.md) |
+| iOS host status | [iosApp](iosApp/README.md) |
 
-Every action is a labeled button with no time limit: `ScreenTitle` announces
-as a heading, errors/success/loading announce via polite live regions
-(`ErrorText`, `RemovalFeedback`, `ProgressStatus`), decorative glyphs stay
-hidden from assistive tech, and touch targets keep the Material 3 48dp
-minimum (no overrides). No operation auto-cancels on inactivity; the only
-delays are background upload backoffs (server sync, off in LOCAL_ONLY).
-Light and dark schemes are independent theme roles with no hardcoded
-screen colors; status always pairs text/shape with color. Device
-TalkBack/switch/keyboard pass stays gated on hardware (U10 accept).
+Behavior is specified in [capture flow](../docs/02-product/capture-flow.md),
+[concluded inspection](../docs/02-product/concluded_inspection.md),
+[Google Drive](../docs/02-product/google_drive.md),
+[local PDF contract](../docs/05-mobile/local_pdf_contract.md) and
+[local store](../docs/05-mobile/local-store.md).
 
-## Performance budgets (U11)
+## How it fits together
 
-Release cold start ≤ 2 s · evidence write ≤ 500 ms/photo · PDF export ≤ 30 s,
-all gated on the reference device + release build. Linux runs relative
-measurements only, never absolute budgets. No fixture data is committed.
-
-- `shared/.../vault/local/PerformanceFixture.kt` builds the deterministic
-  200-inspection rows-only fixture in temp dirs (photo bytes excluded;
-  the byte path is measured separately on the identical code path).
-- `shared/.../vault/local/BulkPerformanceTest.kt` proves the bulk paths
-  (200 overviews labeled, reused coverage check over 75 inspections at 100,
-  3 MB evidence write within 500 ms) and prints timings for run-over-run
-  comparison; `-Dvault.fixture.dir` adds a JSON summary for the verifier.
-- `baselineprofile/.../VaultStartupBenchmark.kt` measures release cold
-  start on device (median `timeToInitialDisplayMs` from the report):
-  `./gradlew :composeApp:assembleRelease` then
-  `:baselineprofile:connectedAndroidTest` with the benchmark class filter.
-  The baselineprofile module applies the Kotlin Android plugin so these
-  sources actually compile (previously unwired).
+- `HabimetriaApp` (Android) owns one `AppContainer` per process: database
+  session, navigator, capture in progress and PDF jobs. `MainActivity` only
+  lends it launchers, so rotation or the camera app never loses state.
+- Screens call `LocalSession` repositories. They never call `VaultApi`.
+- `AppContainer.account` is null on iOS and in builds without the account, and then
+  nothing mentions it. Its state lives in the process. See
+  [Google sign-in](../docs/03-architecture/google_sign_in.md).
+- Screens reach the Google Drive only through `DriveExport`, which queues a
+  Report and returns; a system job sends it. It is null where the feature is
+  not offered. See [Drive export](../docs/03-architecture/drive_export.md).
+- The Android renderer draws the platform-neutral page plan from `vault/pdf`
+  and embeds the photos as JPEG; the stored originals never change.
 
 ## Local verification (Linux)
 
 ```bash
-./gradlew :shared:jvmTest                        # common tests on JVM
-./gradlew :shared:compileKotlinIosSimulatorArm64 # shared Kotlin for iOS
-./gradlew :composeApp:assembleDebug              # Android APK
+./gradlew :shared:jvmTest                            # local core
+./gradlew :composeApp:testDebugUnitTest              # UI logic
+./gradlew :composeApp:compileKotlinIosSimulatorArm64 # Kotlin for iOS
+./gradlew :composeApp:assembleDebug                  # debug APK
 ```
 
-iOS linking needs Xcode (macOS). CI validates shared-for-iOS + Android.
-Pinned versions and L0 audit: `docs/05-mobile/toolchain.md`.
+From the repository root, `make verify-mobile` runs these four and
+`make verify-release` runs release lint, unit tests and the R8 bundle.
+`make release-aab` and `make release-apk` produce the store files. Linking
+for iOS needs Xcode on macOS.
 
-## M1 budgets
+- [Common tests](shared/src/commonTest/kotlin/vault/local/README.md) run on
+  the JVM; [JVM tests](shared/src/jvmTest/kotlin/vault/local/README.md) cover
+  migrations of populated databases and historical signed bytes.
+- [Google Drive](composeApp/src/androidUnitTest/kotlin/vault/drive/README.md) and
+  [account](composeApp/src/androidUnitTest/kotlin/vault/account/README.md) adapter
+  tests run with the UI logic tests, without a phone.
+- [Native PDF probes](composeApp/src/androidInstrumentedTest/kotlin/vault/pdf/README.md)
+  and [PDF artifact checks](tools/README.md) need a device or emulator.
+- `BulkPerformanceTest.kt` compares timings between runs on one machine;
+  absolute [budgets](../docs/05-mobile/app-performance.md) are measured on the
+  reference device with the release build.
 
-AAB download < 15 MB · debug APK 12.7 MB · cold start measured in M5.
+## Startup measurements
 
-See `docs/06-roadmap/mobile-phases.md` and `docs/05-mobile/`.
+`baselineprofile` measures cold start (`VaultStartupBenchmark`) and records
+the start and the two other destinations (`CaptureJourneyTest`). Both wait for
+the `Nova vistoria` button and fail when it is missing.
 
-## Local PDF implementation
+They install and drive the app on an attached device, so they run only with
+`-Pvault.deviceTests=true`; without it every device task is skipped, also when
+`assemble` pulls it in. Set `ANDROID_SERIAL` to one device: otherwise Gradle
+uses all that are attached. The release must be signed to be installed.
 
-`shared/.../vault/local/PdfContract.kt` builds the Report model;
-`PdfTypes.kt` defines drawing ports and geometry; `PdfPagination.kt` places
-photos without stretching. `ExifOrientation.kt` defines EXIF transforms,
-covered by `ExifOrientationTest.kt` and aspect checks in `PdfContractTest.kt`.
-Native adapters use `AndroidImageDecode.kt` for bounded normalized pixels,
-`IosScaler.kt` for orientation-aware derivatives even at small sizes, and
-`JvmImageOrientation.kt` for the independent test codec. Original bytes stay
-unchanged. `PdfDims.kt` returns oriented display dimensions per platform.
+```bash
+ANDROID_SERIAL=<device> ./gradlew -Pvault.deviceTests=true \
+  :baselineprofile:connectedBenchmarkReleaseAndroidTest
+```
 
-`ManifestSnapshot.kt` reads signed inputs and coverage without live-row reads.
-`ReportSources.kt` hashes originals before decoding and bypasses preview caches.
-`ReportArtifacts.kt` atomically publishes/verifies exact PDF/receipt bytes;
-`SignerMaterial.kt` retains historical public keys without assigning trust.
-The package responsibilities are `PackageFormat.kt` (identity/verdict),
-`PackageEnvelope.kt` (wire payloads), `PackageExporter.kt` (verified staging)
-and `PackageVerifier.kt` (independent checks). `PdfImageFixture.kt` supplies
-synthetic JPEG bytes; `ReportSnapshotTest.kt` covers live edits, cached-image
-substitution, same-size tampering, missing receipts and key rotation.
+Recording a profile with `androidx.benchmark` 1.3.4 fails on Android 16 (it
+rejects the new `pm dump-profiles` output); use an older system image or
+upgrade the library first. `composeApp` does not consume a recorded profile
+yet, so only the profiles of its libraries ship in the release.
 
-`PdfTextLayout.kt` measures and splits complete text using native font widths;
-`PdfTextLayoutTest.kt` covers long notes, Unicode and actual page rectangles.
-`ReportClaims.kt` prints device capture time, absent/stale/approximate location
-and separate EXIF claims per photo. Android drawing is split across
-`AndroidPlanRenderer.kt`, `AndroidPdfFonts.kt` and `AndroidPdfDrawing.kt`;
-iOS drawing uses `IosPlanRenderer.kt`, `IosPdfText.kt` and `IosPdfImages.kt`.
-Both render only measured positions and fail on decoding/QR errors.
+## Accessibility
 
-- [Local feature repositories and database definitions](shared/src/commonMain/kotlin/vault/local/README.md).
-
-Report review uses `ReportDetailsSheet.kt`; Property detail uses
-`InspectionProfileDialog.kt` and `PropertyInspectionRow.kt` for profile
-selection and history. `ReportProfilesTest.kt` checks frozen professional
-metadata, direct Property ownership and version history.
-
-`PackageZip.kt` and `PackageZipImport.kt` provide bounded offline archives;
-`PackageZipTest.kt` checks portable verification, corruption and traversal.
-
-`InspectionCompletionRoutes.kt` and `LocalReportRoutes.kt` split the route
-composition. `LocalPdfScreen.kt` verifies READY bytes before sharing and
-lets users select previous versions or export the portable package.
-
-System document selection uses `LocalFilePicker.kt`, `AndroidFilePicker.kt`
-and `IosFilePicker.kt`; `PackageVerdictBlock.kt` separates the verification
-results from the import screen. `ResponsibilityDocument.kt` preserves the
-required professional ART/RRT PDF and freezes its digest in Manifest v4.
-
-`IosImageDecode.kt` provides bounded ImageIO thumbnails with all EXIF
-transforms for both preview generation and native PDF drawing.
-
-[JVM migration probes](shared/src/jvmTest/kotlin/vault/local/README.md)
-verify preservation of populated v15 databases and historical signed bytes.
-
-[Native Android PDF probes](composeApp/src/androidInstrumentedTest/kotlin/vault/pdf/README.md)
-exercise eight orientations, long notes, rental and technical PDFs, and
-portable package validation using isolated synthetic data.
-
-`PhotoDisplay.kt` freezes encoded/display dimensions at seal time. Report
-review offers standard or enlarged-photo presentation; `ResponsibilityDocumentTest.kt`
-checks attachment immutability, metadata freezing and independent rejection.
-
-[Native PDF artifact checks](tools/README.md) verify embedded synthetic
-images, dimensions, complete notes and physical page/index references.
-
-[Report authorship UI](composeApp/src/commonMain/kotlin/vault/ui/README.md)
-provides optional identification, applicability and explicit Share declarations.
-[Java certificate capability](shared/src/jvmAndAndroidMain/README.md) is shared
-by Android/JVM; `shared/src/iosMain/kotlin/vault/local/PersonalCertificateSigner.kt`
-reports this optional holder-signing capability unavailable on iOS.
-Current delivery runs code tests/Android compilation only. User-owned manual
-validation after all phases is documented in `docs/06-roadmap/report_authorship_execution.md`.
+Actions are labeled, touch targets keep 48 dp, headings and live regions
+announce titles, progress and errors, and status always pairs color with text
+or shape. No operation is cancelled by inactivity. TalkBack, switch and
+keyboard passes on real devices stay manual gates.

@@ -1,5 +1,7 @@
 package vault.local
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import okio.FileSystem
 import okio.Path.Companion.toPath
@@ -7,7 +9,9 @@ import okio.ByteString.Companion.toByteString
 import vault.local.db.VaultDatabase
 
 @Serializable
-data class ResponsibilityDocument(val id: String, val name: String, val size: Long, val sha256: String)
+data class ResponsibilityDocument(val id: String, val name: String, val size: Long, val sha256: String) {
+    internal fun wellFormed() = safeArtifactId(id) && size in 1..10L * 1024 * 1024 && sha256.matches(Regex("[0-9a-f]{64}"))
+}
 
 class ResponsibilityDocuments(private val filesDir: String, private val fs: FileSystem = FileSystem.SYSTEM) {
     fun path(id: String): String {
@@ -21,7 +25,13 @@ class ResponsibilityDocuments(private val filesDir: String, private val fs: File
         require(bytes.toByteString().sha256().hex() == document.sha256) { "document digest mismatch" }
         return bytes
     }
+    // Runs to the end once it has the lock: a cancellation arriving after the
+    // commit would delete the file of a document the details already name.
     suspend fun attach(db: VaultDatabase, inspectionId: String, source: String, name: String): ReportDetails = localWrite {
+        withContext(NonCancellable) { attachLocked(db, inspectionId, source, name) }
+    }
+
+    private suspend fun attachLocked(db: VaultDatabase, inspectionId: String, source: String, name: String): ReportDetails {
         LocalWriteGuard(db).requireDraft(inspectionId)
         val size = fs.metadata(source.toPath()).size ?: error("unreadable document")
         require(size in 1..10L * 1024 * 1024) { "document too large" }
@@ -34,12 +44,13 @@ class ResponsibilityDocuments(private val filesDir: String, private val fs: File
         fs.write(temporary) { write(bytes) }; fs.atomicMove(temporary, target)
         val repository = ReportDetailsRepository(db)
         val previous = repository.get(inspectionId)
-        val updated = previous.copy(responsibilityDocument = document)
+        // What was declared about the previous file is not about this one.
+        val updated = clearStaleAcknowledgements(previous, previous.copy(responsibilityDocument = document))
         try {
             repository.saveLocked(inspectionId, updated)
         } catch (e: Exception) { fs.delete(target, mustExist = false); throw e }
         // A cleanup failure must never remove the newly committed attachment.
         previous.responsibilityDocument?.let { fs.delete(path(it.id).toPath(), mustExist = false) }
-        updated
+        return updated
     }
 }

@@ -11,7 +11,12 @@ android {
     defaultConfig {
         minSdk = 28
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Same property and default as composeApp/build.gradle.kts.
+        val target = providers.gradleProperty("vault.applicationId").getOrElse("br.app.comerc.habimetria")
+        buildConfigField("String", "TARGET_PACKAGE", "\"$target\"")
     }
+
+    buildFeatures { buildConfig = true }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -24,6 +29,14 @@ android {
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+}
+
+// The plugin hooks its device runs into `assemble`, which would install and
+// drive the app on whatever phone or emulator is attached. They run only when
+// asked for with -Pvault.deviceTests=true.
+val deviceTests = providers.gradleProperty("vault.deviceTests").map { it == "true" }.orElse(false)
+tasks.matching { it.name.startsWith("connected") || it.name.startsWith("collect") }.configureEach {
+    onlyIf("needs -Pvault.deviceTests=true") { deviceTests.get() }
 }
 
 dependencies {

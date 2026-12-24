@@ -55,9 +55,11 @@ class InspectionRemovalTest {
         assertTrue(session.repository.roomsFor(inspectionId).isEmpty())
         assertTrue(session.db.findingDao().listForRoom(roomId).isEmpty())
         assertFalse(FileSystem.SYSTEM.exists(originalPath.toPath()))
-        // Tenancy and property survive: inspection deletion alone never
-        // unblocks property deletion.
+        // The Property survives, but the Tenancy only existed for this
+        // Inspection: keeping it would block the Property forever.
         assertTrue(session.repository.getProperty(propertyId) != null)
+        assertTrue(session.db.tenancyDao().listForProperty(propertyId).isEmpty())
+        assertTrue(session.propertyRemoval.eligibility(propertyId)!!.canDelete)
         assertIs<InspectionDeleteOutcome.Missing>(session.inspectionRemoval.delete(inspectionId))
         assertIs<InspectionDeleteOutcome.Missing>(session.inspectionRemoval.delete("ins_missing"))
         session.close()
