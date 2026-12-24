@@ -20,10 +20,11 @@ Menu names were read on 2026-12-23 and may differ a little.
 - [x] **owner** Upload key created on 2026-12-23:
       [toolchain](../docs/05-mobile/toolchain.md#upload-key).
 - [ ] **owner** Copies of the key and of its password kept off that computer.
-- [ ] Signed bundle with the policy address and the values of the
-      [optional account](../docs/05-mobile/toolchain.md#optional-account):
-      `make release-aab ARGS="-Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/"`
-      plus those values. The one built on 2026-12-23, `1.0.0 (3)`, has no account.
+- [ ] Signed bundle with the policy address, the account server and Google's id: the
+      complete command is in
+      [optional account](../docs/05-mobile/toolchain.md#optional-account), and a signed
+      bundle without one of them stops. The one built before the account, `1.0.0 (3)`,
+      never goes to the store.
 - [x] [Images](pt-BR/asset_checklist.md) ready.
 
 ## 1. Create the app — owner

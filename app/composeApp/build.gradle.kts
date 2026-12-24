@@ -51,6 +51,17 @@ require(!withAccount || Regex("[0-9]+-[a-z0-9]+\\.apps\\.googleusercontent\\.com
     "vault.googleServerClientId must be the id of the Web client, which ends in .apps.googleusercontent.com"
 }
 
+// A signed bundle goes to the store, whose forms promise both. Unsigned ones
+// and APKs may miss them: the text at the end of this file says so.
+val accountLeftOut = buildValue("vault.withoutAccount", "false").toBooleanStrict()
+gradle.taskGraph.whenReady {
+    if (!releaseIsSigned || !hasTask("${project.path}:bundleRelease")) return@whenReady
+    require(privacyPolicyUrl.isNotEmpty()) { "A signed bundle needs vault.privacyPolicyUrl" }
+    require(withAccount || accountLeftOut) {
+        "A signed bundle needs vault.accountOrigin and vault.googleServerClientId, or vault.withoutAccount=true to leave the account out"
+    }
+}
+
 kotlin {
     androidTarget()
     iosArm64()
@@ -117,6 +128,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // The only native code is SQLite, whose symbols weigh a fourth of the
+            // bundle and reach no phone. Play takes them apart from it.
+            ndk.debugSymbolLevel = "NONE"
             signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

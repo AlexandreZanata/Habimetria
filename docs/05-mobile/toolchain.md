@@ -41,6 +41,7 @@ key stops the build and names what is missing.
 | `vault.googleDrive` | `true` | Saving in the user's Google Drive, see below |
 | `vault.accountOrigin` | empty | Address of the [optional account](#optional-account): `https`, lower case, no path |
 | `vault.googleServerClientId` | empty | Google's id of the **Web** client; together with the origin or not at all |
+| `vault.withoutAccount` | `false` | `true` lets a signed bundle go without the account, on purpose |
 
 Example: `make release-aab ARGS="-Pvault.versionCode=4 -Pvault.versionName=1.0.1"`.
 After a release, raise the defaults in `app/composeApp/build.gradle.kts`.
@@ -84,15 +85,21 @@ exported, stays: Google's code opens it when it needs something from the user.
 How it works: [Google sign-in](../03-architecture/google_sign_in.md). Nothing of
 it appears until both properties are set; one alone, or one in another format,
 stops the build and says why. They are public values, not secrets. The owner
-makes the two OAuth clients in the [setup](../../store/google_drive_setup.md):
+makes the two OAuth clients in the [setup](../../store/google_drive_setup.md). The
+bundle for the store, with the id of the Web client in place of the example:
 
 ```bash
-make release-aab ARGS="-Pvault.accountOrigin=https://account.example \
-  -Pvault.googleServerClientId=1-example.apps.googleusercontent.com"
+make release-aab ARGS="-Pvault.accountOrigin=https://habimetria.comerc.app.br \
+  -Pvault.googleServerClientId=1-example.apps.googleusercontent.com \
+  -Pvault.privacyPolicyUrl=https://habimetria.comerc.app.br/privacidade/"
 ```
 
-- The app opens the origin plus `/termos/`, `/privacidade/` and `/excluir-conta/`.
-  Changing the origin makes every saved session useless.
+- A signed bundle without the policy address, or without the account and without
+  `-Pvault.withoutAccount=true`, stops before it is built: the forms of the store
+  promise both. An unsigned bundle and an APK only say what is missing.
+- The origin must serve both the API, at `/api/v1/*`, and the pages `/termos/`,
+  `/privacidade/` and `/excluir-conta/`, which the app opens. An origin with only the
+  API breaks the three links. Changing it makes every saved session useless.
 - The only permission is `INTERNET`, in `src/androidAccount/AndroidManifest.xml`.
   A build with neither the account nor the Drive has no network permission.
 - `androidx.credentials` brings `androidx.biometric` with `USE_BIOMETRIC` and
@@ -115,7 +122,8 @@ Google libraries and the bundled SQLite ship their own keep rules, so
 `proguard-rules.pro` holds only exceptions, each with its reason.
 `mapping.txt` goes inside the bundle, where Play uses it to read crash reports;
 it stays in `build/` and out of git. Keep a copy of the one of each published
-version.
+version. The symbols of SQLite, the only native code, stay out of the bundle: they
+weigh 2.5 MB, reach no phone, and Play takes them apart, in the page of the bundle.
 
 ## Backup and device transfer
 
@@ -135,8 +143,8 @@ restores completely is a separate feature.
 
 Repeat on the final build; these numbers are not a store-signed size.
 
-- APK with all four architectures 6.9 MB, bundle 11.5 MB (it carries symbols
-  and `mapping.txt`); budget 15 MB per download. Google Drive, with its screens
+- APK with all four architectures 6.9 MB, bundle 9.5 MB (4 MB of it is
+  `mapping.txt`); budget 15 MB per download. Google Drive, with its screens
   and libraries, added 0.2 MB to the APK and 0.4 MB to the bundle. With the
   libraries of the account the APK has 7.3 MB, whether it is on or off.
 - Merged release permissions: `ACCESS_FINE_LOCATION`,
