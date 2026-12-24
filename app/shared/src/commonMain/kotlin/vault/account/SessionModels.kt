@@ -2,9 +2,15 @@ package vault.account
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
-/** [refused]: the server answered that it did not do what was asked (4xx). */
-class SessionFailure(val code: String, internal val refused: Boolean = false) : Exception(code)
+/** [status] and [at]: how the server refused and when, by its own clock. Zero without such an answer. */
+class SessionFailure(val code: String, internal val status: Int = 0, internal val at: Instant? = null) : Exception(code) {
+    /** The server answered that it did not do what was asked. */
+    internal val refused get() = status in 400..499
+    /** What was sent opens nothing any more; alone, it does not say why. */
+    internal val unauthorized get() = status == 401
+}
 
 @Serializable
 data class StoredSession(

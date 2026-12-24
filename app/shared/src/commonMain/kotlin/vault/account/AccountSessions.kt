@@ -7,13 +7,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlin.time.TimeSource
 
+/** Only moves forward, and counts the time the phone sleeps: the server does too. */
 fun interface SessionClock { fun millis(): Long }
-class MonotonicSessionClock : SessionClock {
-    private val start = TimeSource.Monotonic.markNow()
-    override fun millis() = start.elapsedNow().inWholeMilliseconds
-}
 
 /**
  * Connected authority only; never reads/writes a local collection or queue.
@@ -27,7 +23,7 @@ class AccountSessions(
     private val deviceId: suspend () -> String,
     private val platform: String,
     label: String,
-    private val clock: SessionClock = MonotonicSessionClock(),
+    private val clock: SessionClock,
     private val now: () -> Instant = Clock.System::now,
 ) {
     internal val guard = Mutex()
@@ -41,6 +37,8 @@ class AccountSessions(
     internal var snapshot: StoredSession? = null
     private var access: String? = null
     private var deadline = 0L
+    /** A renewal proved that a deletion asked before did not happen, and nobody was told yet. */
+    internal var deletionDenied = false
 
     /** Opens a session with a fresh proof. A lost answer needs another proof. */
     suspend fun enter(identity: GoogleAnswer.Identity) = guard.withLock {
@@ -74,7 +72,8 @@ class AccountSessions(
         if (snapshot != null && (snapshot?.userId != saved.userId || snapshot?.sessionId != saved.sessionId)) {
             clearMemory(); throw SessionFailure("session_changed")
         }
-        access?.takeIf { clock.millis() < deadline }?.let {
+        // After asking for a deletion only a renewal tells whether the account exists.
+        access?.takeIf { !saved.deletionAsked && clock.millis() < deadline }?.let {
             if (snapshot == saved) return it
             clearMemory(); throw SessionFailure("session_changed")
         }
@@ -88,23 +87,26 @@ class AccountSessions(
     private suspend fun rotate(saved: StoredSession, secret: String): String {
         val pending = saved.copy(refreshToken = null)
         if (!vault.compareAndSet(saved, pending)) { clearMemory(); throw SessionFailure("session_changed") }
-        clearMemory()
+        // Whoever is in stays in while the answer is on its way.
+        dropAccess()
         try {
             val pair = api.refresh(secret, saved.deviceId)
             requireScope(pair, saved)
             val next = pair.stored(api.origin, saved.deviceId)
             if (!vault.compareAndSet(pending, next)) throw SessionFailure("session_changed")
             remember(pair, next)
+            if (saved.deletionAsked) deletionDenied = true
             return pair.access
         } catch (e: CancellationException) { throw e
         } catch (e: SessionFailure) {
             throw when {
                 // Refused by the limit, before the secret was looked at.
                 e.code == "too_many_attempts" -> { vault.compareAndSet(pending, saved); saved.unproven(e) }
-                saved.deletionAsked && e.code == "authentication_required" -> ended(pending)
+                e.unauthorized -> ended(pending, e)
                 // Without an answer the mark stays, or the person would be asked to enter again.
-                saved.deletionAsked && e.code != "session_changed" -> pending.unproven(e)
+                saved.deletionAsked && e.code != "session_changed" -> { clearMemory(); pending.unproven(e) }
                 else -> {
+                    clearMemory()
                     vault.compareAndSet(pending, null)
                     if (e.code == "session_changed") e else SessionFailure("sign_in_required")
                 }
@@ -115,10 +117,14 @@ class AccountSessions(
     /**
      * Null when an earlier refresh was lost or the session is over. The clock of the
      * phone may be wrong: it only avoids a useless request, and the record stays.
+     * After asking for a deletion the request is not useless: the answer says something.
      */
-    private fun usableSecret(saved: StoredSession): String? {
+    private fun usableSecret(saved: StoredSession) = saved.refreshToken?.takeIf { saved.deletionAsked || !isOver(saved) }
+
+    /** Past the end the server gave, by the clock of the server when an answer brought it. */
+    internal fun isOver(saved: StoredSession, at: Instant? = null): Boolean {
         val end = Instant.parseOrNull(saved.refreshExpiresAt)
-        return saved.refreshToken?.takeUnless { end != null && now() >= end }
+        return end != null && (at ?: now()) >= end
     }
 
     internal fun requireOrigin(record: StoredSession) {
@@ -133,7 +139,8 @@ class AccountSessions(
         deadline = clock.millis() + duration - minOf(5000L, duration / 10)
         user.value = record.userId; session.value = record.sessionId
     }
-    internal fun clearMemory() { snapshot = null; access = null; deadline = 0; user.value = null; session.value = null }
+    internal fun dropAccess() { access = null; deadline = 0 }
+    internal fun clearMemory() { dropAccess(); snapshot = null; deletionDenied = false; user.value = null; session.value = null }
     internal fun cachedAccess(saved: StoredSession) = access?.takeIf { snapshot == saved && clock.millis() < deadline }
 
     /** Explicit recovery for corrupt/locked-out stored connection state. */

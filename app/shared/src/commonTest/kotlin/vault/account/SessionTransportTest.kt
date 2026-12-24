@@ -5,6 +5,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.*
 import kotlinx.coroutines.test.runTest
 import kotlin.test.*
+import kotlin.time.Instant
 
 class SessionTransportTest {
     @Test fun unsafeOriginsNeverReceiveCredentials() = runTest {
@@ -48,6 +49,23 @@ class SessionTransportTest {
             assertEquals(known, code("""{"error":"$known","code":"$known"}"""))
         for (other in listOf("", "not json", "[]", """{"error":"hosted_data"}""", """{"code":"surprise"}""",
             """{"code":"hosted_data","more":"${"x".repeat(17000)}"}""")) assertEquals("invalid_response", code(other))
+        api.close()
+    }
+    @Test fun aRefusedSessionTellsOnlyItsKnownCodeAndTheTimeOfTheServer() = runTest {
+        var body = ""
+        var date = "Fri, 11 Dec 2026 12:00:01 GMT"
+        val api = AccountApi(ORIGIN, MockEngine { respond(body, HttpStatusCode.Unauthorized, headersOf(HttpHeaders.Date, date)) })
+        suspend fun failure(text: String): SessionFailure { body = text; return assertFailsWith { api.refresh(pair().refresh, DEVICE) } }
+        for (known in listOf("authentication_required", "session_ended")) {
+            val e = failure("""{"error":"$known","code":"$known"}""")
+            assertEquals(known, e.code); assertTrue(e.unauthorized)
+            assertEquals(Instant.parse("2026-12-11T12:00:01Z"), e.at)
+        }
+        date = "soon"
+        for (other in listOf("", "not json", """{"error":"session_ended"}""", """{"code":"hosted_data"}""")) {
+            val e = failure(other)
+            assertEquals("sign_in_required", e.code); assertTrue(e.unauthorized); assertNull(e.at)
+        }
         api.close()
     }
     @Test fun redirectsAreNotFollowed() = runTest {

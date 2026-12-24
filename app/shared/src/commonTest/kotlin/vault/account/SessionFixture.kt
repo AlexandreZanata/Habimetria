@@ -53,6 +53,10 @@ internal class SessionFixture(handler: suspend MockRequestHandleScope.(HttpReque
     })
     val sessions = AccountSessions(api, vault, { DEVICE }, "android", "Fixture phone", clock) { now }
 }
-internal fun MockRequestHandleScope.refuse(status: HttpStatusCode, code: String) =
-    respond("""{"error":"$code","code":"$code"}""", status, headersOf(HttpHeaders.ContentType, "application/json"))
+/** [date]: the clock of the server, when the answer says it. */
+internal fun MockRequestHandleScope.refuse(status: HttpStatusCode, code: String, date: String? = null) =
+    respond("""{"error":"$code","code":"$code"}""", status, headers {
+        append(HttpHeaders.ContentType, "application/json")
+        if (date != null) append(HttpHeaders.Date, date)
+    })
 internal fun MockRequestHandleScope.respondPair(n: Int = 0) = respond(Json.encodeToString(pair(n)), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))

@@ -15,6 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.yield
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.time.Instant
 
 /** Separate, pinned native transport: no cookies, redirects or automatic retries. */
 class AccountApi private constructor(
@@ -85,11 +86,13 @@ class AccountApi private constructor(
             val status = response.status.value
             if (status != expected) {
                 val code = when (status) {
-                    401 -> "authentication_required"; 409 -> conflict(response); 429 -> "too_many_attempts"
+                    // A reason this version does not know ends the session and proves nothing about the account.
+                    401 -> stated(response, ENDINGS) ?: "sign_in_required"
+                    409 -> stated(response, CONFLICTS) ?: "invalid_response"; 429 -> "too_many_attempts"
                     400 -> "invalid_request"; 404 -> "not_found"; else -> "service_unavailable"
                 }
                 response.bodyAsChannel().cancel(null)
-                throw SessionFailure(code, refused = status in 400..499)
+                throw SessionFailure(code, status, serverTime(response))
             }
             return bounded(response)
         } catch (e: CancellationException) { throw e
@@ -108,10 +111,13 @@ class AccountApi private constructor(
         if (size > 16384) { channel.cancel(null); throw SessionFailure("invalid_response") }
         return bytes.copyOf(size).decodeToString(throwOnInvalidSequence = true)
     }
-    /** 409 means something else on each route; only its stable code tells what. */
-    private suspend fun conflict(response: HttpResponse): String =
-        try { decode<Refusal>(bounded(response)).code.takeIf { it in CONFLICTS } } catch (e: CancellationException) { throw e
-        } catch (_: Exception) { null } ?: "invalid_response"
+    /** 401 and 409 have more than one meaning; only the stable code tells which. Null when it is not a known one. */
+    private suspend fun stated(response: HttpResponse, known: Set<String>): String? =
+        try { decode<Refusal>(bounded(response)).code.takeIf { it in known } } catch (e: CancellationException) { throw e
+        } catch (_: Exception) { null }
+    private fun serverTime(response: HttpResponse): Instant? =
+        try { response.headers[HttpHeaders.Date]?.let { Instant.fromEpochMilliseconds(it.fromHttpToGmtDate().timestamp) } }
+        catch (_: Exception) { null }
     @Serializable private data class Device(val id: String, val platform: String, val label: String)
     @Serializable private data class Entry(val id_token: String, val nonce: String, val device: Device) {
         override fun toString() = "[entry redacted]"
@@ -121,7 +127,10 @@ class AccountApi private constructor(
     }
     @Serializable private data class Devices(val sessions: List<DeviceSession>)
     @Serializable private data class Refusal(val code: String)
-    private companion object { val CONFLICTS = setOf("email_in_use", "hosted_data", "session_limit") }
+    private companion object {
+        val ENDINGS = setOf("authentication_required", "session_ended")
+        val CONFLICTS = setOf("email_in_use", "hosted_data", "session_limit")
+    }
 }
 
 private fun io.ktor.client.HttpClientConfig<*>.secureTransport() {
