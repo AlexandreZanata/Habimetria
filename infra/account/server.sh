@@ -27,6 +27,8 @@ remote() {
     ssh -o BatchMode=yes "$host" "set -eu; umask 077
         STATE=/var/lib/habimetria-account; COPIES=/var/backups/habimetria-account
         LIB=/usr/local/lib/habimetria-account
+        # The address opens a moment after the pod says that it is ready.
+        READY='curl -fsS -m 5 --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:30260/readyz'
         kube() { k3s kubectl -n habimetria-account \"\$@\"; }
         $1"
 }
@@ -66,7 +68,7 @@ publish)
     sed -e "s|@IMAGE@|$image|" -e "s|@CLIENT_ID@|$GOOGLE_SIGN_IN_CLIENT_ID|" service.yaml |
         remote 'k3s kubectl apply -f - >/dev/null'
     remote 'kube rollout status statefulset/db --timeout=120s; kube rollout status deployment/api --timeout=120s
-        curl -fsS -m 5 http://127.0.0.1:30260/readyz; echo'
+        $READY; echo'
 
     tar --owner=0 --group=0 -cf - care.sh habimetria-account* | remote '
         tmp=$(mktemp -d); tar -xf - -C $tmp
@@ -85,7 +87,7 @@ status)
     ;;
 back)
     remote 'kube rollout undo deployment/api; kube rollout status deployment/api --timeout=120s
-        curl -fsS -m 5 http://127.0.0.1:30260/readyz; echo'
+        $READY; echo'
     ;;
 stop | start)
     # The pod stays, because the care and a replay run in it.
