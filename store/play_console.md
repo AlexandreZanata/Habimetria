@@ -67,10 +67,10 @@ The contact details of `Store settings` go public at once, without a review.
 
 ## 4. Production — owner
 
-The first release, `1.0.0 (4)`, is saved here since 2026-12-24 and was not sent for
-review: `Publishing overview` waits for `Target audience` and `Data safety`, and both
-wait for `Sign-in details`. The owner asked for production directly, without the
-internal test, so the steps of a real phone in section 2 are still to be done.
+The first release, `1.0.0 (4)`, was sent for review on 2026-12-24, with every form of
+section 3. The forms open in this order: `Sign-in details`, `Target audience`,
+`Data safety`. The owner asked for production directly, without the internal test, so
+the steps of a real phone in section 2 are still to be done.
 
 1. `Production` > `Countries`: Brazil. The texts and the law cited are Brazilian.
 2. Reuse the bundle that passed the internal test, never a new build.
