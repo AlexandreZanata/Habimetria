@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -76,7 +77,11 @@ fun HomeScreen(container: AppContainer) {
         return
     }
     // The saved scroll position is only restored once there are rows.
-    ListScreen(state = rememberLazyListState(), footer = { NewInspectionButton(start) }) {
+    val list = rememberLazyListState()
+    val untold by container.startup.untold.collectAsState()
+    // The full erase ends here, and what it left to do is at the top.
+    LaunchedEffect(untold) { if (untold != null) list.scrollToItem(0) }
+    ListScreen(state = list, footer = { NewInspectionButton(start) }) {
         item(key = "news") { StartupNotices(container) }
         if (data.error != null) item(key = "error") { ErrorNotice(data.error, onRetry = data::reload) }
         if (value.isEmpty && !value.filtered) item(key = "first") { FirstInspection() }
