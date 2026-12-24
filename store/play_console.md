@@ -20,7 +20,7 @@ Menu names were read on 2026-12-23 and may differ a little.
 - [x] **owner** Upload key created on 2026-12-23:
       [toolchain](../docs/05-mobile/toolchain.md#upload-key).
 - [ ] **owner** Copies of the key and of its password kept off that computer.
-- [ ] Signed bundle with the policy address, the account server and Google's id: the
+- [x] Signed bundle, `1.0.0 (4)`, with the policy address, the account server and Google's id: the
       complete command is in
       [optional account](../docs/05-mobile/toolchain.md#optional-account), and a signed
       bundle without one of them stops. The one built before the account, `1.0.0 (3)`,
@@ -82,8 +82,8 @@ A later version needs a higher `vault.versionCode`, even after a rejected upload
 
 Lessons from the other apps of the same account, December 2026:
 
-- The extension accepts files of up to about 10 MB and the bundle has 11 MB: the
-  owner picks that file.
+- The extension accepts files of up to about 10 MB. The bundle has 9.5 MB since the
+  symbols of SQLite stay out of it; above the limit, the owner picks the file.
 - Read a checkbox back after setting it: a click may land on the row above.
 - Wait for each image to appear before adding the next one; the order of the
   screenshots is the order of arrival.
