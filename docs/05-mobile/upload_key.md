@@ -30,13 +30,17 @@ export HABIMETRIA_KEYSTORE_FILE=$HOME/habimetria-keys/upload.p12
 export HABIMETRIA_KEY_ALIAS=upload
 read -rs HABIMETRIA_KEYSTORE_PASSWORD && export HABIMETRIA_KEYSTORE_PASSWORD
 export HABIMETRIA_KEY_PASSWORD=$HABIMETRIA_KEYSTORE_PASSWORD
-make release-aab
 ```
 
 or with `vault.signing.storeFile`, `vault.signing.storePassword`,
 `vault.signing.keyAlias` and `vault.signing.keyPassword` in the owner's
 `~/.gradle/gradle.properties`, never in the one of this repository. The
 environment wins. Use an absolute path. CI has no key and publishes nothing.
+
+Then build with the complete command of the
+[optional account](toolchain.md#optional-account). While a key is configured, every
+bundle without the policy address or the account stops, also the one of
+`make verify-release`, which takes the same `ARGS`.
 
 Check a signed file before uploading:
 

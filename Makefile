@@ -14,9 +14,10 @@ verify-commerce-config:
 verify-mobile:
 	cd app && ./gradlew :shared:jvmTest :composeApp:testDebugUnitTest :composeApp:compileKotlinIosSimulatorArm64 :composeApp:assembleDebug
 
-# What the store build needs to pass, without a key: R8, lint and unit tests.
+# What the store build needs to pass: R8, lint and unit tests. Needs no key; with
+# one configured, ARGS must carry what a signed bundle needs.
 verify-release:
-	cd app && ./gradlew :composeApp:lintRelease :composeApp:testReleaseUnitTest :composeApp:bundleRelease
+	cd app && ./gradlew :composeApp:lintRelease :composeApp:testReleaseUnitTest :composeApp:bundleRelease $(ARGS)
 
 # Limits and forbidden claims of the Play listing texts, and the public pages.
 verify-store:
@@ -32,7 +33,8 @@ site-publish:
 
 # Signed when the HABIMETRIA_KEYSTORE_* and HABIMETRIA_KEY_* values are set,
 # unsigned otherwise; the build prints which. See docs/05-mobile/toolchain.md.
-# make release-aab ARGS="-Pvault.versionCode=4 -Pvault.versionName=1.0.1"
+# make release-apk ARGS="-Pvault.versionCode=5 -Pvault.versionName=1.0.1"
+# A signed bundle also needs the policy address and the account.
 release-apk:
 	cd app && ./gradlew :composeApp:assembleRelease $(ARGS)
 	ls -lh app/composeApp/build/outputs/apk/release/*.apk

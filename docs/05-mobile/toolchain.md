@@ -43,7 +43,8 @@ key stops the build and names what is missing.
 | `vault.googleServerClientId` | empty | Google's id of the **Web** client; together with the origin or not at all |
 | `vault.withoutAccount` | `false` | `true` lets a signed bundle go without the account, on purpose |
 
-Example: `make release-aab ARGS="-Pvault.versionCode=4 -Pvault.versionName=1.0.1"`.
+Example: `make release-apk ARGS="-Pvault.versionCode=5 -Pvault.versionName=1.0.1"`.
+A signed bundle needs more: see [optional account](#optional-account).
 After a release, raise the defaults in `app/composeApp/build.gradle.kts`.
 
 The application id follows `comerc.app.br`, a domain of the owner, chosen on
