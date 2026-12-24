@@ -65,9 +65,11 @@ Google Drive do usuário, e os dados da conta, no nosso servidor.
 - Em 23/12/2026 o formulário foi preenchido com esta tabela. A conta é criada com
   `OAuth`. O Google abre o endereço de exclusão na hora e recusa a etapa se a
   página não responder.
-- À pergunta sobre apagar dados sem excluir a conta a resposta foi `Não`: a conta
-  guarda só a identificação e os acessos.
-- O envio do formulário depende de `Detalhes de login` e de `Público-alvo`.
+- A pergunta opcional sobre apagar dados sem excluir a conta ficou sem resposta. Com
+  `Não`, a página pública diria que não existe forma de pedir a exclusão, e existe:
+  no app, em `Ajustes`, `Privacidade`. `Sim` pede uma página só sobre isso.
+- O envio do formulário depende de `Detalhes de login` e de `Público-alvo`. Os três
+  foram enviados em 24/12/2026.
 - O endereço IP e as datas de entrada e de uso não têm um tipo próprio. O IP foi
   posto nos identificadores. Para as datas, veja se a revisão quer declarar
   também `Interações no app`, com `Gerenciamento de contas`.
