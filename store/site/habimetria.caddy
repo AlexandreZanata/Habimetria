@@ -1,28 +1,60 @@
-# The public pages of Habimetria, put here by store/site/server.sh. Imported by
-# one line of the Caddyfile and removable with it; owns only the name below.
-# Caddy gets the certificate by itself; Cloudflare proxies the name.
+# The public pages of Habimetria and the way to its account service, put here by
+# store/site/server.sh. Imported by one line of the Caddyfile and removable with
+# it; owns only the name below. Caddy gets the certificate by itself; Cloudflare
+# proxies the name, and the Caddyfile lists Cloudflare as trusted proxy.
 habimetria.comerc.app.br {
-	root * /srv/habimetria/current
-	encode zstd gzip
-
-	# no-transform keeps Cloudflare from hiding the e-mail behind a script,
-	# which the policy of the page would block.
 	header {
-		Cache-Control "public, max-age=300, no-transform"
-		Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
-		Referrer-Policy "no-referrer"
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
 		-Server
 	}
 
-	file_server
+	# infra/account. The API sets its own Cache-Control and answers everything
+	# below this path; its health routes stay inside the machine.
+	handle /api/v1/* {
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy 127.0.0.1:30260 {
+			# The address Caddy verified, never the one a client sent.
+			header_up X-Real-IP {client_ip}
+			header_up -X-Forwarded-For
+			header_up -CF-Connecting-IP
+			transport http {
+				dial_timeout 2s
+				response_header_timeout 15s
+			}
+		}
+	}
+
+	handle {
+		root * /srv/habimetria/current
+		encode zstd gzip
+
+		# no-transform keeps Cloudflare from hiding the e-mail behind a script,
+		# which the policy of the page would block.
+		header {
+			Cache-Control "public, max-age=300, no-transform"
+			Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			Referrer-Policy "no-referrer"
+		}
+		file_server
+	}
 
 	handle_errors {
-		rewrite * /404.html
-		file_server {
-			status {err.status_code}
+		@account path /api/v1/*
+		handle @account {
+			header Cache-Control "no-store"
+			header Content-Type "application/json"
+			respond `{"error":"service_unavailable","code":"service_unavailable"}` {err.status_code}
+		}
+		handle {
+			rewrite * /404.html
+			root * /srv/habimetria/current
+			file_server {
+				status {err.status_code}
+			}
 		}
 	}
 }

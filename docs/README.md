@@ -47,6 +47,7 @@ All product, architecture, and execution docs. Small files, one topic each.
 - `04-backend/go-layout.md` — Go project layout
 - `04-backend/database.md` — tables, states, invariants
 - `04-backend/web_panel.md` — web setup, authorization and report access
+- [04-backend/account_service.md](04-backend/account_service.md) — running the server with only the optional account
 - [04-backend/subscription_api.md](04-backend/subscription_api.md) — planned account, purchase and entitlement HTTP contracts
 - [04-backend/subscription_storage.md](04-backend/subscription_storage.md) — incremental commercial schema and transaction constraints
 - [04-backend/cost_pricing.md](04-backend/cost_pricing.md) — average customer cost, margin and admin store-price publication

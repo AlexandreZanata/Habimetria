@@ -17,7 +17,7 @@
 - **Trabalho local:** imóveis, capturas, lacre, PDF, comparação e verificação no dispositivo funcionam sem conta, sem assinatura e sem internet. Os horários locais são declarações do dispositivo, não horários certificados pelo servidor.
 - **Google Drive, se você quiser:** salve um relatório concluído no seu próprio Google Drive, só o PDF ou com as fotos originais. Cada envio começa com um toque e vai direto do celular para a sua conta; nenhum servidor da Habimetria participa. Só no Android, e depende da [preparação no Google](store/google_drive_setup.md).
 - **Painel web e API:** área autenticada para administração e acesso autorizado a imóveis, vistorias e relatórios armazenados no servidor.
-- **Conta e segurança:** telas de cadastro, verificação de e-mail, recuperação de senha, perfil e gerenciamento de dispositivos usam a base de serviços com sessões rotativas. O acesso conectado requer um servidor HTTPS configurado.
+- **Conta opcional:** entre com a sua Conta do Google, só para se identificar; a conta não guarda vistorias. Veja os celulares em que você entrou, encerre um acesso ou exclua a conta no próprio aplicativo. Só no Android, e depende de um servidor HTTPS [configurado](docs/04-backend/account_service.md).
 - **Serviços futuros:** planos mensais para recursos hospedados, compras pelas lojas, backup e sincronização em servidores da Habimetria estão em desenvolvimento. Não há preço ou assinatura disponível para contratação neste repositório.
 
 ## Acesso e downloads
@@ -50,7 +50,8 @@ Para compilar e testar o aplicativo, consulte o [guia do app](app/README.md). O 
 
 - `app/` — aplicativo Kotlin Multiplatform e interface Compose.
 - `backend/` — API, painel web, serviços Go e migrações.
-- `infra/` — infraestrutura de desenvolvimento e testes.
+- `infra/` — infraestrutura de desenvolvimento e testes, e a instalação da
+  [conta opcional](infra/account/README.md) no servidor.
 - `docs/` — contratos de produto, arquitetura e planejamento em inglês.
 
 Consulte o [índice de documentação](docs/README.md), o [plano comercial](docs/06-roadmap/commercial/README.md) e o [progresso das etapas](docs/06-roadmap/commercial/progress.md). A direção comercial mantém as funções locais gratuitas e prevê mensalidades para serviços hospedados; o plano ainda está em execução.

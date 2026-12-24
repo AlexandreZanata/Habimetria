@@ -1,0 +1,11 @@
+[Unit]
+Description=Habimetria account service: deleted
+
+[Timer]
+OnCalendar=*:35
+RandomizedDelaySec=2min
+Persistent=yes
+Unit=habimetria-account@deleted.service
+
+[Install]
+WantedBy=timers.target

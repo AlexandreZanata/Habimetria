@@ -1,0 +1,11 @@
+[Unit]
+Description=Habimetria account service: unused
+
+[Timer]
+OnCalendar=*-*-* 06:10:00 UTC
+RandomizedDelaySec=10min
+Persistent=yes
+Unit=habimetria-account@unused.service
+
+[Install]
+WantedBy=timers.target

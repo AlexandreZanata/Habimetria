@@ -1,0 +1,160 @@
+# The account service on a single k3s machine that also runs other people's
+# workloads: everything here lives in one namespace and listens on the loopback
+# only. server.sh replaces @IMAGE@ and @CLIENT_ID@. Guide: README.md
+apiVersion: v1
+kind: Namespace
+metadata: { name: habimetria-account }
+---
+# The data outlives the claim, the pod and the namespace.
+apiVersion: v1
+kind: PersistentVolume
+metadata: { name: habimetria-account-db }
+spec:
+  capacity: { storage: 5Gi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: habimetria-account
+  claimRef: { namespace: habimetria-account, name: db }
+  hostPath: { path: /var/lib/habimetria-account/postgres, type: Directory }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: db, namespace: habimetria-account }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: habimetria-account
+  volumeName: habimetria-account-db
+  resources: { requests: { storage: 5Gi } }
+---
+# Runs once, on an empty volume: the API never uses the superuser.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: db-init, namespace: habimetria-account }
+data:
+  role.sh: |
+    set -eu
+    psql -v ON_ERROR_STOP=1 -v pw="$API_PASSWORD" -U postgres <<'SQL'
+    CREATE ROLE habimetria LOGIN PASSWORD :'pw';
+    CREATE DATABASE habimetria OWNER habimetria;
+    REVOKE ALL ON DATABASE habimetria FROM PUBLIC;
+    SQL
+---
+apiVersion: v1
+kind: Service
+metadata: { name: db, namespace: habimetria-account }
+spec:
+  selector: { app: db }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: db, namespace: habimetria-account }
+spec:
+  serviceName: db
+  replicas: 1
+  selector: { matchLabels: { app: db } }
+  template:
+    metadata: { labels: { app: db } }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: { runAsUser: 70, runAsGroup: 70, fsGroup: 70, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: postgres
+          image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+          # terse keeps the values of a refused row, such as an e-mail, out of the log.
+          args: [-c, log_error_verbosity=terse, -c, max_connections=50]
+          env:
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: db, key: superuser } } }
+            - { name: API_PASSWORD, valueFrom: { secretKeyRef: { name: db, key: api } } }
+          ports: [{ containerPort: 5432 }]
+          readinessProbe: { exec: { command: [pg_isready, -U, postgres] }, periodSeconds: 5 }
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: db } }
+        # Executable: the image would source a file without this bit in its own shell.
+        - { name: init, configMap: { name: db-init, defaultMode: 0555 } }
+        - { name: run, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+---
+# The machine opens node ports on 127.0.0.1 only; server.sh checks that.
+apiVersion: v1
+kind: Service
+metadata: { name: api, namespace: habimetria-account }
+spec:
+  type: NodePort
+  selector: { app: api }
+  ports: [{ port: 8080, nodePort: 30260 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api, namespace: habimetria-account }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: api } }
+  template:
+    metadata: { labels: { app: api } }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: api
+          image: "@IMAGE@"
+          imagePullPolicy: Never
+          env:
+            - { name: APP_ENV, value: production }
+            - { name: API_SURFACE, value: account }
+            - { name: GOOGLE_SIGN_IN_CLIENT_ID, value: "@CLIENT_ID@" }
+            # What the pod sees of a connection to the node port of its own machine.
+            - { name: TRUSTED_PROXY, value: 10.42.0.1/32 }
+            - { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: db, key: api } } }
+            - { name: DATABASE_URL, value: "postgres://habimetria:$(DB_PASSWORD)@db:5432/habimetria?sslmode=disable" }
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /readyz, port: 8080 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: 8080 }, periodSeconds: 20, failureThreshold: 3 }
+          resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 256Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+# Nobody else in the cluster reaches the database or the API; the proxy of the
+# machine does, because a node always reaches its own pods.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: closed, namespace: habimetria-account }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: db, namespace: habimetria-account }
+spec:
+  podSelector: { matchLabels: { app: db } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: api } } }]
+      ports: [{ port: 5432 }]
+---
+# Out of the API: the database, names, and HTTPS to read Google's public keys.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: api, namespace: habimetria-account }
+spec:
+  podSelector: { matchLabels: { app: api } }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: db } } }]
+      ports: [{ port: 5432 }]
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16] } }]
+      ports: [{ port: 443 }]

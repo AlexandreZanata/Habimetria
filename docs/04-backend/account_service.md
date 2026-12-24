@@ -3,7 +3,8 @@
 How to run the server with only the [optional account](../02-product/optional_account.md).
 Contracts: [Google sign-in](../03-architecture/google_sign_in.md) and
 [account deletion](../03-architecture/account_deletion.md). The hosted collection,
-the panel and mail are not part of it.
+the panel and mail are not part of it. [infra/account](../../infra/account/README.md) runs
+it on a machine with k3s.
 
 ## What it is
 
