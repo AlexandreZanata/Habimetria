@@ -7,7 +7,8 @@
 #   server.sh publish HOST   build the last commit, send it and start it
 #   server.sh status HOST    what runs, the last care tasks and the copies
 #   server.sh back HOST      return to the version before the current one
-#   server.sh stop HOST      stop the API; the database and the care stay
+#   server.sh stop HOST      nobody reaches the API; the data and the care stay
+#   server.sh start HOST     the way back after a stop
 #
 # publish needs GOOGLE_SIGN_IN_CLIENT_ID, and the first time BACKUP_CERT, the file
 # of the public certificate that closes the copies. The proxy is separate: the
@@ -15,7 +16,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-usage() { sed -n '2,16p' "$0" >&2; exit 2; }
+usage() { sed -n '2,15p' server.sh >&2; exit 2; }
 [ $# -eq 2 ] || usage
 case "$2" in
 '' | -* | *[!A-Za-z0-9._-]*) echo "not an SSH name: $2" >&2; exit 2 ;;
@@ -76,7 +77,7 @@ publish)
     echo "running $image"
     ;;
 status)
-    remote 'kube get pods -o wide; curl -sS -m 5 http://127.0.0.1:30260/readyz; echo
+    remote 'kube get pods -o wide; curl -sS -m 5 http://127.0.0.1:30260/readyz || echo "nobody reaches the API"; echo
         systemctl list-timers "habimetria-account-*" --no-pager
         systemctl --failed --no-pager --plain | grep habimetria-account || echo "no failed care task"
         echo "deleted accounts listed: $(cat $STATE/deleted.txt 2>/dev/null | wc -l)"
@@ -86,8 +87,10 @@ back)
     remote 'kube rollout undo deployment/api; kube rollout status deployment/api --timeout=120s
         curl -fsS -m 5 http://127.0.0.1:30260/readyz; echo'
     ;;
-stop)
-    remote 'kube scale deployment/api --replicas=0'
+stop | start)
+    # The pod stays, because the care and a replay run in it.
+    case "$1" in stop) app=nobody ;; start) app=api ;; esac
+    remote "kube patch service api --type merge -p '{\"spec\":{\"selector\":{\"app\":\"$app\"}}}'"
     ;;
 *) usage ;;
 esac

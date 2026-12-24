@@ -10,7 +10,11 @@ BACKUP_CERT=… infra/account/server.sh publish HOST   # the certificate only th
 infra/account/server.sh status HOST
 infra/account/server.sh back HOST          # the version before
 infra/account/server.sh stop HOST          # nobody enters; data and care stay
+infra/account/server.sh start HOST         # the way back
 ```
+
+`stop` takes the API away from its address and keeps it running, because the care and a
+replay run inside it. `publish` opens it again too.
 
 `HOST` is a name of `~/.ssh/config`. No name, address or key of the machine belongs in
 this public repository.
@@ -39,9 +43,11 @@ The proxy is the [site file](../../store/site/habimetria.caddy): it passes only
 
 | Timer | When | What |
 |---|---|---|
-| `backup` | Every day | `pg_dump`, closed with the owner's certificate, in `/var/backups/habimetria-account`. Copies end after 29 days |
-| `deleted` | Every hour | Adds to `/var/lib/habimetria-account/deleted.txt`, which never shrinks |
-| `unused` | Every day | Ends accounts nobody used for 24 months, and access records older than six |
+| `backup` | Every day | `pg_dump`, closed with the owner's certificate, in `/var/backups/habimetria-account`. Copies end after 29 days, also when the new one fails |
+| `deleted` | Every hour | Adds to `/var/lib/habimetria-account/deleted.txt`, which never shrinks and refuses a cut line |
+| `unused` | Every day | Ends accounts nobody used for 24 months, and every row past its deadline |
+
+`python3 -m unittest infra/test/account_care_test.py` runs `care.sh` over a false machine.
 
 The certificate and its private key are made once, away from the machine:
 
@@ -57,6 +63,30 @@ the machine. To open one:
 openssl cms -decrypt -binary -inform DER -in FILE.dump.cms \
   -inkey account-backup.key -recip account-backup.crt -out FILE.dump
 ```
+
+## Restore
+
+The steps of the [service](../../docs/04-backend/account_service.md), on this machine and
+as root, with `FILE.dump` already open:
+
+```sh
+alias kube='k3s kubectl -n habimetria-account'
+systemctl stop 'habimetria-account-*.timer'                 # after server.sh stop HOST
+cp /var/lib/habimetria-account/deleted.txt /root/deleted.txt
+kube scale deployment/api --replicas=0 && kube wait --for=delete pod -l app=api --timeout=60s
+kube exec -i db-0 -- psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+ALTER DATABASE habimetria RENAME TO habimetria_before;
+CREATE DATABASE habimetria OWNER habimetria;
+REVOKE ALL ON DATABASE habimetria FROM PUBLIC;
+SQL
+kube exec -i db-0 -- pg_restore -U postgres --exit-on-error --single-transaction -d habimetria < FILE.dump
+kube scale deployment/api --replicas=1 && kube rollout status deployment/api
+kube exec -i deploy/api -- /account-delete replay -file /dev/stdin < /root/deleted.txt
+```
+
+After exit 0: `systemctl start` the three timers, `server.sh start HOST`, and drop
+`habimetria_before`, which holds personal data, as soon as nobody needs it. The SQL,
+`pg_restore` and `replay` were rehearsed with the image in Docker, not on k3s.
 
 ## Known limits
 

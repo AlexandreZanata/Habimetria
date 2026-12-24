@@ -47,3 +47,5 @@ is rejected. No application/cloud/store/mail settings pass from the caller.
 - `isolation_test.py`: poisoned config, rendered topology and remote-daemon denial.
 - `verify_lifecycle.py`: real Docker cleanup proof after child failure and SIGTERM.
 - `lifecycle_test.py`: startup/interruption/command/cleanup failure propagation.
+- `account_care_test.py`: `infra/account/care.sh` with a false cluster: the list of
+  deletions only grows and old copies end.

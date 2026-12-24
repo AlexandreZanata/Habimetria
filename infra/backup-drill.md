@@ -24,12 +24,14 @@ Stop the clone stack, remove its volumes, recreate empty ones.
 ## 3. Restore and verify
 
 ```sh
-pg_restore -U vault -d vault /tmp/vault-drill.dump
+pg_restore -U vault --exit-on-error --single-transaction -d vault /tmp/vault-drill.dump
 aws --endpoint-url "$S3_ENDPOINT" s3 sync /tmp/vault-s3-drill s3://vault
 docker compose -f infra/docker-compose.yml up -d api
 curl -f http://localhost:8080/healthz
 (cd backend && go run ./cmd/verify --format json testdata/fixture-package)
 ```
+
+Restore into an empty database, before the API starts: it would create the tables.
 
 Pass: API healthy, verifier accepts, a sealed package opens with all
 originals. Fail: file a defect before beta; unresolved restore failure
