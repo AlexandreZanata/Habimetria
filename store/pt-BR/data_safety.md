@@ -67,7 +67,7 @@ Google Drive do usuário, e os dados da conta, no nosso servidor.
   página não responder.
 - A pergunta opcional sobre apagar dados sem excluir a conta ficou sem resposta. Com
   `Não`, a página pública diria que não existe forma de pedir a exclusão, e existe:
-  no app, em `Ajustes`, `Privacidade`. `Sim` pede uma página só sobre isso.
+  no app, em `Ajustes`, `Privacidade`.
 - O envio do formulário depende de `Detalhes de login` e de `Público-alvo`. Os três
   foram enviados em 24/12/2026.
 - O endereço IP e as datas de entrada e de uso não têm um tipo próprio. O IP foi
