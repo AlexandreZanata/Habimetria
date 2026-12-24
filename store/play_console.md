@@ -67,11 +67,16 @@ The contact details of `Store settings` go public at once, without a review.
 
 ## 4. Production — owner
 
+The first release, `1.0.0 (4)`, is saved here since 2026-12-24 and was not sent for
+review: `Publishing overview` waits for `Target audience` and `Data safety`, and both
+wait for `Sign-in details`. The owner asked for production directly, without the
+internal test, so the steps of a real phone in section 2 are still to be done.
+
 1. `Production` > `Countries`: Brazil. The texts and the law cited are Brazilian.
 2. Reuse the bundle that passed the internal test, never a new build.
-3. `Publishing overview`: turn `Managed publishing` on, so that an approved
-   version waits for the owner's click. Read the list of pending changes; it
-   must hold only Habimetria.
+3. `Publishing overview`: `Managed publishing` is off by decision of the owner, so an
+   approved version goes public at once. Turn it on for a version that must wait for
+   a click. Read the list of pending changes; it must hold only Habimetria.
 4. Send for review. Sending anything else meanwhile starts the review again.
 5. After the publication, open the public page, install from it, and set
    `play_url` in `site/owner.json` to show the download button.
