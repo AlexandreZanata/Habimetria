@@ -21,6 +21,28 @@ FORBIDDEN = re.compile(
 )
 
 
+# Play requires a visible disclaimer and the original sources in the listing.
+# These links cover the technical report form and the external signing guide.
+OFFICIAL_SOURCES = (
+    "https://www.confea.org.br/servicos-prestados/anotacao-de-responsabilidade-tecnica-art",
+    "https://caubr.gov.br/rrt-a-importancia-do-registro-para-arquitetos-e-urbanistas-no-mercado/",
+    "https://www.gov.br/governodigital/pt-br/identidade/assinatura-eletronica/assinatura-eletronica/",
+    "https://validar.iti.gov.br/",
+    "https://www.gov.br/iti/pt-br/assuntos/icp-brasil/autoridades-de-carimbo-do-tempo",
+    "https://www.gov.br/iti/pt-br/assuntos/icp-brasil",
+)
+
+
+def check_disclosure(text):
+    opening = text.partition("\n")[0].casefold()
+    if "não representa nenhuma entidade governamental ou política" not in opening:
+        yield "full_description.txt: put the independence notice in the first paragraph"
+    lines = set(text.splitlines())
+    for source in OFFICIAL_SOURCES:
+        if source not in lines:
+            yield f"full_description.txt: missing official source {source}"
+
+
 def problems():
     for pattern, limit in LIMITS.items():
         files = sorted(LISTING.glob(pattern))
@@ -31,6 +53,8 @@ def problems():
             name = file.relative_to(LISTING)
             if not 0 < len(text) <= limit:
                 yield f"{name}: {len(text)} characters, limit {limit}"
+            if name == Path("full_description.txt"):
+                yield from check_disclosure(text)
             for claim in FORBIDDEN.finditer(text):
                 yield f"{name}: claim not allowed: {claim.group(0)}"
             print(f"{name}: {len(text)}/{limit}")
