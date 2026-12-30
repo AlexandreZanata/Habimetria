@@ -83,6 +83,19 @@ the steps of a real phone in section 2 are still to be done.
 
 A later version needs a higher `vault.versionCode`, even after a rejected upload.
 
+## Review of the full description
+
+On 2026-12-27 Play rejected the full description under its
+[policy for government information](https://support.google.com/googleplay/android-developer/answer/9514050).
+The [pt-BR listing](pt-BR/full_description.txt) opens with a notice that the app is
+independent. Its sources cover the council documents that the user attaches and
+the services described in the external signing guide. Recheck the links before
+submission. Keep the notice and sources in the listing itself.
+
+For this correction, update the full description on the default pt-BR listing
+and resubmit the existing production release, 1.0.0 (4), for Brazil. A submitted
+change still needs approval before the app becomes available.
+
 ## Doing it through a browser extension
 
 Lessons from the other apps of the same account, December 2026:

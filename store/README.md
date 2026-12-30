@@ -21,7 +21,7 @@ signed build in [toolchain](../docs/05-mobile/toolchain.md).
 | [play_console.md](play_console.md) | Order of the first release in Play Console |
 | [google_drive_setup.md](google_drive_setup.md) | What the owner prepares at Google before the connection works |
 | [site/](site/README.md) | Public pages: home, policy, terms and account deletion, built from the texts above |
-| [verify_listing.py](verify_listing.py) | `make verify-store`: character limits and forbidden claims |
+| [verify_listing.py](verify_listing.py) | `make verify-store`: character limits, forbidden claims, independence notice and official sources |
 
 ## Before publishing
 
