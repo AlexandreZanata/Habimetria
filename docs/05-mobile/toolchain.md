@@ -17,11 +17,22 @@ Host: Linux, JDK 21 Temurin, Gradle 8.14.3. Audits: 2026-09-30 (L0),
 - CameraX, WorkManager and `lifecycle-process` were removed: the system camera
   app takes the photos, and the only background work is one `JobScheduler` job.
 
+## iPhone and iPad
+
+The [iOS 16+ host](../../app/iosApp/README.md) uses Swift 5 language mode,
+Xcode 16 or later on Apple silicon and a static Kotlin/Native framework.
+Ktor Darwin 3.0.3, AuthenticationServices, Security, BackgroundTasks and
+URLSession supply the native side of Drive and account access.
+See the [compatibility contract](ios_compatibility.md) for manual checks.
+
 ## Commands
 
 | Command | Result |
 |---|---|
 | `make verify-mobile` | shared and UI tests, Kotlin for iOS, debug APK |
+| `make verify-ios-macos` | Xcode simulator build and resource checks |
+| `make build-ios-device` | ARM64 iOS Release build without signing |
+| `make archive-ios` | signed archive with the owner's Apple account |
 | `make verify-release` | release lint, release unit tests, R8 bundle; also in CI |
 | `make release-aab` | bundle for the store, `app/composeApp/build/outputs/bundle/release/` |
 | `make release-apk` | the same build as an APK, to install on a test phone |

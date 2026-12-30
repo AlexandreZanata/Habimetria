@@ -2,7 +2,7 @@
 
 Local-first property inspections in Compose Multiplatform. The current build
 works without an account and without a server. Two optional functions use the
-network, both on Android: saving a concluded Report in the user's own
+network on [configured Android and iOS builds](../docs/05-mobile/ios_compatibility.md): saving a concluded Report in the user's own
 [Google Drive](../docs/02-product/google_drive.md) and the
 [Conta do Habimetria](../docs/02-product/optional_account.md), which only
 identifies the person and exists only in
@@ -15,7 +15,7 @@ app/
   shared/           # pure Kotlin: local core, database, seal, PDF plan, navigation
   composeApp/       # Compose UI, Android app, iOS view controller
   baselineprofile/  # device-only startup measurements and profile journeys
-  iosApp/           # Swift host sources, no Xcode project yet
+  iosApp/           # iOS 16+ Xcode project, Swift host, camera, files, background work
   tools/            # checks of generated PDFs
 ```
 
@@ -47,29 +47,31 @@ Behavior is specified in [capture flow](../docs/02-product/capture-flow.md),
 
 ## How it fits together
 
-- `HabimetriaApp` (Android) owns one `AppContainer` per process: database
+- `HabimetriaApp` (Android) or `IosAppHost` (iOS) owns one `AppContainer` per process: database
   session, navigator, capture in progress and PDF jobs. `MainActivity` only
   lends it launchers, so rotation or the camera app never loses state.
 - Screens call `LocalSession` repositories. They never call `VaultApi`.
-- `AppContainer.account` is null on iOS and in builds without the account, and then
+- `AppContainer.account` is null in builds without the account, and then
   nothing mentions it. Its state lives in the process. See
   [Google sign-in](../docs/03-architecture/google_sign_in.md).
 - Screens reach the Google Drive only through `DriveExport`, which queues a
   Report and returns; a system job sends it. It is null where the feature is
   not offered. See [Drive export](../docs/03-architecture/drive_export.md).
-- The Android renderer draws the platform-neutral page plan from `vault/pdf`
-  and embeds the photos as JPEG; the stored originals never change.
+- Both native renderers draw the platform-neutral page plan from `vault/pdf`
+  and embed the photos as JPEG; the stored originals never change.
 
 ## Local verification (Linux)
 
 ```bash
 ./gradlew :shared:jvmTest                            # local core
 ./gradlew :composeApp:testDebugUnitTest              # UI logic
-./gradlew :composeApp:compileKotlinIosSimulatorArm64 # Kotlin for iOS
+./gradlew :composeApp:compileTestKotlinIosSimulatorArm64 # iOS and its UI tests
+./gradlew :composeApp:compileKotlinIosArm64          # Kotlin for iPhone and iPad
 ./gradlew :composeApp:assembleDebug                  # debug APK
 ```
 
-From the repository root, `make verify-mobile` runs these four and
+From the repository root, `make verify-mobile` checks the iOS contract and runs these tasks.
+On Android,
 `make verify-release` runs release lint, unit tests and the R8 bundle.
 `make release-aab` and `make release-apk` produce the store files. Linking
 for iOS needs Xcode on macOS.
