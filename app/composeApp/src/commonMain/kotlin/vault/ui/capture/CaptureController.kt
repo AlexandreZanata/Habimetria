@@ -102,16 +102,23 @@ class CaptureController(
             category = request.category?.name,
             startedAtDevice = deviceNowIso(),
         )
+        val shot = Shot(request, record)
         val result = try {
             withContext(io) { pending.begin(record) }
-            camera.capture(pending.photoPath(record.photoId))
+            try {
+                camera.capture(pending.photoPath(record.photoId))
+            } catch (_: IOException) {
+                // The camera may have committed the file before reading it failed.
+                if (canRetry(shot)) return keep(shot, request)
+                CaptureResult.Failure(CaptureFailure.FAILED)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             CaptureResult.Failure(CaptureFailure.FAILED)
         }
         return when (result) {
-            is CaptureResult.Photo -> save(Shot(request, record), result.bytes, request)
+            is CaptureResult.Photo -> save(shot, result.bytes, request)
             is CaptureResult.Failure -> {
                 withContext(io) { pending.finish(record.photoId) }
                 captureMessage(result.reason)?.let { CaptureState.Failed(request, it) } ?: CaptureState.Idle
@@ -120,9 +127,14 @@ class CaptureController(
     }
 
     private suspend fun fileAgain(shot: Shot, askedFor: CaptureRequest): CaptureState {
-        val bytes = withContext(io) { readPhoto(shot) }
+        val bytes = try {
+            withContext(io) { pending.readPhoto(shot.record.photoId) }
+        } catch (_: IOException) {
+            return keep(shot, askedFor)
+        }
         if (bytes != null) return save(shot, bytes, askedFor)
         unsaved = null
+        withContext(io) { pending.finish(shot.record.photoId) }
         return lost(askedFor)
     }
 
@@ -140,22 +152,25 @@ class CaptureController(
         val refused = failure is LocalValidationException || failure is SealedModificationException
         // Trying again cannot change a refusal: the Room or the Inspection
         // is gone or concluded. The next start deals with the file.
-        unsaved = shot.takeIf { failure != null && !refused && withContext(io) { readPhoto(shot) } != null }
+        unsaved = null
         return when {
             failure == null -> {
                 _filed.value++
                 CaptureState.Saved(shot.request, shot.record.photoId)
             }
             refused -> CaptureState.Failed(askedFor, "$NOT_SAVED ${userErrorMessage(failure)}")
-            unsaved != null -> CaptureState.Failed(askedFor, NOT_SAVED_YET, shot.request)
+            canRetry(shot) -> keep(shot, askedFor)
             else -> lost(askedFor)
         }
     }
 
-    private fun readPhoto(shot: Shot): ByteArray? = try {
-        pending.readPhoto(shot.record.photoId)
-    } catch (_: IOException) {
-        null
+    private suspend fun canRetry(shot: Shot): Boolean = withContext(io) {
+        try { pending.readPhoto(shot.record.photoId) != null } catch (_: IOException) { true }
+    }
+
+    private fun keep(shot: Shot, askedFor: CaptureRequest): CaptureState.Failed {
+        unsaved = shot
+        return CaptureState.Failed(askedFor, NOT_SAVED_YET, shot.request)
     }
 
     private fun lost(request: CaptureRequest) =

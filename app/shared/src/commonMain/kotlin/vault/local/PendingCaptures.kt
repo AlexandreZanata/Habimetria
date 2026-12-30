@@ -55,10 +55,12 @@ class PendingCaptures(
         }
         .sortedBy { it.startedAtDevice }
 
+    // A retry and startup recovery both require a complete camera file.
+    // An I/O error is different from a missing or truncated shot.
     fun readPhoto(photoId: String): ByteArray? {
         val path = photoPath(photoId).toPath()
         val size = fs.metadataOrNull(path)?.size ?: return null
-        return if (size > 0) fs.read(path) { readByteArray() } else null
+        return if (size > 0) fs.read(path) { readByteArray() }.takeIf(::isCompleteJpeg) else null
     }
 
     // The camera writes the file when the user accepts the shot, so its

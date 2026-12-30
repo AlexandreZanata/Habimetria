@@ -27,9 +27,11 @@ is taken, saved and shown.
   `Foto recuperada`.
 - `CaptureController` runs in the process scope: rotation, a phone call or
   leaving the screen never drop a photo already taken. One capture at a time.
-- Order of saving: original (exact bytes), database row, thumbnails. When the
-  row cannot be saved, the shot stays on disk and `Tentar salvar de novo`
-  files it without another photo.
+- Order of saving: original (exact bytes), database row, thumbnails. If the
+  camera wrote the file but the app cannot read it yet, or the row cannot be
+  saved, keep the pending shot for `Tentar salvar de novo`. Retry and startup
+  recovery both require a complete JPEG. An explicit camera cancellation or
+  permission refusal discards the pending files.
 - Closing the camera without a photo says nothing. Every other failure says
   what happened and whether the photo is safe. An unavailable camera gets
   the same message on both platforms, independent of how capture opens.
