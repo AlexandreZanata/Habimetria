@@ -43,6 +43,7 @@ internal class FakeDrive {
     val items = linkedMapOf<String, FakeItem>()
     val calls = mutableListOf<FakeCall>()
     var account: String? = "ana@example.test"
+    var permissionId: String? = "user-1"
     var acceptsToken: (String) -> Boolean = { true }
     var onCall: suspend (FakeCall) -> FakeRefusal? = { null }
     // The request worked, but the phone never learns it.
@@ -96,7 +97,13 @@ internal class FakeDrive {
     }
 
     private suspend fun MockRequestHandleScope.answer(call: FakeCall, request: HttpRequestData): HttpResponseData = when (call.kind) {
-        CallKind.ABOUT -> ok("""{"user":{${account?.let { "\"emailAddress\":\"$it\"" }.orEmpty()}}}""")
+        CallKind.ABOUT -> ok(buildJsonObject {
+            put("user", buildJsonObject {
+                val fields = request.url.parameters["fields"].orEmpty()
+                if ("emailAddress" in fields) account?.let { put("emailAddress", it) }
+                if ("permissionId" in fields) permissionId?.let { put("permissionId", it) }
+            })
+        }.toString())
         CallKind.IDS -> ok(List(request.url.parameters["count"]!!.toInt()) { "id_${issued.size}".also(issued::add) }
             .joinToString(",", """{"ids":[""", "]}") { "\"$it\"" })
         CallKind.READ -> items[call.name]?.let { ok(resource(it)) } ?: refuse(FakeRefusal(404, "notFound"))

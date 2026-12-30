@@ -12,6 +12,7 @@ import vault.local.ThemeMode
 import vault.nav.Route
 import vault.ui.AppContainer
 import vault.ui.account.AccountTraces
+import vault.ui.drive.DriveRequests
 import vault.ui.drive.leaveBeforeErasing
 
 private const val RECENT = 200
@@ -27,9 +28,11 @@ internal data class Erased(val googleTold: Boolean, val serverTold: Boolean, val
 internal suspend fun AppContainer.eraseAllData(onErased: (Erased) -> Unit) = scope.async {
     account?.state?.stop()
     val erased = try {
-        withContext(Dispatchers.Default) {
-            stopReports()
-            eraseTelling(drive, accountTraces, account?.sessions) { session.eraseEverything.eraseAll() }
+        DriveRequests.whileErasing {
+            withContext(Dispatchers.Default) {
+                stopReports()
+                eraseTelling(drive, accountTraces, account?.sessions) { session.eraseEverything.eraseAll() }
+            }
         }
     } finally {
         account?.state?.reset()

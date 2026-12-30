@@ -23,7 +23,10 @@ internal object DriveLeaving {
     fun start(scope: CoroutineScope, drive: DriveExport) {
         if (last.value == DriveLeave.TELLING_GOOGLE) return
         last.value = DriveLeave.TELLING_GOOGLE
-        scope.launch { last.value = if (drive.leave()) DriveLeave.TOLD else DriveLeave.NOT_TOLD }
+        scope.launch {
+            DriveRequests.stop()
+            last.value = if (drive.leave()) DriveLeave.TOLD else DriveLeave.NOT_TOLD
+        }
     }
 
     // Google would take the new permission back together with the old one,

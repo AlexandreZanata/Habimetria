@@ -1,5 +1,8 @@
 package vault.drive
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -55,6 +58,20 @@ class DriveFolderChangesTest {
         f.save(DriveContents.PDF)
         assertEquals(DriveRun.DONE, f.drive.run())
         assertEquals(2, f.google.items.values.count { it.name == pdf.name }, "the user's own stays")
+    }
+
+    @Test fun aPreviousPdfWithOnlyAMismatchingMd5IsSentAgainBeforeThePhotos() = driveTest { f ->
+        f.save(DriveContents.PDF)
+        assertEquals(DriveRun.DONE, f.drive.run())
+        val pdf = f.google.items.values.single { it.bytes != null }
+        f.google.describe = { item ->
+            if (item["id"]?.jsonPrimitive?.content != pdf.id) item
+            else JsonObject(item - "sha256Checksum" + ("md5Checksum" to JsonPrimitive("0".repeat(32))))
+        }
+        f.save()
+        assertEquals(DriveRun.DONE, f.drive.run())
+        assertEquals(listOf(pdf.name, pdf.name), f.google.sent().take(2))
+        assertEquals(2, f.google.items.values.count { it.name == pdf.name })
     }
 
     @Test fun aFolderRenamedOrMovedGoesOnReceiving() = driveTest { f ->

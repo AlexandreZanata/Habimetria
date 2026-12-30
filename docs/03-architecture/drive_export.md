@@ -22,11 +22,20 @@ Google's documentation in December 2026.
 - Android asks through `AuthorizationClient` of Google Identity Services. The
   OAuth client is matched by application id and signing SHA-1: no client ID,
   secret or key exists in the code or in the repository.
-- Access tokens are requested silently before each run, kept only in memory and never
-  logged. A 401 discards the token and asks once more; a second refusal means
-  the user must connect again.
-- The account of every new token is compared with the connected one before it
-  is used, so one Report never spreads over two accounts.
+- The initial connection checks the token returned by consent with
+  `about.get`. It requires Google's [Drive user permission ID](https://developers.google.com/workspace/drive/api/reference/rest/v3/User).
+  The email is optional. A failed lookup leaves the previous queue untouched.
+- Each run requests an access token silently, keeps it only in memory and
+  never logs it. A 401 during delivery discards the token and asks once more.
+  A second refusal requires a new connection.
+- Every new token must match the stored permission ID before any Report data
+  leaves the phone. This also applies after a crash between a credential
+  change and a state write. An older queue without an ID can adopt one only
+  when Google confirms the same known email.
+- Switching accounts clears earlier Drive IDs and links. Pending Reports stay
+  stopped across restarts and reconnects until the user explicitly retries
+  each one. Disconnect and full erase cancel outstanding consent requests
+  and wait for their cleanup. Late answers cannot restore the connection.
 - That the permission stopped working is stored with the state, and only a
   sending finds it out.
 - Android never requests a refresh token. `Desconectar` revokes the grant: by
@@ -59,8 +68,9 @@ the rest of `vault/`.
    is answered by reading the file and comparing its digest.
 3. Folders are created before files and found again by stored ID. A folder in
    the trash or gone gets a new ID; an item inside it is sent again. A file
-   saved by an earlier tap is looked up again by ID, and sent again when it is
-   gone, trashed or changed.
+   saved by an earlier tap is checked again by ID, size and digest. It is sent
+   again when gone, trashed or changed. Missing verification metadata waits
+   for another run.
 4. Every file uses a resumable session. An interrupted one restarts from the
    first byte with the same ID: files are small and this needs no extra state.
 5. Progress is saved after each file, so a run may stop at any point.

@@ -7,8 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.first
 import vault.drive.DriveConnection
 import vault.drive.DriveContents
+import vault.drive.DriveCopy
 import vault.drive.DriveExport
 import vault.local.db.LocalReport
 import vault.ui.AppContainer
@@ -51,9 +53,10 @@ internal fun DriveSheet(
     }
     LaunchedEffect(now) {
         if (now != flow) onFlow(now)
-        // What to send was chosen before the permission was lost.
+        // The same account resumes automatically. A changed account needs
+        // an explicit tap on this Report before it can receive anything.
         if (now.step == DriveStep.CONNECTED && now.intent == DriveIntent.RECONNECT) {
-            queue { drive.retry(report.inspectionId, report.id) }
+            if (drive.copy(report.inspectionId, report.id).first() !is DriveCopy.Stopped) close()
         }
     }
     val resending = now.intent == DriveIntent.RECONNECT

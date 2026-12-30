@@ -46,6 +46,7 @@ class GoogleDriveExport internal constructor(
     // Held while the queue changes and the system hears about it, so that a
     // cancel never takes away what a tap right after it asked for.
     private val telling = Mutex()
+    private var connectionRequest = 0L
 
     override val settings: StateFlow<DriveSettings> get() = store.settings
 
@@ -53,11 +54,14 @@ class GoogleDriveExport internal constructor(
         emitAll(combine(store.state, runner.progress) { state, progress -> state.copyOf(inspectionId, reportId, progress) })
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
-    override suspend fun connect(): DriveConnection = when (val grant = access.connect()) {
-        is DriveGrant.Granted -> withContext(Dispatchers.Default) { connected(grant.token) }
-        DriveGrant.NeedsUser, DriveGrant.Refused -> DriveConnection.REFUSED
-        DriveGrant.NotEnabled -> DriveConnection.NOT_ENABLED
-        DriveGrant.Unreachable -> DriveConnection.UNREACHABLE
+    override suspend fun connect(): DriveConnection {
+        val request = telling.withLock { ++connectionRequest }
+        return when (val grant = access.connect()) {
+            is DriveGrant.Granted -> withContext(Dispatchers.Default) { connected(grant.token, request) }
+            DriveGrant.NeedsUser, DriveGrant.Refused -> DriveConnection.REFUSED
+            DriveGrant.NotEnabled -> DriveConnection.NOT_ENABLED
+            DriveGrant.Unreachable -> DriveConnection.UNREACHABLE
+        }
     }
 
     override suspend fun save(inspectionId: String, reportId: String, contents: DriveContents) = queue { state ->
@@ -83,10 +87,12 @@ class GoogleDriveExport internal constructor(
     suspend fun requestWaiting() = queue { it }
 
     override suspend fun disconnect(): Boolean = withContext(Dispatchers.Default) {
-        val before = store.state.value
-        telling.withLock {
+        val before = telling.withLock {
+            ++connectionRequest
+            val current = store.state.value
             store.leave()
             schedule.cancel()
+            current
         }
         !before.connected || access.revoke(before.account)
     }
@@ -98,25 +104,28 @@ class GoogleDriveExport internal constructor(
 
     override suspend fun run(): DriveRun = withContext(Dispatchers.Default) { runner.run() }
 
-    // One try is enough here: the user is looking at the screen, and the
-    // e-mail can also be learned by the first run.
-    private suspend fun connected(token: String): DriveConnection {
-        val account = try {
-            DriveCalls(access, pause, waits = 0, token = token).make { api.account(it) }
+    // Check the exact token selected on Google's screen. A silent fallback
+    // here could identify a different account on a multi-account phone.
+    private suspend fun connected(token: String, request: Long): DriveConnection {
+        val user = try {
+            api.account(token)
         } catch (e: DriveException) {
-            when (e.fault.problem()) {
-                DriveProblem.RECONNECT -> return DriveConnection.REFUSED
-                DriveProblem.REFUSED_BY_GOOGLE -> return DriveConnection.NOT_ENABLED
-                else -> null
+            if (e.fault == DriveFault.UNAUTHORIZED) access.discard(token)
+            return when (e.fault.problem()) {
+                DriveProblem.RECONNECT -> DriveConnection.REFUSED
+                DriveProblem.REFUSED_BY_GOOGLE -> DriveConnection.NOT_ENABLED
+                else -> DriveConnection.UNREACHABLE
             }
         }
+        var answer = DriveConnection.REFUSED
         queue { state ->
-            val other = account != null && state.account != null && !account.equals(state.account, ignoreCase = true)
-            if (other) state.movedTo(account)
-            else state.copy(connected = true, account = account ?: state.account, lostPermission = false)
-                .triedAgain(::newTicket) { it.pending?.problem == DriveProblem.RECONNECT }
+            if (request != connectionRequest) return@queue state
+            answer = DriveConnection.CONNECTED
+            if (state.connected && !state.belongsTo(user)) state.movedTo(user)
+            else state.copy(connected = true, account = user.email ?: state.account, permissionId = user.permissionId, lostPermission = false)
+                .triedAgain(::newTicket) { it.pending?.problem == DriveProblem.RECONNECT && !it.pending.needsConfirmation }
         }
-        return DriveConnection.CONNECTED
+        return answer
     }
 
     // A new request makes the system start the file on its way over, so a
