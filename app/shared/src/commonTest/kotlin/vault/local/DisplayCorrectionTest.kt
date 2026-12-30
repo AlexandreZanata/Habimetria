@@ -1,11 +1,25 @@
 package vault.local
 
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class DisplayCorrectionTest {
+    @Test
+    fun renderedPixelsMatchTheSealedDisplayDimensions() {
+        val bytes = pdfTestPhoto()
+        val original = bytes.copyOf()
+        val dimensions = requireNotNull(imageDimensions(bytes))
+        assertTrue(dimensions.width != dimensions.height)
+        for (degrees in listOf(0, 90, 180, 270)) {
+            val display = rotateDisplayBytes(bytes, degrees)
+            assertEquals(correctedDisplayDims(dimensions, degrees), imageDimensions(display))
+            assertContentEquals(original, bytes)
+        }
+    }
+
     @Test
     fun onlyQuarterTurnsAreAccepted() {
         assertTrue(validDisplayRotation(0))

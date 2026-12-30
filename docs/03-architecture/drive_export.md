@@ -1,7 +1,7 @@
 # Drive Export — One-Way Copy to the User's Google Drive
 
 Behavior: [Google Drive](../02-product/google_drive.md). Code: `vault.drive` in
-`app/shared`, its Android adapters in `app/composeApp`. Facts below were read in
+`app/shared`, its platform adapters in `app/composeApp`. Facts below were read in
 Google's documentation in December 2026.
 
 ## Authority and trust
@@ -22,14 +22,14 @@ Google's documentation in December 2026.
 - Android asks through `AuthorizationClient` of Google Identity Services. The
   OAuth client is matched by application id and signing SHA-1: no client ID,
   secret or key exists in the code or in the repository.
-- Tokens are requested silently before each run, kept only in memory and never
+- Access tokens are requested silently before each run, kept only in memory and never
   logged. A 401 discards the token and asks once more; a second refusal means
   the user must connect again.
 - The account of every new token is compared with the connected one before it
   is used, so one Report never spreads over two accounts.
 - That the permission stopped working is stored with the state, and only a
   sending finds it out.
-- Refresh tokens are never requested. `Desconectar` revokes the grant: by
+- Android never requests a refresh token. `Desconectar` revokes the grant: by
   account when Google informed the e-mail, by token when it did not. Without the
   e-mail only a revoked token counts as told: Google asking for the person may
   only mean that the phone has more than one account.
@@ -87,8 +87,21 @@ different situations. Rate limits and `5xx` wait with exponential backoff.
 
 ## iOS
 
-No adapter yet: the port has no implementation and the interface hides the
-feature. The PDF can still be shared to the Drive app.
+- A [configured iOS client](../../store/google_drive_setup.md#ios) enables
+  [Google consent](../../app/composeApp/src/iosMain/kotlin/vault/google/README.md).
+  The system sheet requests only `drive.file`, independently from account entry,
+  using an authorization code with PKCE. No Google client secret is used.
+- A separate, non-synchronizing device-only Keychain item stores the refresh
+  token after consent. It is accessible after first unlock. A new installation
+  purges it before use. Disconnect deletes it before asking Google to revoke it,
+  including when offline. Account sign-out and deletion leave it alone.
+- [iOS background delivery](../../app/iosApp/Background/README.md) uses
+  `BGProcessingTaskRequest`. iOS chooses whether and when to run it.
+  Foreground activation inspects the queue again and retries with backoff.
+  `NWPathMonitor` requires Wi-Fi without an expensive path when requested.
+  URLSession also disallows expensive and cellular paths for these uploads.
+- An interrupted run resumes from shared per-file progress. Only a tap may
+  request consent. Background renewal never opens the browser.
 
 ## Owner setup
 

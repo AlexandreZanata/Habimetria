@@ -8,6 +8,8 @@ The platform adapters live in `app/composeApp`; no vault table is changed here.
 
 - [DriveExport.kt](DriveExport.kt): what the interface sees.
 - [DriveAccess.kt](DriveAccess.kt): the two platform ports, permission and later runs.
+- [DriveWorker.kt](DriveWorker.kt) handles queue inspection, expiry and
+  overlapping grants of execution time from the iOS host.
 - [GoogleDriveExport.kt](GoogleDriveExport.kt): the implementation, one per process. `save`,
   `cancel`, `retry`, `connect`, `setWifiOnly` and `forget` throw `okio.IOException` when the
   phone cannot write the state; nothing changed then.

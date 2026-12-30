@@ -97,8 +97,10 @@ learns it from a sending that failed: showing the page asks nothing of Google.
   not sent and does not touch the Drive. The confirmation says so when a copy
   exists.
 - The app never shares a Drive folder with anyone.
-- Phones without Google services do not show the feature. Sharing the PDF to
-  the Drive app keeps working everywhere.
+- Android phones without Google services and iOS builds without a registered
+  Google client hide the feature. Sharing the PDF to the Drive app stays
+  available. iOS decides when background sending may run. Opening the app
+  also resumes waiting deliveries.
 - The name is always written in full: `Google Drive`. The account it uses is the
   `Conta do Google`, never `sua conta` alone: the
   [optional account](optional_account.md) is another thing.

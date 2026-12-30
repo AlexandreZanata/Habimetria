@@ -14,6 +14,8 @@ No test reaches Google. Reports, originals, signatures and SQLite are real files
 - [DriveFolderChangesTest.kt](DriveFolderChangesTest.kt): folders and files renamed, moved, trashed, replaced and deleted.
 - [DriveQueueTest.kt](DriveQueueTest.kt): taps and another account while sending.
 - [DriveScheduleTest.kt](DriveScheduleTest.kt): when the system is asked for a run, and when it is not.
+- [DriveWorkerTest.kt](DriveWorkerTest.kt) exercises cold launch, overlapping
+  wakeups, cancellation, retry, permission loss and full erase.
 - [DriveConnectionTest.kt](DriveConnectionTest.kt): answers of Google's screen and of the silent token.
 - [DriveStateStoreTest.kt](DriveStateStoreTest.kt): restart, damaged file, full phone, full erase, no secrets.
 - [DriveMemoryTest.kt](DriveMemoryTest.kt): 50 MB sent in pieces; a PDF that leaves without reading the photos.

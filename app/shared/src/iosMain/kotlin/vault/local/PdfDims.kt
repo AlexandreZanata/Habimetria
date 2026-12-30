@@ -49,7 +49,7 @@ private fun readDims(bytes: ByteArray): PhotoDisplay? = memScoped {
                 val width = numberProp(props, kCGImagePropertyPixelWidth) ?: return null
                 val height = numberProp(props, kCGImagePropertyPixelHeight) ?: return null
                 if (width <= 0 || height <= 0) return null
-                val orientation = numberProp(props, kCGImagePropertyOrientation)?.toInt() ?: 1
+                val orientation = numberProp(props, kCGImagePropertyOrientation)?.toInt()?.takeIf { it in 1..8 } ?: 1
                 val displayed = orientedDimensions(width.toInt(), height.toInt(), orientation)
                 PhotoDisplay(width.toInt(), height.toInt(), displayed.width, displayed.height, orientation)
             } finally { CFRelease(props) }

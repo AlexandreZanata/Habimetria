@@ -2,36 +2,32 @@ package vault.local
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import platform.CoreLocation.*
 import platform.CoreLocation.CLAccuracyAuthorization.CLAccuracyAuthorizationFullAccuracy
-import platform.CoreLocation.CLLocationManager
-import platform.CoreLocation.CLLocationManagerDelegateProtocol
-import platform.CoreLocation.kCLLocationAccuracyBest
-import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
-import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
-import platform.CoreLocation.kCLAuthorizationStatusDenied
-import platform.CoreLocation.kCLAuthorizationStatusRestricted
-import platform.Foundation.timeIntervalSinceNow
 import platform.Foundation.NSError
+import platform.Foundation.NSISO8601DateFormatter
+import platform.Foundation.timeIntervalSinceNow
 import platform.darwin.NSObject
+import kotlin.coroutines.resume
 
-// Foreground Core Location behind the shared interface. The manager keeps
-// a cached fix warm; lastClaim reads it synchronously and never blocks
-// the shutter. Source information is optional; absent stays unknown.
-@OptIn(ExperimentalForeignApi::class)
-actual fun platformLocationTracker(): LocationTracker = IosLocationTracker()
+actual fun platformLocationTracker(): LocationTracker = IosLocationTracker
 
+// Permission and capture share one foreground manager on the main run
+// loop. The manager retains its delegate weakly, so keep it here.
 @OptIn(ExperimentalForeignApi::class)
-class IosLocationTracker : LocationTracker {
+object IosLocationTracker : LocationTracker {
     private var pending = false
-    private val manager = CLLocationManager().also {
-        it.desiredAccuracy = kCLLocationAccuracyBest
-    }
-    // Core Location retains its delegate weakly. Keep it for the tracker lifetime.
+    private var waiting: CancellableContinuation<Unit>? = null
     private val delegate = object : NSObject(), CLLocationManagerDelegateProtocol {
         override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
-            refresh()
+            if (manager.authorizationStatus == kCLAuthorizationStatusNotDetermined) return
+            val response = waiting
+            waiting = null
+            if (response?.isActive == true) response.resume(Unit)
         }
 
         override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
@@ -43,45 +39,66 @@ class IosLocationTracker : LocationTracker {
         }
     }
 
-    init {
-        manager.delegate = delegate
-        refresh()
+    private val manager by lazy {
+        CLLocationManager().also {
+            it.desiredAccuracy = kCLLocationAccuracyBest
+            it.delegate = delegate
+        }
     }
 
-    private fun refresh() {
-        val authorized = manager.authorizationStatus == kCLAuthorizationStatusAuthorizedWhenInUse ||
+    fun isGranted(): Boolean =
+        manager.authorizationStatus == kCLAuthorizationStatusAuthorizedWhenInUse ||
             manager.authorizationStatus == kCLAuthorizationStatusAuthorizedAlways
-        if (authorized && CLLocationManager.locationServicesEnabled() && !pending) {
+
+    suspend fun request() = withContext(Dispatchers.Main.immediate) {
+        if (manager.authorizationStatus != kCLAuthorizationStatusNotDetermined) return@withContext
+        suspendCancellableCoroutine { continuation ->
+            waiting?.cancel()
+            waiting = continuation
+            manager.requestWhenInUseAuthorization()
+        }
+    }
+
+    fun warmUp() {
+        if (isGranted() && !pending) {
             pending = true
             manager.requestLocation()
         }
     }
 
-    override suspend fun lastClaim(): LocationClaim = withContext(Dispatchers.Main) {
-        manager.requestWhenInUseAuthorization()
-        if (manager.authorizationStatus == kCLAuthorizationStatusDenied || manager.authorizationStatus == kCLAuthorizationStatusRestricted)
-            return@withContext LocationClaim(null, null, null, null, null, null, LocationStatus.DENIED)
-        if (!CLLocationManager.locationServicesEnabled())
-            return@withContext LocationClaim(null, null, null, null, null, null, LocationStatus.DISABLED)
-        refresh()
-        val fix = manager.location
-        if (fix == null || !fix.horizontalAccuracy.isFinite() || fix.horizontalAccuracy < 0) {
-            return@withContext LocationClaim(null, null, null, null, null, null, LocationStatus.UNAVAILABLE)
+    override suspend fun lastClaim(): LocationClaim {
+        // Disabled system services and a per-app refusal can both report
+        // denied. Never check the global setting on the UI thread.
+        val claim = withContext(Dispatchers.Main.immediate) { cachedClaim() }
+        if (claim.status != LocationStatus.DENIED) return claim
+        return withContext(Dispatchers.Default) {
+            if (CLLocationManager.locationServicesEnabled()) claim else absent(LocationStatus.DISABLED)
         }
-        val ageMs = (-fix.timestamp.timeIntervalSinceNow() * 1000).toLong().coerceAtLeast(0)
-        val precise =
-            manager.accuracyAuthorization == CLAccuracyAuthorizationFullAccuracy
-        LocationClaim(
-            latitude = fix.coordinate.useContents { latitude },
-            longitude = fix.coordinate.useContents { longitude },
-            accuracyM = fix.horizontalAccuracy.toFloat().takeIf { it >= 0 },
-            fixAgeMs = ageMs,
+    }
+
+    private fun absent(status: LocationStatus) = LocationClaim(null, null, null, null, null, null, status)
+
+    private fun cachedClaim(): LocationClaim {
+        if (!isGranted()) return absent(LocationStatus.DENIED)
+        val fix = manager.location ?: return absent(LocationStatus.UNAVAILABLE)
+        val accuracy = fix.horizontalAccuracy.toFloat()
+        val latitude = fix.coordinate.useContents { latitude }
+        val longitude = fix.coordinate.useContents { longitude }
+        if (!accuracy.isFinite() || accuracy < 0 || latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
+            return absent(LocationStatus.UNAVAILABLE)
+        }
+        val precise = manager.accuracyAuthorization == CLAccuracyAuthorizationFullAccuracy
+        return LocationClaim(
+            latitude = latitude,
+            longitude = longitude,
+            accuracyM = accuracy,
+            fixAgeMs = (-fix.timestamp.timeIntervalSinceNow() * 1000).toLong().coerceAtLeast(0),
             provider = "core-location",
             accuracyLevel = if (precise) "full" else "reduced",
             status = if (precise) LocationStatus.PRECISE else LocationStatus.APPROXIMATE,
             isMocked = fix.sourceInformation?.isSimulatedBySoftware == true,
             mockSignal = fix.sourceInformation?.let { if (it.isSimulatedBySoftware) "MOCKED" else "NOT_INDICATED" },
-            fixTimeDevice = fix.timestamp.description,
+            fixTimeDevice = NSISO8601DateFormatter().stringFromDate(fix.timestamp),
         ).validate()
     }
 }

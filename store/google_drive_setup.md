@@ -17,8 +17,7 @@ as `[PREENCHER]` and stay out of this public repository.
 
 ## What the app shows until this is done
 
-The feature is visible. The explaining screen opens, and after `Conectar` the
-app says `Esta versão do aplicativo ainda não está habilitada para o Google
+On Android, the explaining screen opens. After `Conectar` the app says `Esta versão do aplicativo ainda não está habilitada para o Google
 Drive. Compartilhar o PDF funciona normalmente.` Nothing is sent and nothing
 else changes. To publish without the feature, build with
 `-Pvault.googleDrive=false`: see [toolchain](../docs/05-mobile/toolchain.md).
@@ -27,9 +26,8 @@ Google does not document which error a missing client gives. If another message
 appears, `adb logcat -s HabimetriaDrive` shows the status code; `10` means that
 Google does not know this application id and signature.
 
-The account is different: its row exists only in builds with the account values.
-With a client missing or wrong, Google's screen may close as if the person had
-given up, so check the clients before looking for a fault in the app.
+Only builds with the account values show its row. A wrong client may close
+Google's screen as if the person had given up. Check the clients first.
 
 ## Before starting
 
@@ -51,8 +49,7 @@ the same in the home page, in Google Cloud, in Play Console and in
 ## 1. Two projects
 
 In [Google Cloud](https://console.cloud.google.com) create two projects.
-Google asks for separate ones for testing and production, and production must
-not hold test versions of the app.
+Google asks for separate projects for testing and production.
 
 | Project | Used by | Status |
 |---|---|---|
@@ -163,6 +160,18 @@ data in the development project:
   needs its own Android client.
 - If the use of Google data changes, update the policy and tell the users
   before.
+
+## iOS
+
+In the matching Google Cloud project create an
+[iOS OAuth client](https://developers.google.com/identity/sign-in/ios/start-integrating)
+for the exact bundle identifier. In the [iOS host](../app/iosApp/README.md)
+set `GOOGLE_IOS_CLIENT_ID` and `GOOGLE_REVERSED_CLIENT_ID` to its value and
+reversed scheme. This enables Drive alone. To include the account, also set
+`GOOGLE_WEB_CLIENT_ID` to the server's Web client and check the HTTPS origin
+in `HABIMETRIA_ACCOUNT_ORIGIN`. An archive without the account requires
+`ALLOW_LOCAL_ARCHIVE=YES`. Repeat applicable tests 1–7 above on an iPhone,
+including separate Google Accounts. iOS decides when background tasks run.
 
 ## Decision: Google's rule on backups
 
