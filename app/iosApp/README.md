@@ -37,6 +37,17 @@ From the repository root:
 
 [build_ios.sh](build_ios.sh) runs Xcode. The [GitHub macOS job](../../.github/workflows/ios.yml)
 builds the simulator and unsigned device targets for app pull requests.
+After the simulator build, [launch.py](tests/launch.py) creates private,
+disposable iPhone and iPad simulators. It checks process survival, the
+database and a live system appearance change. [Appearance.swift](tests/Appearance.swift)
+checks screenshots of the first launch and the saved System and Dark
+settings. The test writes preferences while the process is stopped.
+It does not operate the Settings UI. The workflow preserves the eight
+frames separately for seven days. Reproduce it on a Mac by running
+`python3 app/iosApp/tests/launch.py` after `make verify-ios-macos`.
+The job also runs the [native camera and picker tests](../composeApp/src/iosTest/kotlin/vault/ui/IosCaptureBridgeTest.kt)
+with simulated provider replies and temporary files.
+
 A successful simulator job attaches the ZIP to that run. Unzip and drag the
 app onto a running Apple silicon simulator. It cannot be installed on a phone.
 

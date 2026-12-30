@@ -52,7 +52,9 @@ proves a successful transfer.
 `make verify-mobile` covers host structure, configuration combinations, JVM
 and Android tests, iOS compilation and the Android debug build.
 `make verify-ios-macos` links the framework, compiles Swift and checks the
-simulator bundle. `make build-ios-device` checks the unsigned device target.
+simulator bundle. The macOS workflow also launches the simulator app on
+iPhone and iPad and checks the rendered appearance with a fresh database
+and saved preferences. `make build-ios-device` checks the unsigned device target.
 None is approval of a real session.
 
 Manual checks remain unverified until the owner records the device, build

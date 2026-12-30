@@ -35,6 +35,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: xcodebuild -version && make verify-ios-contract
       - run: app/iosApp/build_ios.sh ${{ matrix.target }}
+      - name: Launch on iPhone and iPad with a dark system appearance
+        if: matrix.target == 'simulator'
+        run: python3 app/iosApp/tests/launch.py
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.target == 'simulator'
+        with:
+          name: Habimetria-Appearance
+          path: app/iosApp/build/launch/*.png
+          retention-days: 7
+      - name: Test camera replies and the file picker on iOS
+        if: matrix.target == 'simulator'
+        working-directory: app
+        run: ./gradlew :composeApp:iosSimulatorArm64Test --tests 'vault.ui.IosCaptureBridgeTest.*'
       - uses: actions/upload-artifact@v4
         if: matrix.target == 'simulator'
         with:
