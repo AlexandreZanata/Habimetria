@@ -116,6 +116,7 @@ remain separate. See [C03 execution](../../../../../../../docs/06-roadmap/commer
   [SealSignerTest.kt](SealSignerTest.kt), [TrustIssuerTest.kt](TrustIssuerTest.kt).
 - [PackageFormatTest.kt](PackageFormatTest.kt), [PackageZipTest.kt](PackageZipTest.kt).
 - [ReportDeclarationsTest.kt](ReportDeclarationsTest.kt), [DeclarationRecoveryTest.kt](DeclarationRecoveryTest.kt),
+  [CertificateCompatibilityTest.kt](CertificateCompatibilityTest.kt) (foreign chain and signature),
   [CertificateValidationTest.kt](CertificateValidationTest.kt), [RevocationPolicyTest.kt](RevocationPolicyTest.kt),
   [TimestampRecordTest.kt](TimestampRecordTest.kt), [PadesReadinessTest.kt](PadesReadinessTest.kt),
   [ExternalSigningTest.kt](ExternalSigningTest.kt).

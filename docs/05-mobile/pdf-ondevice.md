@@ -170,14 +170,11 @@ This editorial baseline does not certify full ABNT technical conformity.
 New receipt v2 requires an installation-signed declaration index. Explicit
 Share declarations can be appended without changing PDF/Manifest/receipt;
 fresh export includes current verified statements and older exported snapshots
-remain valid. Optional Android/JVM PKCS12 holder signatures are separate
+remain valid. Optional Android, JVM and iOS PKCS12 holder signatures are separate
 from installation signatures and do not manufacture external certificate trust.
 Android backup is disabled; credential copies are bounded/deleted and stale
 picker imports are removed at startup. Inspection/Report removal cleans the
 associated private declarations and generated package copies.
 
-Current extension delivery uses code tests/compilation only, by user request.
-No emulator, phone, native PDF probe, generated sample or visual/print review
-is run. The user performs manual validation after all implementation phases;
-iOS runtime qualification remains outside this request. Earlier native evidence
-belongs only to its documented earlier build.
+See the [compatibility contract](ios_compatibility.md) for manual runtime,
+PDF and print checks. Evidence from earlier builds applies only to those builds.

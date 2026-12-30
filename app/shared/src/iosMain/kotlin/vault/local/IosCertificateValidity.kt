@@ -1,7 +1,11 @@
 package vault.local
 
-// iOS device-clock validity needs manual validation on a supported device
-// (iOS checking excluded). Return unknown-valid so unavailable checks are
-// never presented as expired or as approved.
-actual fun certificateDeviceValidity(validFromIso: String, validUntilIso: String): Pair<Boolean, Boolean> =
-    false to false
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+// Only a device clock comparison. Trust, revocation and certified time are
+// reported independently by certificateStatus, exactly as on Android.
+actual fun certificateDeviceValidity(validFromIso: String, validUntilIso: String): Pair<Boolean, Boolean> {
+    val now = Clock.System.now()
+    return (now > Instant.parse(validUntilIso)) to (now < Instant.parse(validFromIso))
+}

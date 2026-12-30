@@ -54,6 +54,7 @@ repository once. [Platform.kt](Platform.kt) supplies IDs and device time.
 - [ManifestEncoding.kt](ManifestEncoding.kt): canonical numbers and JSON quoting.
 - [ManifestCodec.kt](ManifestCodec.kt), [ManifestSnapshot.kt](ManifestSnapshot.kt): the signed payload, written and read back.
 - [LocalSeal.kt](LocalSeal.kt): freezes and signs the snapshot of an Inspection.
+- [CertificateFields.kt](CertificateFields.kt) reads bounded X.509 fields for the iOS signing adapter.
 - [SealSigner.kt](SealSigner.kt), [SignerMaterial.kt](SignerMaterial.kt), [TrustIssuer.kt](TrustIssuer.kt): installation key, its public material and publisher trust.
 - [LocalOverviews.kt](LocalOverviews.kt): aggregated rows for Properties.
 - [NavigationStore.kt](NavigationStore.kt): the place in the app, kept across process death.
