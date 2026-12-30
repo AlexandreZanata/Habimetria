@@ -14,7 +14,9 @@ FRAMES = BUILD / 'launch'
 
 
 def sim(*args):
-    return subprocess.check_output(['xcrun', 'simctl', *args], text=True, timeout=240).strip()
+    # Initial runtime setup on a cold macOS runner can take several minutes.
+    timeout = 540 if args[0] == 'bootstatus' else 240
+    return subprocess.check_output(['xcrun', 'simctl', *args], text=True, timeout=timeout).strip()
 
 
 def new_device(family):

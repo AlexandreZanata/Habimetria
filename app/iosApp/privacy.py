@@ -1,4 +1,4 @@
-"""Emit the manifest for this build without changing the tracked source."""
+"""Generate the bundle metadata from the services configured for this build."""
 
 import os
 import plistlib
@@ -14,5 +14,20 @@ def write_manifest(destination, account):
     (destination / source.name).write_bytes(plistlib.dumps(manifest))
 
 
+def write_metadata(destination, settings):
+    drive = bool(settings.get("GOOGLE_IOS_CLIENT_ID"))
+    account = bool(settings.get("GOOGLE_WEB_CLIENT_ID"))
+    write_manifest(destination, account)
+    info = plistlib.loads(Path(__file__).with_name("Info.plist").read_bytes())
+    if not account:
+        del info["GIDServerClientID"], info["HabimetriaAccountOrigin"]
+    if not drive:
+        del info["GIDClientID"], info["CFBundleURLTypes"]
+        del info["UIBackgroundModes"], info["BGTaskSchedulerPermittedIdentifiers"]
+    if not settings.get("HABIMETRIA_PRIVACY_POLICY_URL"):
+        del info["HabimetriaPrivacyPolicyURL"]
+    (destination / "Habimetria-Info.plist").write_bytes(plistlib.dumps(info))
+
+
 if __name__ == "__main__":
-    write_manifest(Path(os.environ["DERIVED_FILE_DIR"]), bool(os.environ.get("GOOGLE_WEB_CLIENT_ID")))
+    write_metadata(Path(os.environ["DERIVED_FILE_DIR"]), os.environ)

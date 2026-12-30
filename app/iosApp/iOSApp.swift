@@ -10,7 +10,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        jobs.register()
+        if Bundle.main.object(forInfoDictionaryKey: "GIDClientID") != nil {
+            jobs.register()
+        }
         // A background launch can have no scene. A locked phone can deny
         // access to protected files until the next foreground attempt.
         do { _ = try open() } catch { return true }

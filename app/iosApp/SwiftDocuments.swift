@@ -19,6 +19,7 @@ final class SwiftDocuments: NSObject, @preconcurrency PlatformDocuments,
                             QLPreviewControllerDataSource, @preconcurrency QLPreviewControllerDelegate {
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("shared", isDirectory: true)
     private var previewed: URL?
+    private var preparing = false
 
     override init() {
         super.init()
@@ -27,9 +28,25 @@ final class SwiftDocuments: NSObject, @preconcurrency PlatformDocuments,
     }
 
     func share(path: String, mime: String, fileName: String) {
-        DispatchQueue.main.async {
-            guard let host = foregroundPresenter() else { return }
-            guard let url = self.namedCopy(of: path, as: fileName) else {
+        guard !preparing else { return }
+        preparing = true
+        let directory = folder
+        Task {
+            let url = await Task.detached(priority: .userInitiated) {
+                Self.namedCopy(of: path, as: fileName, in: directory)
+            }.value
+            // A large ZIP can finish while this scene is in the background.
+            if UIApplication.shared.applicationState == .background {
+                for await _ in NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification) {
+                    break
+                }
+            }
+            preparing = false
+            guard let host = foregroundPresenter() else {
+                if let url { Self.removeCopy(url) }
+                return
+            }
+            guard let url else {
                 let alert = UIAlertController(title: "Não foi possível compartilhar o arquivo.",
                                               message: "Confira o espaço livre e tente de novo.", preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: "Fechar", style: .default))
@@ -40,16 +57,16 @@ final class SwiftDocuments: NSObject, @preconcurrency PlatformDocuments,
             sheet.popoverPresentationController?.sourceView = host.view
             sheet.popoverPresentationController?.sourceRect =
                 CGRect(x: host.view.bounds.midX, y: host.view.bounds.maxY - 1, width: 1, height: 1)
-            sheet.completionWithItemsHandler = { _, _, _, _ in self.removeCopy(url) }
+            sheet.completionWithItemsHandler = { _, _, _, _ in Self.removeCopy(url) }
             host.present(sheet, animated: true)
         }
     }
 
     func open(path: String, mime: String, fileName: String) -> Bool {
         guard previewed == nil, let host = foregroundPresenter(),
-              let url = namedCopy(of: path, as: fileName) else { return false }
+              let url = Self.namedCopy(of: path, as: fileName, in: folder) else { return false }
         guard QLPreviewController.canPreview(url as NSURL) else {
-            removeCopy(url)
+            Self.removeCopy(url)
             return false
         }
         previewed = url
@@ -67,11 +84,11 @@ final class SwiftDocuments: NSObject, @preconcurrency PlatformDocuments,
     }
 
     func previewControllerDidDismiss(_ controller: QLPreviewController) {
-        if let url = previewed { removeCopy(url) }
+        if let url = previewed { Self.removeCopy(url) }
         previewed = nil
     }
 
-    private func namedCopy(of path: String, as fileName: String) -> URL? {
+    nonisolated private static func namedCopy(of path: String, as fileName: String, in folder: URL) -> URL? {
         guard !fileName.isEmpty, !fileName.contains("/"), fileName != ".", fileName != ".." else { return nil }
         let parent = folder.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let target = parent.appendingPathComponent(fileName)
@@ -85,7 +102,7 @@ final class SwiftDocuments: NSObject, @preconcurrency PlatformDocuments,
         }
     }
 
-    private func removeCopy(_ target: URL) {
+    nonisolated private static func removeCopy(_ target: URL) {
         try? FileManager.default.removeItem(at: target.deletingLastPathComponent())
     }
 }

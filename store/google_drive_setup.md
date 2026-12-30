@@ -169,8 +169,8 @@ for the exact bundle identifier. In the [iOS host](../app/iosApp/README.md)
 set `GOOGLE_IOS_CLIENT_ID` and `GOOGLE_REVERSED_CLIENT_ID` to its value and
 reversed scheme. This enables Drive alone. To include the account, also set
 `GOOGLE_WEB_CLIENT_ID` to the server's Web client and check the HTTPS origin
-in `HABIMETRIA_ACCOUNT_ORIGIN`. An archive without the account requires
-`ALLOW_LOCAL_ARCHIVE=YES`. Repeat applicable tests 1–7 above on an iPhone,
+in `HABIMETRIA_ACCOUNT_ORIGIN`. Leave all Google client settings unset
+to archive the local app. Repeat applicable tests 1–7 above on an iPhone,
 including separate Google Accounts. iOS decides when background tasks run.
 
 ## Decision: Google's rule on backups

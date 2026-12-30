@@ -25,7 +25,7 @@ jobs:
     runs-on: macos-26
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -35,6 +35,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: xcodebuild -version && make verify-ios-contract
       - run: app/iosApp/build_ios.sh ${{ matrix.target }}
+      - name: Release compiler memory before booting simulators
+        if: matrix.target == 'simulator'
+        working-directory: app
+        run: ./gradlew --stop
       - name: Launch on iPhone and iPad with a dark system appearance
         if: matrix.target == 'simulator'
         run: python3 app/iosApp/tests/launch.py

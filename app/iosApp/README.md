@@ -32,8 +32,7 @@ From the repository root:
 | `make verify-mobile` | Android tests and APK, shared tests, Kotlin compilation for both iOS targets |
 | `make verify-ios-macos` | Simulator build and resource checks, `app/iosApp/build/Habimetria-Simulator-arm64.zip` |
 | `make build-ios-device` | Unsigned Release compilation and link, for build verification only |
-| `make archive-ios` | Signed `app/iosApp/build/Habimetria.xcarchive` with the configured team and Google clients |
-| `make archive-ios ARGS="ALLOW_LOCAL_ARCHIVE=YES"` | Explicitly allow a signed archive without the optional account |
+| `make archive-ios` | Signed `app/iosApp/build/Habimetria.xcarchive` with the configured team, local by default |
 
 [build_ios.sh](build_ios.sh) runs Xcode. The [GitHub macOS job](../../.github/workflows/ios.yml)
 builds the simulator and unsigned device targets for app pull requests.
@@ -60,15 +59,27 @@ to `Local.xcconfig` after [creating the clients](../../store/google_drive_setup.
   They come from the iOS OAuth client for the exact bundle ID. The reversed
   value is its callback scheme.
 - `GOOGLE_WEB_CLIENT_ID` enables the optional account. Use the same Web
-  client configured on the account service. The service origin and public
-  policy URL default to the existing Habimetria site.
+  client configured on the account service. The service origin defaults to
+  the existing Habimetria site.
 - Set neither ID to a client secret. No credential is needed for the local
   product. Missing or inconsistent combinations fail the pre-build check.
 
 ## Before App Store distribution
 
 Reserve the bundle ID in the Apple Developer account. Confirm the team,
-product name, version and a new build number. Open the archive in Organizer,
+product name, version and a new build number. Have the updated
+[privacy texts](../../store/README.md) reviewed and published. Check the
+public page on the device. Only then add the following line to
+`Local.xcconfig` for this address (the empty expansion preserves the two
+slashes in Xcode build settings).
+
+```xcconfig
+HABIMETRIA_PRIVACY_POLICY_URL = https:/$()/habimetria.comerc.app.br/privacidade/
+```
+
+The app always has the in-app privacy explanation. An unconfigured build
+hides the external link and warns on archive. Confirm the link from
+`Ajustes > Privacidade` before distribution. Open the archive in Organizer,
 validate it, then use Distribute App for TestFlight or App Store Connect.
 An archive does not publish anything by itself.
 
@@ -77,8 +88,10 @@ before enabling Google for the primary app account. The current server
 accepts Google only. If an equivalent login is required, use the local
 configuration until that service is available. Drive has independent consent.
 Review the [privacy manifest](PrivacyInfo.xcprivacy) and App Store privacy
-answers against the actual build. [privacy.py](privacy.py) generates the bundle manifest
-with account data entries only when the Web client is configured.
+answers against the actual build. [privacy.py](privacy.py) generates the
+manifest and Info.plist from the tracked templates. Only account builds
+declare account data. Only Drive builds declare background processing and
+a Google callback.
 Verify the compiled privacy report in Organizer.
 
 Complete the [compatibility checks](../../docs/05-mobile/ios_compatibility.md)

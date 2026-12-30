@@ -46,7 +46,7 @@
     <key>UIBackgroundModes</key><array><string>processing</string></array>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array><string>$(PRODUCT_BUNDLE_IDENTIFIER).drive-upload</string></array>
-    <key>HabimetriaPrivacyPolicyURL</key><string>https://habimetria.comerc.app.br/privacidade/</string>
+    <key>HabimetriaPrivacyPolicyURL</key><string>$(HABIMETRIA_PRIVACY_POLICY_URL)</string>
     <key>HabimetriaAccountOrigin</key><string>$(HABIMETRIA_ACCOUNT_ORIGIN)</string>
     <key>GIDClientID</key><string>$(GOOGLE_IOS_CLIENT_ID)</string>
     <key>GIDServerClientID</key><string>$(GOOGLE_WEB_CLIENT_ID)</string>

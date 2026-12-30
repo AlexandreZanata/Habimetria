@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-from privacy import write_manifest
+from privacy import write_metadata
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -26,7 +26,7 @@ class HostContract(unittest.TestCase):
         self.assertEqual(info['UILaunchScreen']['UIColorName'], 'Marfim')
         self.assertNotIn('UIUserInterfaceStyle', info)
         self.assertFalse(info.get('NSAppTransportSecurity', {}).get('NSAllowsArbitraryLoads'))
-        self.assertTrue(info['HabimetriaPrivacyPolicyURL'].startswith('https://'))
+        self.assertEqual(info['HabimetriaPrivacyPolicyURL'], '$(HABIMETRIA_PRIVACY_POLICY_URL)')
         self.assertTrue(info['NSCameraUsageDescription'])
         self.assertTrue(info['NSLocationWhenInUseUsageDescription'])
         self.assertNotIn('NSLocationAlwaysAndWhenInUseUsageDescription', info)
@@ -53,15 +53,27 @@ class HostContract(unittest.TestCase):
             self.assertIn(f'{key} = {android}\n', settings)
         self.assertIn('baseName = "HabimetriaKit"', gradle)
         self.assertIn('-framework HabimetriaKit', settings)
+        self.assertIn('INFOPLIST_FILE = $(DERIVED_FILE_DIR)/Habimetria-Info.plist', settings)
+        self.assertIn('"$(DERIVED_FILE_DIR)/Habimetria-Info.plist"', project)
         self.assertIn(':composeApp:embedAndSignAppleFrameworkForXcode', (ROOT / 'build_framework.sh').read_text())
 
-    def test_account_disclosure_follows_the_build(self):
+    def test_capabilities_and_disclosures_follow_the_build(self):
         with tempfile.TemporaryDirectory() as folder:
             dest = Path(folder)
-            for account in (True, False, True):
-                write_manifest(dest, account)
+            for ios, web in [(IOS, WEB), ('', ''), (IOS, ''), ('', '')]:
+                policy = 'https://example.org/privacy/' if ios else ''
+                write_metadata(dest, dict(GOOGLE_IOS_CLIENT_ID=ios, GOOGLE_WEB_CLIENT_ID=web,
+                                          HABIMETRIA_PRIVACY_POLICY_URL=policy))
+                info = plistlib.loads((dest / 'Habimetria-Info.plist').read_bytes())
+                for key in ['GIDClientID', 'CFBundleURLTypes', 'UIBackgroundModes',
+                            'BGTaskSchedulerPermittedIdentifiers']:
+                    self.assertEqual(bool(ios), key in info)
+                for key in ['GIDServerClientID', 'HabimetriaAccountOrigin']:
+                    self.assertEqual(bool(web), key in info)
+                self.assertEqual(bool(policy), 'HabimetriaPrivacyPolicyURL' in info)
+                self.assertIn('NSCameraUsageDescription', info)
                 manifest = plistlib.loads((dest / 'PrivacyInfo.xcprivacy').read_bytes())
-                self.assertEqual(account, bool(manifest['NSPrivacyCollectedDataTypes']))
+                self.assertEqual(bool(web), bool(manifest['NSPrivacyCollectedDataTypes']))
                 self.assertTrue(manifest['NSPrivacyAccessedAPITypes'])
 
     def test_icon(self):
@@ -71,11 +83,13 @@ class HostContract(unittest.TestCase):
         self.assertEqual(struct.unpack('>IIBB', header[16:]), (1024, 1024, 8, 2))
 
     def test_build_choices(self):
-        def accepted(ios='', web='', scheme='com.googleusercontent.apps.123-ios', action='build', local='NO'):
+        def accepted(ios='', web='', scheme=None, action='build', policy=''):
+            if scheme is None:
+                scheme = 'com.googleusercontent.apps.123-ios' if ios else ''
             result = subprocess.run(['/bin/bash', str(ROOT / 'build_framework.sh')], capture_output=True, env={
                 'SRCROOT': str(ROOT), 'ACTION': action, 'OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED': 'YES',
                 'GOOGLE_IOS_CLIENT_ID': ios, 'GOOGLE_WEB_CLIENT_ID': web, 'GOOGLE_REVERSED_CLIENT_ID': scheme,
-                'HABIMETRIA_ACCOUNT_ORIGIN': 'https://habimetria.comerc.app.br', 'ALLOW_LOCAL_ARCHIVE': local,
+                'HABIMETRIA_ACCOUNT_ORIGIN': 'https://habimetria.comerc.app.br', 'HABIMETRIA_PRIVACY_POLICY_URL': policy,
             })
             return result.returncode == 0
         self.assertTrue(accepted())
@@ -84,8 +98,10 @@ class HostContract(unittest.TestCase):
         self.assertFalse(accepted(IOS, WEB, 'wrong'))
         self.assertFalse(accepted(web=WEB))
         self.assertFalse(accepted(IOS, IOS))
-        self.assertFalse(accepted(action='install'))
-        self.assertTrue(accepted(action='install', local='YES'))
+        self.assertFalse(accepted(scheme='com.googleusercontent.apps.123-ios'))
+        self.assertTrue(accepted(action='install'))
+        self.assertTrue(accepted(action='install', policy='https://example.org/privacy/'))
+        self.assertFalse(accepted(action='install', policy='http://example.org/privacy/'))
 
 
 if __name__ == '__main__':

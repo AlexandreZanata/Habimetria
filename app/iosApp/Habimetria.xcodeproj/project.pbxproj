@@ -94,7 +94,7 @@
             buildActionMask = 2147483647;
             files = ();
             inputPaths = ();
-            outputPaths = ("$(DERIVED_FILE_DIR)/PrivacyInfo.xcprivacy",);
+            outputPaths = ("$(DERIVED_FILE_DIR)/PrivacyInfo.xcprivacy", "$(DERIVED_FILE_DIR)/Habimetria-Info.plist",);
             name = "Compile Kotlin and copy Compose resources";
             runOnlyForDeploymentPostprocessing = 0;
             shellPath = /bin/bash;

@@ -16,9 +16,11 @@ Registre só o necessário e informe as pessoas envolvidas.
 - Em `Ajustes`, abra `Privacidade` e toque em `Apagar todos os dados deste
   celular` para remover as vistorias, as fotos, os relatórios e os dados
   preenchidos. O Google Drive também é desconectado, e o app sai da conta do
-  Habimetria neste celular. Fica só a chave citada acima, até o app ser
-  desinstalado.
-- Desinstalar o app também apaga tudo o que ele guardou no celular.
+  Habimetria neste celular. Fica a chave que identifica esta instalação nos
+  relatórios.
+- Apagar o app remove as vistorias e os arquivos locais. No iPhone e no
+  iPad, itens protegidos nas Chaves podem permanecer no aparelho. Uma nova
+  instalação não reutiliza a chave de assinatura nem retoma acessos anteriores.
 - Nenhuma das duas opções exclui a conta do Habimetria: veja acima como
   excluir.
 - O app não envia nenhum arquivo para a internet sem você pedir nem transfere

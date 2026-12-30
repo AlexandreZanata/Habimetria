@@ -8,6 +8,10 @@ published automatically. The compliance checklist is in
 [store compliance](../docs/06-roadmap/commercial/store_compliance.md) and the
 signed build in [toolchain](../docs/05-mobile/toolchain.md).
 
+The privacy drafts also cover iPhone and iPad. Review and republish the
+combined page before configuring the [iOS policy link](../app/iosApp/README.md#before-app-store-distribution).
+The local iOS preview provides its privacy explanation in the app.
+
 | File | Use |
 |---|---|
 | [title.txt](pt-BR/title.txt), [short_description.txt](pt-BR/short_description.txt), [full_description.txt](pt-BR/full_description.txt) | Main store listing |

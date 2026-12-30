@@ -19,6 +19,7 @@ class IosDriveJobs internal constructor(private val scheduler: IosDriveScheduler
     private lateinit var worker: DriveWorker
 
     internal fun bind(drive: GoogleDriveExport?): GoogleDriveExport? {
+        if (drive == null) return null
         worker = DriveWorker(scope, drive, scheduler::inspected, scheduler::finished)
         scheduler.attach(this)
         return drive
