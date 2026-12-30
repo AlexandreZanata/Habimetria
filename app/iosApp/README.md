@@ -112,6 +112,8 @@ No store submission, signing or approval follows from a source release.
   and [CameraSession.swift](CameraSession.swift) provide the viewfinder and JPEG capture.
 - [SwiftFiles.swift](SwiftFiles.swift) imports from Files or Photos.
   [SwiftDocuments.swift](SwiftDocuments.swift) opens and shares named copies.
+  A cancellable native dialog identifies the file while a copy is prepared.
+  Overlapping requests ask the user to choose again before any file is shared.
 - [Background](Background/README.md) schedules Drive uploads.
 - [Kotlin UI adapters](../composeApp/src/iosMain/kotlin/vault/README.md)
   and [local core](../shared/src/iosMain/kotlin/vault/README.md) connect to

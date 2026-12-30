@@ -19,7 +19,8 @@ final class SwiftDocuments: NSObject, @preconcurrency PlatformDocuments,
                             QLPreviewControllerDataSource, @preconcurrency QLPreviewControllerDelegate {
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("shared", isDirectory: true)
     private var previewed: URL?
-    private var preparing = false
+    private var preparation: UIAlertController?
+    private var conflictingRequests = false
 
     override init() {
         super.init()
@@ -28,42 +29,76 @@ final class SwiftDocuments: NSObject, @preconcurrency PlatformDocuments,
     }
 
     func share(path: String, mime: String, fileName: String) {
-        guard !preparing else { return }
-        preparing = true
+        // The modal blocks other taps. If two already queued requests arrive
+        // together, never guess which document the user meant to send.
+        if let preparation {
+            conflictingRequests = true
+            preparation.title = "Escolha um arquivo por vez"
+            preparation.message = "Nenhum arquivo foi compartilhado. Toque em Cancelar e escolha o arquivo novamente."
+            return
+        }
+        let progress = UIAlertController(title: "Preparando para compartilhar…", message: fileName, preferredStyle: .alert)
+        preparation = progress
+        conflictingRequests = false
+        progress.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { [weak self, weak progress] _ in
+            if self?.preparation === progress { self?.preparation = nil }
+        })
         let directory = folder
         Task {
+            await waitForForeground()
+            guard let host = foregroundPresenter() else {
+                preparation = nil
+                return
+            }
+            host.present(progress, animated: false)
+            guard !conflictingRequests else { return }
             let url = await Task.detached(priority: .userInitiated) {
                 Self.namedCopy(of: path, as: fileName, in: directory)
             }.value
-            // A large ZIP can finish while this scene is in the background.
-            if UIApplication.shared.applicationState == .background {
-                for await _ in NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification) {
-                    break
-                }
-            }
-            preparing = false
-            guard let host = foregroundPresenter() else {
+            await waitForForeground()
+            guard preparation === progress, !conflictingRequests else {
                 if let url { Self.removeCopy(url) }
                 return
             }
-            guard let url else {
-                let alert = UIAlertController(title: "Não foi possível compartilhar o arquivo.",
-                                              message: "Confira o espaço livre e tente de novo.", preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: "Fechar", style: .default))
-                host.present(alert, animated: true)
-                return
+            progress.dismiss(animated: false) {
+                // Keep ownership until UIKit finishes the transition.
+                guard self.preparation === progress, !self.conflictingRequests else {
+                    if let url { Self.removeCopy(url) }
+                    if self.preparation === progress { host.present(progress, animated: false) }
+                    return
+                }
+                self.preparation = nil
+                self.presentShare(url, from: host)
             }
-            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-            sheet.popoverPresentationController?.sourceView = host.view
-            sheet.popoverPresentationController?.sourceRect =
-                CGRect(x: host.view.bounds.midX, y: host.view.bounds.maxY - 1, width: 1, height: 1)
-            sheet.completionWithItemsHandler = { _, _, _, _ in Self.removeCopy(url) }
-            host.present(sheet, animated: true)
         }
     }
 
+    // Either the original export or its named copy may finish in the background.
+    private func waitForForeground() async {
+        guard UIApplication.shared.applicationState != .active else { return }
+        for await _ in NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification) {
+            return
+        }
+    }
+
+    private func presentShare(_ url: URL?, from host: UIViewController) {
+        guard let url else {
+            let alert = UIAlertController(title: "Não foi possível compartilhar o arquivo.",
+                                          message: "Confira o espaço livre e tente de novo.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Fechar", style: .default))
+            host.present(alert, animated: true)
+            return
+        }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = host.view
+        sheet.popoverPresentationController?.sourceRect =
+            CGRect(x: host.view.bounds.midX, y: host.view.bounds.maxY - 1, width: 1, height: 1)
+        sheet.completionWithItemsHandler = { _, _, _, _ in Self.removeCopy(url) }
+        host.present(sheet, animated: true)
+    }
+
     func open(path: String, mime: String, fileName: String) -> Bool {
-        guard previewed == nil, let host = foregroundPresenter(),
+        guard preparation == nil, previewed == nil, let host = foregroundPresenter(),
               let url = Self.namedCopy(of: path, as: fileName, in: folder) else { return false }
         guard QLPreviewController.canPreview(url as NSURL) else {
             Self.removeCopy(url)
