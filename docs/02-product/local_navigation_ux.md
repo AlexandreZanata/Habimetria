@@ -29,6 +29,8 @@ Three, always in this order: `Vistorias`, `Imóveis`, `Ajustes`.
   `Conferir um relatório recebido`; [`Conta do Habimetria`](optional_account.md);
   `Ajuda`, `Privacidade`, `Sobre`, `Licenças`. The account row exists only in builds
   with the account; the app never asks for a server address.
+- On iOS, after deferring location at the first photo, `Privacidade` offers
+  `Permitir localização` until the user makes a decision in the system prompt.
 
 A finished Inspection and its Report are one thing to the user, so there is no
 Reports destination. Every function it had lives on the concluded page.

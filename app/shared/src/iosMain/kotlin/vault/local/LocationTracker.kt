@@ -50,8 +50,10 @@ object IosLocationTracker : LocationTracker {
         manager.authorizationStatus == kCLAuthorizationStatusAuthorizedWhenInUse ||
             manager.authorizationStatus == kCLAuthorizationStatusAuthorizedAlways
 
+    fun undecided() = manager.authorizationStatus == kCLAuthorizationStatusNotDetermined
+
     suspend fun request() = withContext(Dispatchers.Main.immediate) {
-        if (manager.authorizationStatus != kCLAuthorizationStatusNotDetermined) return@withContext
+        if (!undecided()) return@withContext
         suspendCancellableCoroutine { continuation ->
             waiting?.cancel()
             waiting = continuation
@@ -87,18 +89,19 @@ object IosLocationTracker : LocationTracker {
         if (!accuracy.isFinite() || accuracy < 0 || latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
             return absent(LocationStatus.UNAVAILABLE)
         }
-        val precise = manager.accuracyAuthorization == CLAccuracyAuthorizationFullAccuracy
+        val fullPermission = manager.accuracyAuthorization == CLAccuracyAuthorizationFullAccuracy
+        val elapsedMs = -fix.timestamp.timeIntervalSinceNow() * 1000
         return LocationClaim(
             latitude = latitude,
             longitude = longitude,
             accuracyM = accuracy,
-            fixAgeMs = (-fix.timestamp.timeIntervalSinceNow() * 1000).toLong().coerceAtLeast(0),
+            fixAgeMs = fixAgeMillis(elapsedMs),
             provider = "core-location",
-            accuracyLevel = if (precise) "full" else "reduced",
-            status = if (precise) LocationStatus.PRECISE else LocationStatus.APPROXIMATE,
+            accuracyLevel = if (fullPermission) "full" else "reduced",
+            status = fixStatus(fullPermission, accuracy),
             isMocked = fix.sourceInformation?.isSimulatedBySoftware == true,
             mockSignal = fix.sourceInformation?.let { if (it.isSimulatedBySoftware) "MOCKED" else "NOT_INDICATED" },
-            fixTimeDevice = NSISO8601DateFormatter().stringFromDate(fix.timestamp),
+            fixTimeDevice = if (elapsedMs.isFinite()) NSISO8601DateFormatter().stringFromDate(fix.timestamp) else null,
         ).validate()
     }
 }

@@ -117,7 +117,12 @@ Normative for the on-device core. Code: `vault.local.db` in `:shared`.
 - `LocationTracker` (shared interface; LocationManager on Android,
   Core Location on iOS) reads only the cached fix — capture never waits
   for GPS. Statuses: precise, approximate, denied, disabled, unavailable.
-  Fixes older than 30 s stay labeled stale; absent stays absent.
+  Reduced permission or a reported horizontal radius over 100 m makes
+  the location approximate. Both platforms keep the permission level and
+  measured radius separate. If the radius is absent, the permission level
+  determines the status and the Report says the radius is unknown.
+  Fixes older than 30 s stay labeled stale. A future fix or a nonfinite
+  elapsed time has unknown age.
   iOS retains its Core Location delegate and requests foreground one-shot
   refreshes when authorized; permission/fix acquisition never blocks capture.
 - EXIF GPS is parsed from JPEG bytes in shared code (`ExifClaim`) and

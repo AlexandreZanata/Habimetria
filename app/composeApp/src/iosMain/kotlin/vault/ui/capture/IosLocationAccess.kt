@@ -2,10 +2,11 @@ package vault.ui.capture
 
 import vault.local.IosLocationTracker
 
-// The shared explanation before the first photo is the only place that
-// may ask the OS for location permission. A refusal still opens the camera.
+// The first photo offers permission. Privacy allows an explicit request
+// later if "Agora não" deferred the OS prompt.
 class IosLocationAccess : LocationAccess {
     override fun isGranted() = IosLocationTracker.isGranted()
+    override fun canRequestAfterDeferral() = IosLocationTracker.undecided()
     override suspend fun request() = IosLocationTracker.request()
     override fun warmUp() = IosLocationTracker.warmUp()
 }

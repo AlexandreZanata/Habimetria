@@ -7,6 +7,17 @@ enum class LocationStatus {
     PRECISE, APPROXIMATE, DENIED, DISABLED, UNAVAILABLE
 }
 
+// Keep permission and measured radius as distinct claims. When a provider
+// omits the radius, retain the permission level and leave accuracyM absent.
+internal fun fixStatus(fullPermission: Boolean, accuracyM: Float?): LocationStatus =
+    if (!fullPermission || (accuracyM != null && accuracyM > 100f)) LocationStatus.APPROXIMATE
+    else LocationStatus.PRECISE
+
+// A clock adjustment can put a cached fix in the future. Check the sign
+// before rounding to milliseconds, even for sub-millisecond differences.
+internal fun fixAgeMillis(elapsedMs: Double): Long? =
+    elapsedMs.takeIf { it.isFinite() && it >= 0 && it < Long.MAX_VALUE.toDouble() }?.toLong()
+
 data class LocationClaim(
     val latitude: Double?,
     val longitude: Double?,

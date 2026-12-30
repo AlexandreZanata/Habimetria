@@ -31,7 +31,8 @@ is taken, saved and shown.
   row cannot be saved, the shot stays on disk and `Tentar salvar de novo`
   files it without another photo.
 - Closing the camera without a photo says nothing. Every other failure says
-  what happened and whether the photo is safe.
+  what happened and whether the photo is safe. An unavailable camera gets
+  the same message on both platforms, independent of how capture opens.
 - `Foto salva neste celular` appears only after the row is committed. It stays
   beside the photo until the next one, never over the pinned button. A photo
   can be undone right after it is taken, while it has no Finding, and deleted
@@ -43,7 +44,9 @@ is taken, saved and shown.
   `Permitir localização` or `Agora não`. Never at launch.
 - Refusing never blocks a photo. The status is recorded as denied, or
   disabled if device location services are off. On iOS, only the affirmative
-  answer requests foreground authorization from Core Location.
+  answer requests foreground authorization from Core Location. After
+  `Agora não`, the user can request it later in `Ajustes > Privacidade`
+  if the OS still has no decision. There is no repeat prompt during capture.
 - A fresh position is requested when the camera opens. Saving never waits for
   it: the last known fix is stored with its age and precision.
 

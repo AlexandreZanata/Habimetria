@@ -53,6 +53,11 @@ class CaptureControllerTest {
     fun clean() = FileSystem.SYSTEM.deleteRecursively(dir, mustExist = false)
 
     @Test
+    fun unavailableCameraDoesNotAssumeAnExternalCameraApp() {
+        assertEquals("A câmera não está disponível neste dispositivo.", captureMessage(CaptureFailure.NO_CAMERA))
+    }
+
+    @Test
     fun aFiledPhotoIsAnnouncedAndCounted() {
         controller.capture(room)
         assertEquals(room, assertIs<CaptureState.Saved>(state).request)
