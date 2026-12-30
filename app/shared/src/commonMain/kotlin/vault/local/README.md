@@ -19,7 +19,7 @@ repository once. [Platform.kt](Platform.kt) supplies IDs and device time.
 - [ReportIssues.kt](ReportIssues.kt): every missing or invalid report field, in form order, in parity with sealing validation.
 - [AuthorProfile.kt](AuthorProfile.kt): device-local author defaults, copied into blank fields of a new draft.
 - [ReportAcknowledgements.kt](ReportAcknowledgements.kt): declarations that fall when the data they declare changes.
-- [ThemePreference.kt](ThemePreference.kt): light, dark or system appearance, readable before the database opens.
+- [ThemePreference.kt](ThemePreference.kt): the session's appearance and saved choice, including interrupted erase recovery.
 - [SealEligibility.kt](SealEligibility.kt): every reason that stops sealing, from rows only or with all originals opened.
 - [SealLimits.kt](SealLimits.kt): photo count and package size limits checked before the terminal seal.
 - [InspectionFinisher.kt](InspectionFinisher.kt): seal, then PDF, as two results that can be retried.

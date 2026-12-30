@@ -37,6 +37,9 @@ and progress meet 3:1; `ColorContrastTest` checks every pair in both
 schemes. The first launch, a full erase and an unreadable preference use
 `Claro` even on a dark device. An explicit `Ajustes > Aparência` choice
 survives restarts. Only `Sistema` follows changes in the device appearance.
+If an erase was interrupted, startup uses `Claro` while checking the database.
+It restores the saved appearance before showing the first screen if the
+deletion never committed.
 
 ## Typography
 
