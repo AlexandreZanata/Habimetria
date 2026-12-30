@@ -3,18 +3,46 @@
 package vault.local
 
 import kotlinx.cinterop.*
+import okio.FileSystem
+import okio.Path.Companion.toPath
 import platform.CoreFoundation.*
-import platform.Foundation.CFBridgingRetain
 import platform.Foundation.CFBridgingRelease
+import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSNumber
+import platform.Foundation.NSUUID
 import platform.Security.*
 import kotlin.native.ref.createCleaner
 
-actual fun platformSigner(filesDir: String): InstallationSigner = IosInstallationSigner()
+private val installationLock = blockingLock()
+
+actual fun platformSigner(filesDir: String): InstallationSigner =
+    installationLock.hold { IosInstallationSigner(installationTag(filesDir)) }
 
 private const val KEY_TAG = "vault-seal-1"
 
-class IosInstallationSigner : InstallationSigner {
+// A Keychain item can survive an uninstall. Keep only its non-secret
+// lookup tag in the backup-excluded app root, outside the erasable vault.
+private fun installationTag(filesDir: String): String {
+    val fs = FileSystem.SYSTEM
+    val root = filesDir.toPath()
+    val marker = root / "seal-installation"
+    if (fs.exists(marker)) {
+        require(fs.metadata(marker).size in 1L..64L) { "invalid seal installation" }
+        return fs.read(marker) { readUtf8() }.also {
+            require(it == KEY_TAG || it.matches(Regex("$KEY_TAG-[A-Fa-f0-9-]{36}"))) { "invalid seal installation" }
+        }
+    }
+    fs.createDirectories(root)
+    // Earlier builds kept a fixed tag. Preserve it only with local keys.
+    val legacy = fs.listOrNull(root / "vault" / "public_keys").orEmpty().any { it.name.endsWith(".hex") }
+    val tag = if (legacy) KEY_TAG else "$KEY_TAG-${NSUUID.UUID().UUIDString}"
+    val tmp = root / "seal-installation.tmp"
+    fs.write(tmp) { writeUtf8(tag) }
+    fs.atomicMove(tmp, marker)
+    return tag
+}
+
+private class IosInstallationSigner(private val keyTag: String) : InstallationSigner {
     private val privateKey = findKey() ?: createKey(enclave = true) ?: createKey(enclave = false)
         ?: throw LocalStoreException("installation key creation failed")
 
@@ -71,7 +99,7 @@ class IosInstallationSigner : InstallationSigner {
     }
 
     private fun findKey(): SecKeyRef? = memScoped {
-        val tag = KEY_TAG.encodeToByteArray().toCFData()
+        val tag = keyTag.encodeToByteArray().toCFData()
         try {
             val query = cfDictionary(
                 kSecClass to kSecClassKey,
@@ -105,7 +133,7 @@ class IosInstallationSigner : InstallationSigner {
             kCFAllocatorDefault, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
             kSecAccessControlPrivateKeyUsage, null,
         ) ?: return null else null
-        val tag = KEY_TAG.encodeToByteArray().toCFData()
+        val tag = keyTag.encodeToByteArray().toCFData()
         val keySize = requireNotNull(CFBridgingRetain(NSNumber(int = 256)))
         try {
             val privateAttrs = cfDictionary(

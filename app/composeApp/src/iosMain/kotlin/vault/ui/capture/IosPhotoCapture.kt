@@ -1,83 +1,41 @@
 package vault.ui.capture
 
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.refTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import platform.AVFoundation.AVCapturePhoto
-import platform.AVFoundation.AVCapturePhotoCaptureDelegateProtocol
-import platform.AVFoundation.AVCapturePhotoOutput
-import platform.AVFoundation.AVCapturePhotoSettings
-import platform.AVFoundation.fileDataRepresentation
-import platform.Foundation.NSData
-import platform.Foundation.NSError
-import platform.darwin.NSObject
-import platform.posix.memcpy
+import okio.FileSystem
+import okio.Path.Companion.toPath
 import kotlin.coroutines.resume
 
-// AVFoundation capture: exact JPEG bytes from the photo output, no
-// re-encoding. Never blocks waiting for hardware; every failure maps to
-// an explicit CaptureFailure the UI can explain.
-class IosPhotoCapture : PhotoCapture {
-
-    // The shot is taken inside this process, so targetPath is not needed.
-    override suspend fun capture(targetPath: String): CaptureResult {
-        if (!IosCameraSession.isAuthorized()) {
-            if (IosCameraSession.needsRequest()) {
-                val granted = requestAccess()
-                if (!granted) return CaptureResult.Failure(CaptureFailure.PERMISSION_DENIED)
-            } else {
-                return CaptureResult.Failure(CaptureFailure.PERMISSION_DENIED)
-            }
-        }
-        val ready = withContext(Dispatchers.IO) {
-            IosCameraSession.ensureConfigured()
-        }
-        if (!ready) return CaptureResult.Failure(CaptureFailure.NO_CAMERA)
-        return withContext(Dispatchers.IO) {
-            IosCameraSession.startIfNeeded()
-            IosCameraSession.applyOrientation()
-            takePhoto()
-        }
-    }
-
-    private suspend fun requestAccess(): Boolean = suspendCancellableCoroutine { cont ->
-        requestCameraAccess { granted ->
-            if (cont.isActive) cont.resume(granted)
-        }
-    }
-
-    private suspend fun takePhoto(): CaptureResult = suspendCancellableCoroutine { cont ->
-        val settings = AVCapturePhotoSettings.photoSettings()
-        val delegate = object : NSObject(), AVCapturePhotoCaptureDelegateProtocol {
-            override fun captureOutput(
-                output: AVCapturePhotoOutput,
-                didFinishProcessingPhoto: AVCapturePhoto,
-                error: NSError?,
-            ) {
-                if (error != null || !cont.isActive) {
-                    if (cont.isActive) cont.resume(CaptureResult.Failure(CaptureFailure.FAILED))
-                    return
-                }
-                val bytes = didFinishProcessingPhoto.fileDataRepresentation()?.toByteArray()
-                if (bytes == null || bytes.isEmpty()) {
-                    cont.resume(CaptureResult.Failure(CaptureFailure.FAILED))
-                } else {
-                    cont.resume(CaptureResult.Photo(bytes))
-                }
-            }
-        }
-        IosCameraSession.photoOutput.capturePhotoWithSettings(settings, delegate)
-    }
+// Swift owns the UIKit presentation and AVFoundation. The only bytes
+// accepted by the shared capture flow are the pending, atomic JPEG file.
+interface IosCamera {
+    fun present(targetPath: String, reply: IosCameraReply)
 }
 
-@OptIn(ExperimentalForeignApi::class)
-private fun NSData.toByteArray(): ByteArray {
-    val size = length.toInt()
-    if (size <= 0) return ByteArray(0)
-    val out = ByteArray(size)
-    memcpy(out.refTo(0), bytes, length)
-    return out
+class IosCameraReply internal constructor(private val finish: (CaptureFailure?) -> Unit) {
+    fun saved() = finish(null)
+    fun cancelled() = finish(CaptureFailure.CANCELLED)
+    fun denied() = finish(CaptureFailure.PERMISSION_DENIED)
+    fun unavailable() = finish(CaptureFailure.NO_CAMERA)
+    fun failed() = finish(CaptureFailure.FAILED)
+}
+
+class IosPhotoCapture(private val camera: IosCamera) : PhotoCapture {
+    override suspend fun capture(targetPath: String): CaptureResult {
+        val failure = withContext(Dispatchers.Main.immediate) {
+            suspendCancellableCoroutine<CaptureFailure?> { continuation ->
+                camera.present(targetPath, IosCameraReply {
+                    if (continuation.isActive) continuation.resume(it)
+                })
+            }
+        }
+        if (failure != null) return CaptureResult.Failure(failure)
+        return withContext(Dispatchers.IO) {
+            val bytes = FileSystem.SYSTEM.read(targetPath.toPath()) { readByteArray() }
+            if (bytes.isEmpty()) CaptureResult.Failure(CaptureFailure.FAILED)
+            else CaptureResult.Photo(bytes)
+        }
+    }
 }

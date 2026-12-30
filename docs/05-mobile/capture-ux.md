@@ -15,8 +15,12 @@ is taken, saved and shown.
 
 ## Taking a photo
 
-- `Fotografar` opens the system camera. There is no embedded preview and no
-  camera permission.
+- On Android, `Fotografar` opens the system camera without a camera permission.
+  On iOS the [native camera](../../app/iosApp/CameraViewController.swift)
+  requests camera access on demand and shows a full-screen AVFoundation
+  viewfinder with touch focus, flash where available, shutter and cancel.
+  The camera writes its original JPEG atomically into pending storage.
+  Neither platform puts Evidence in the public photo library.
 - Before the camera opens, the app writes what the photo is for (Inspection,
   Room, category) and gives the camera a private file. If Android closes the
   app meanwhile, the next start files the photo where it belongs and says
@@ -37,7 +41,9 @@ is taken, saved and shown.
 
 - Asked once, before the first photo, with its reason on screen:
   `Permitir localização` or `Agora não`. Never at launch.
-- Refusing never blocks a photo; the status is recorded as denied.
+- Refusing never blocks a photo. The status is recorded as denied, or
+  disabled if device location services are off. On iOS, only the affirmative
+  answer requests foreground authorization from Core Location.
 - A fresh position is requested when the camera opens. Saving never waits for
   it: the last known fix is stored with its age and precision.
 

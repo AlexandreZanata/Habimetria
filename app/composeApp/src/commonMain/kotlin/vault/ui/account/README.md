@@ -5,7 +5,7 @@ Protocol: [google_sign_in.md](../../../../../../../../docs/03-architecture/googl
 and [account_deletion.md](../../../../../../../../docs/03-architecture/account_deletion.md).
 
 `Ajustes` > `Conta do Habimetria`. It only identifies the person: no Inspection
-goes through here. Null in builds without it and on iOS.
+goes through here. Null in builds without the account configuration.
 
 State, which lives as long as the process:
 

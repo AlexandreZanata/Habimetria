@@ -36,12 +36,11 @@ class AppContainer(
     val versionName: String,
     // Null until the page is published; the entry in Privacidade is hidden.
     val privacyPolicyUrl: String? = null,
-    // Null on iOS and in builds without the account.
+    // Null in builds without the account.
     val account: OptionalAccount? = null,
-    // Null only on iOS, which never had an account to leave.
+    // Kept even in builds that can no longer sign in.
     val accountTraces: AccountTraces? = null,
-    // Null where it is not offered: iOS, phones without Google services and
-    // builds with the feature off.
+    // Null on unsupported devices or when Drive is disabled.
     val drive: DriveExport? = null,
 ) {
     val navigator = VaultNavigator()

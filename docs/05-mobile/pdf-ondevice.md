@@ -60,7 +60,8 @@ no silent truncation, guessed photo aspect or emergency unnumbered pages.
 A logical outline carries physical page references; current Android/iOS
 writers do not embed native bookmarks. Native adapters render exact positions and final page/total values.
 Android uses PdfDocument; iOS uses UIKit PDF, CoreText and ImageIO. iOS closes
-its PDF context before consuming final bytes. Bytes may differ by platform.
+its PDF context before consuming final bytes. It loads and sizes the prepared
+JPEGs before entering UIKit's thread-local drawing context. Bytes may differ by platform.
 Manual display rotation (DRAFT-only quarter turns) is frozen in Manifest v5;
 originals stay immutable and derivatives are regenerated from verified bytes.
 
@@ -143,7 +144,8 @@ without photographic compression (about 3 MiB for a real 1600 px photo), so
 the Android adapter draws a placeholder and `embedPdfPhotos` writes the
 prepared JPEG bytes in its place, with no second lossy pass. An unrecognized
 writer output falls back to drawing the photos. When the prepared photos
-exceed 44 MiB together, their printed copies shrink in steps down to 960 px
+exceed 44 MiB together, the [shared photo budget](../../app/composeApp/src/commonMain/kotlin/vault/pdf/PdfPhotoBudget.kt)
+shrinks their printed copies on Android and iOS in steps down to 960 px
 (about 200 dpi at standard height); originals never change.
 Measured on an Android 16 emulator: 25 camera-like photos, 49 pages, 2.4 MiB. Work runs off the UI thread with progress,
 cancel and retry. Total native PDF memory can grow with retained pages;

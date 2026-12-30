@@ -47,6 +47,10 @@ Normative for the on-device core. Code: `vault.local.db` in `:shared`.
 - Signatures: ECDSA P-256/SHA-256, raw 64-byte R||S wire format,
   uncompressed 65-byte public keys, keyId = SHA-256 hex. Keystore /
   Secure Enclave when present, labeled software keys otherwise.
+  On iOS a random lookup tag in the backup-excluded app root links the
+  Keychain item to this installation. Erasing Inspections keeps that key.
+  A fresh install has no tag and starts with a different key. Earlier
+  installations with retained public keys continue to use their old tag.
 - `sealedAtDevice` is a device claim. Post-seal changes use
   Occurrence/Addendum (later phase), never reopening.
 
