@@ -16,6 +16,12 @@ local.properties
 *.apks
 mapping.txt
 *.hprof
+*.ipa
+*.xcarchive/
+*.mobileprovision
+xcuserdata/
+DerivedData/
+app/iosApp/Local.xcconfig
 audit-pack-*.txt
 __pycache__/
 # Publisher data of the public pages, see store/site/README.md.

@@ -3,18 +3,18 @@ package vault.drive
 import kotlin.random.Random
 
 private const val FIRST_WAIT_MS = 1_000L
+private const val WAITS = 3
 
 // Makes requests on behalf of one sending, with one token in memory only.
 // Waits in here are few and short: beyond them the system runs it later.
 internal class DriveCalls(
     private val access: DriveAccess,
     private val pause: suspend (Long) -> Unit,
-    private val waits: Int = 3,
-    private var token: String? = null,
-    private val account: () -> String? = { null },
+    private val account: () -> String?,
     // Looks at each new token before it is used, and throws to refuse it.
-    private val accept: suspend (token: String) -> Unit = {},
+    private val accept: suspend (token: String) -> Unit,
 ) {
+    private var token: String? = null
     private var accepted: String? = null
 
     suspend fun <T> make(request: suspend (token: String) -> T): T {
@@ -35,7 +35,7 @@ internal class DriveCalls(
                         if (renewed) throw e
                         renewed = true
                     }
-                    e.fault.passes && waited < waits -> pause((FIRST_WAIT_MS shl waited++) + Random.nextLong(FIRST_WAIT_MS))
+                    e.fault.passes && waited < WAITS -> pause((FIRST_WAIT_MS shl waited++) + Random.nextLong(FIRST_WAIT_MS))
                     else -> throw e
                 }
             }

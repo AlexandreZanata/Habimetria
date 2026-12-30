@@ -90,6 +90,7 @@ class DriveQueueTest {
         val run = whileSending(f) {
             f.drive.disconnect()
             f.google.account = "bia@example.test"
+            f.google.permissionId = "user-2"
             f.drive.connect()
         }
         assertEquals(DriveRun.DONE, run.await())
@@ -103,11 +104,12 @@ class DriveQueueTest {
     @Test fun reconnectingWithAnotherAccountAsksAgain() = driveTest { f ->
         f.save(DriveContents.PDF)
         f.google.account = "bia@example.test"
+        f.google.permissionId = "user-2"
         assertEquals(DriveRun.STOPPED, f.drive.run(), "the phone answered for somebody else")
         assertEquals(emptyList(), f.google.items.keys.toList())
         f.drive.connect()
         assertEquals("bia@example.test", f.drive.settings.value.account)
-        assertEquals(DriveCopy.Stopped(DriveContents.PDF, DriveProblem.RECONNECT), f.copy())
+        assertEquals(DriveCopy.Stopped(DriveContents.PDF, DriveProblem.RECONNECT, needsConfirmation = true), f.copy())
         f.drive.retry(f.inspectionId, f.report.id)
         assertEquals(DriveRun.DONE, f.drive.run())
     }
@@ -117,6 +119,7 @@ class DriveQueueTest {
             if (call.kind == CallKind.START && f.google.sent().size == 2) {
                 f.google.acceptsToken = { it != "secret-token-0" }
                 f.google.account = "bia@example.test"
+                f.google.permissionId = "user-2"
             }
             null
         }

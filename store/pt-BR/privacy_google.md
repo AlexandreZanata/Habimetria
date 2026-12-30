@@ -57,9 +57,9 @@ conexão é separada da conta do Habimetria e pode usar outra Conta do Google.
 
 - **O que o app acessa:** só as pastas e os arquivos que ele mesmo cria no seu
   Google Drive. A permissão do Google para isso se chama `drive.file`. O app
-  não vê os seus outros arquivos. Ele também lê o e-mail da conta, para
-  mostrar em `Ajustes` qual conta está conectada, para enviar os arquivos só
-  para ela e para desconectá-la.
+  não vê os seus outros arquivos. Ele lê o identificador da conta no Drive
+  para enviar os arquivos apenas a ela. Quando o Google informa o e-mail,
+  o app usa esse endereço para mostrar a conta conectada em `Ajustes`.
 - **Para que usa:** para criar as pastas, enviar os arquivos, conferir se
   chegaram inteiros e abrir a pasta quando você pedir. Não usamos esses dados
   para anúncios, não os vendemos e não treinamos inteligência artificial com
@@ -77,8 +77,10 @@ conexão é separada da conta do Habimetria e pode usar outra Conta do Google.
   esta conexão não nos informa o e-mail. O app não compartilha a pasta com
   ninguém.
 - **O que fica no celular:** os dados da conexão citados acima, na área
-  privada do app. O app não recebe a sua senha do Google e não grava a
-  autorização de acesso: ela é pedida ao Google a cada envio.
+  privada do app. O app não recebe a sua senha do Google. No Android, pede
+  a autorização ao Google a cada envio. No iPhone e iPad, guarda nas Chaves
+  do aparelho uma credencial para renovar o acesso enquanto houver conexão
+  com o Drive. Desconectar remove essa credencial do aparelho.
 - **Como desconectar:** em `Ajustes`, abra `Google Drive` e toque em
   `Desconectar`. O que não foi enviado é cancelado e a permissão é devolvida
   ao Google. Você também pode retirar a permissão na sua Conta do Google, em
@@ -109,3 +111,10 @@ do Google. Podemos ver relatórios de falhas e estatísticas que a loja nos
 mostra; eles não contêm as suas vistorias. Para entrar com o Google e para
 pedir a permissão do Google Drive, o app usa o Google Play Services do seu
 celular.
+
+## iPhone e iPad
+
+Quando disponíveis, a entrada com o Google e a autorização do Google Drive
+usam janelas separadas do navegador do sistema. A conta escolhida para
+um serviço pode ser diferente da conta escolhida para o outro. O app
+guarda as credenciais de acesso nas Chaves do aparelho.

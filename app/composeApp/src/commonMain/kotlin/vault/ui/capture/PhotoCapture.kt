@@ -18,6 +18,6 @@ interface PhotoCapture {
 fun captureMessage(reason: CaptureFailure): String? = when (reason) {
     CaptureFailure.CANCELLED -> null
     CaptureFailure.PERMISSION_DENIED -> "Permita o uso da câmera nos ajustes do celular para fotografar."
-    CaptureFailure.NO_CAMERA -> "Nenhum aplicativo de câmera foi encontrado neste celular."
+    CaptureFailure.NO_CAMERA -> "A câmera não está disponível neste dispositivo."
     CaptureFailure.FAILED -> "A foto não foi salva. Tente de novo."
 }

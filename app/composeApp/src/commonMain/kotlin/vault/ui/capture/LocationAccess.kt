@@ -7,6 +7,9 @@ import okio.Path.Companion.toPath
 interface LocationAccess {
     fun isGranted(): Boolean
 
+    // iOS only exposes a Settings toggle after the first OS permission request.
+    fun canRequestAfterDeferral(): Boolean = false
+
     suspend fun request()
 
     // Asks the platform for a fresh fix without waiting for it.

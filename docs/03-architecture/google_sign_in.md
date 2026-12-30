@@ -8,9 +8,10 @@ Erasing: [account deletion](account_deletion.md).
 
 ## Flow
 
-1. The app makes 32 random bytes and asks Android's Credential Manager for a
-   Google ID token, giving Google the digest of those bytes. Only the basic
-   identity is asked: no Drive scope and no access token.
+1. The app makes 32 random bytes and asks for a Google ID token through
+   Android's Credential Manager or the iOS system authentication sheet, giving
+   Google the digest of those bytes. Only basic identity scopes are requested.
+   The account never uses Google access tokens or requests Drive permission.
 2. The app sends the ID token, the bytes and the device metadata to the server,
    once. The token is never stored or logged on either side. A lost answer means
    starting again from step 1.
@@ -97,7 +98,21 @@ is the source of a request. From any other peer the header is ignored. The proxy
 overwrites it with the address it verified, never with one sent by the client. An
 IPv6 source counts by its `/64`.
 
-## App
+## iOS
+
+- [The system browser](../../app/composeApp/src/iosMain/kotlin/vault/google/README.md)
+  opens only on a tap. Each interaction requests an ephemeral session and a fresh
+  account selection. The app keeps no Google account choice to forget on logout.
+- The [authorization request](../../app/shared/src/commonMain/kotlin/vault/google/README.md)
+  uses a random state, PKCE S256 and the reversed iOS client scheme. The
+  [Web client audience](https://developers.google.com/identity/sign-in/ios/reference/Classes/GIDConfiguration)
+  is sent in both the authorization and code exchange requests. A wrong audience
+  or nonce stops the entry locally. All server checks above still apply.
+- Only the Habimetria session is saved for this account, in a device-only
+  Keychain item accessible while unlocked. The independent Google Drive grant
+  can belong to a different person and survives an account logout or deletion.
+
+## Android
 
 - The Google button uses `GetSignInWithGoogleOption`, alone in its request.
 - The entry runs in the scope of the process, so rotating the phone neither
@@ -105,6 +120,9 @@ IPv6 source counts by its `/64`.
 - `Sair da conta`, `Excluir conta` and the full erase also call
   `clearCredentialState`. They never call `revokeAccess`: Google would end the Drive
   permission of the same account too.
+
+## Both platforms
+
 - Before spending the refresh secret the app asks `ping`, which answers `200` only
   while the database answers too. With anything else the saved session stays untouched:
   the screen says there is no internet when nothing answered, and that the service did

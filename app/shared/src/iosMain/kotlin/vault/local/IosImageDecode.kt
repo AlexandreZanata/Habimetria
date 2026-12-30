@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
+
 package vault.local
 
 import kotlinx.cinterop.*
@@ -6,30 +8,28 @@ import platform.CoreGraphics.*
 import platform.Foundation.*
 import platform.ImageIO.*
 
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+// A retained CFData keeps the encoded bytes alive even if ImageIO defers
+// decoding until the first draw, after Kotlin's pin has been released.
 fun iosImageThumbnail(bytes: ByteArray, maxEdge: Int): CGImageRef {
-    require(bytes.isNotEmpty())
-    return bytes.usePinned { pinned ->
-        val provider = CGDataProviderCreateWithData(null, pinned.addressOf(0), bytes.size.convert(), null)
-            ?: error("image provider failed")
+    require(maxEdge > 0)
+    val data = bytes.toCFData()
+    try {
+        val source = CGImageSourceCreateWithData(data, null) ?: error("undecodable photo")
         try {
-            val source = CGImageSourceCreateWithDataProvider(provider, null) ?: error("undecodable photo")
+            val options = NSMutableDictionary().apply {
+                setValue(NSNumber(int = maxEdge), forKey = cfKey(kCGImageSourceThumbnailMaxPixelSize))
+                setValue(NSNumber(bool = true), forKey = cfKey(kCGImageSourceCreateThumbnailFromImageAlways))
+                setValue(NSNumber(bool = true), forKey = cfKey(kCGImageSourceCreateThumbnailWithTransform))
+                setValue(NSNumber(bool = true), forKey = cfKey(kCGImageSourceShouldCacheImmediately))
+            }
+            val cfOptions = requireNotNull(CFBridgingRetain(options))
             try {
-                val options = NSMutableDictionary().apply {
-                    setValue(NSNumber(int = maxEdge), forKey = cfKey(kCGImageSourceThumbnailMaxPixelSize))
-                    setValue(NSNumber(bool = true), forKey = cfKey(kCGImageSourceCreateThumbnailFromImageAlways))
-                    setValue(NSNumber(bool = true), forKey = cfKey(kCGImageSourceCreateThumbnailWithTransform))
-                    setValue(NSNumber(bool = true), forKey = cfKey(kCGImageSourceShouldCacheImmediately))
-                }
-                val cfOptions = CFBridgingRetain(options)
-                try {
-                    CGImageSourceCreateThumbnailAtIndex(source, 0u, cfOptions?.reinterpret())
-                        ?: error("undecodable photo thumbnail")
-                } finally { cfOptions?.let { CFRelease(it) } }
-            } finally { CFRelease(source) }
-        } finally { CGDataProviderRelease(provider) }
-    }
+                return CGImageSourceCreateThumbnailAtIndex(source, 0u, cfOptions.reinterpret())
+                    ?: error("undecodable photo thumbnail")
+            } finally { CFRelease(cfOptions) }
+        } finally { CFRelease(source) }
+    } finally { CFRelease(data) }
 }
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+
 private fun cfKey(key: CFStringRef?): String = CFBridgingRelease(CFRetain(key)) as? String
     ?: error("missing ImageIO option key")

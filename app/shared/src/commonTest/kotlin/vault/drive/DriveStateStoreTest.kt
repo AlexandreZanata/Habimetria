@@ -2,6 +2,7 @@ package vault.drive
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.serialization.json.Json
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
@@ -128,6 +129,42 @@ class DriveStateStoreTest {
             f.google.onCall = { if (it.kind == CallKind.START) FakeRefusal(403, "storageQuotaExceeded") else null }
             disk.full = false
             assertEquals(DriveRun.STOPPED, f.drive.run())
+        }
+    }
+
+    @Test fun anInterruptedSwitchCannotMoveAQueueToTheNewAccount() {
+        val disk = FullDisk()
+        driveTest(disk) { f ->
+            f.drive.disconnect()
+            f.google.account = null
+            f.drive.connect()
+            f.save()
+            f.google.permissionId = "user-2"
+            disk.full = true
+            assertFailsWith<IOException> { f.drive.connect() }
+            disk.full = false
+            f.restart()
+            assertEquals(DriveRun.STOPPED, f.drive.run())
+            assertEquals(emptyList(), f.google.tree())
+        }
+    }
+
+    @Test fun aLegacyQueueNeedsAnIdentifiableOwner() = driveTest { f ->
+        f.save(DriveContents.PDF)
+        val saved = f.fs.read(f.stateFile) { readUtf8() }
+        val legacy = Json.decodeFromString(DriveState.serializer(), saved).copy(permissionId = null)
+        for (email in listOf(null, legacy.account)) {
+            f.fs.write(f.stateFile) {
+                writeUtf8(Json.encodeToString(DriveState.serializer(), legacy.copy(account = email)))
+            }
+            f.restart()
+            if (email == null) {
+                assertEquals(DriveRun.STOPPED, f.drive.run())
+                assertEquals(emptyList(), f.google.tree())
+            } else {
+                assertEquals(DriveRun.DONE, f.drive.run())
+                assertIs<DriveCopy.Saved>(f.copy())
+            }
         }
     }
 }

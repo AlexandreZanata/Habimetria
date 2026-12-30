@@ -3,6 +3,10 @@ package vault.ui.drive
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import vault.drive.DriveConnection
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,5 +81,28 @@ class DriveRequestsTest {
         // Asking again cannot help here; sharing the PDF does.
         assertEquals(ConnectAction.WITHOUT_DRIVE, notEnabled.action)
         assertTrue("ainda não está habilitada para o Google Drive" in notEnabled.text!! && "Compartilhar o PDF" in notEnabled.text)
+    }
+
+    @Test
+    fun erasingWaitsForEveryConsentAndBlocksNewOnes() {
+        val finishing = CompletableDeferred<Unit>()
+        val drive = FakeDriveExport()
+        DriveRequests.start(scope, "superseded") {
+            try { awaitCancellation() } finally { withContext(NonCancellable) { finishing.await() } }
+        }
+        DriveRequests.start(scope, "latest", drive::connect)
+        val erase = scope.launch {
+            DriveRequests.whileErasing {
+                DriveRequests.start(scope, "during", drive::connect)
+                drive.disconnect()
+            }
+        }
+        assertEquals(listOf("connect"), drive.calls)
+        finishing.complete(Unit)
+        drive.google.complete(DriveConnection.CONNECTED)
+        assertTrue(erase.isCompleted)
+        assertEquals(listOf("connect", "disconnect"), drive.calls)
+        assertNull(state)
+        assertEquals(false, drive.settings.value.connected)
     }
 }

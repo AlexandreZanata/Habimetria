@@ -51,7 +51,7 @@ class PhotoIntake(
     // a SEALED inspection is kept on disk and reported.
     suspend fun recover(): List<RecoveredPhoto> = pending.list().mapNotNull { capture ->
         val bytes = pending.readPhoto(capture.photoId)
-        if (bytes == null || !isCompleteJpeg(bytes) || !ownerExists(capture)) {
+        if (bytes == null || !ownerExists(capture)) {
             pending.finish(capture.photoId)
             return@mapNotNull null
         }

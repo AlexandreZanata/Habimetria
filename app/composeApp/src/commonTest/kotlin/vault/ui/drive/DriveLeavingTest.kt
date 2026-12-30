@@ -53,4 +53,15 @@ class DriveLeavingTest {
         DriveLeaving.start(scope, FakeDriveExport(connected = true))
         assertEquals(DriveLeave.TOLD, state)
     }
+
+    @Test
+    fun disconnectingCancelsAnOpenReconnection() {
+        val drive = FakeDriveExport(connected = true)
+        DriveRequests.start(scope, "reconnect") { DriveLeaving.connectAfter(drive) }
+        DriveLeaving.start(scope, drive)
+        drive.google.complete(DriveConnection.CONNECTED)
+        assertEquals(DriveLeave.TOLD, state)
+        assertNull(DriveRequests.state.value)
+        assertFalse(drive.settings.value.connected)
+    }
 }

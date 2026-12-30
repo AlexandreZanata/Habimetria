@@ -29,3 +29,21 @@ internal fun drawIosPdfImage(context: CGContextRef, image: CGImageRef, rect: Pdf
         CGContextDrawImage(context, CGRectMake(0.0, 0.0, rect.w, rect.h), image)
     } finally { CGContextRestoreGState(context) }
 }
+
+// ReportSources already normalized EXIF and applied the frozen display
+// rotation. Preserve that JPEG as the PDF image source, with no second
+// decode/rotation or recompression in application code.
+@OptIn(ExperimentalForeignApi::class)
+internal fun iosPdfPhoto(bytes: ByteArray): CGImageRef {
+    require(bytes.isNotEmpty())
+    val data = bytes.usePinned {
+        CFDataCreate(kCFAllocatorDefault, it.addressOf(0).reinterpret(), bytes.size.convert())
+    } ?: error("PDF image data unavailable")
+    try {
+        val provider = CGDataProviderCreateWithCFData(data) ?: error("PDF image provider unavailable")
+        try {
+            return CGImageCreateWithJPEGDataProvider(provider, null, true, CGColorRenderingIntent.kCGRenderingIntentDefault)
+                ?: error("invalid JPEG")
+        } finally { CGDataProviderRelease(provider) }
+    } finally { CFRelease(data) }
+}

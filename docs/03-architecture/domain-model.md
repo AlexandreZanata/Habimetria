@@ -81,7 +81,7 @@ bind each statement to the exact Report ID, PDF and Manifest digests.
 They are Report package attachments, not new Inspection states and not
 edits to the frozen Inspection/PDF/receipt. Sharing alone creates none.
 Installation statements do not prove another party participated.
-Optional Android/JVM A1 certificate signatures cover the declaration bytes;
+Optional Android, JVM and iOS A1 certificate signatures cover the declaration bytes;
 certificate subject, signature validity, fingerprint trust, revocation and
 trusted time remain separate. Included certificates are UNKNOWN by default.
 See [authorship contract](../05-mobile/report_authorship_contract.md).

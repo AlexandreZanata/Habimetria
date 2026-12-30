@@ -39,10 +39,11 @@ internal class DriveDelivery(
     // The phone may hold permissions of several accounts, and a token that
     // ends halfway may be followed by one of another account.
     private suspend fun checkAccount(token: String) {
-        val account = api.account(token) ?: return
-        val known = store.state.value.account
-        if (known == null) record { it.copy(account = account) }
-        else if (!known.equals(account, ignoreCase = true)) throw DriveException(DriveFault.OTHER_ACCOUNT)
+        val user = api.account(token)
+        record { state ->
+            if (!state.belongsTo(user)) throw DriveException(DriveFault.OTHER_ACCOUNT)
+            state.copy(account = user.email ?: state.account, permissionId = user.permissionId)
+        }
     }
 
     private suspend fun sendAll() {
@@ -64,7 +65,8 @@ internal class DriveDelivery(
     // replaced it in the Drive.
     private suspend fun isStillThere(file: PlannedFile, id: String): Boolean {
         val there = readOrNull(id)
-        val same = there != null && !there.trashed && there.sha256Checksum?.equals(file.sha256, ignoreCase = true) != false
+        if (there != null && !there.trashed && !there.isInformed) throw DriveException(DriveFault.PASSING)
+        val same = there != null && !there.trashed && there.matches(id, sources.checked(report, file))
         if (!same) giveUp(file)
         return same
     }

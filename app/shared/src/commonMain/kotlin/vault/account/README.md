@@ -20,8 +20,8 @@ Contracts: [Google sign-in](../../../../../../../docs/03-architecture/google_sig
 - `AccountDeletion.kt`: deletion with a mark saved before asking, and what a refused
   [renewal](../../../../../../../docs/03-architecture/account_deletion.md#in-the-app)
   says about the account. No other route is believed while the mark is set.
-- `GoogleEntry.kt`: port to Google's screen and its possible answers. The only
-  implementation is Android's.
+- `GoogleEntry.kt`: port to Google's screen and its possible answers.
+  Android uses Credential Manager. [iOS](../google/README.md) uses the system browser.
 - `GoogleNonce.kt`: the random bytes of one entry, as our server and Google get them.
 - `DeviceIdentity.kt`: random non-secret id of the phone, reused by later entries,
   and the cleaning of its label.

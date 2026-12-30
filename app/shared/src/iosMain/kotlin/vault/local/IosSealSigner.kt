@@ -1,85 +1,59 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
 package vault.local
 
-import kotlinx.cinterop.ByteVar
-import kotlinx.cinterop.CPointer
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.alloc
-import kotlinx.cinterop.allocArrayOf
-import kotlinx.cinterop.convert
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.reinterpret
-import kotlinx.cinterop.usePinned
-import kotlinx.cinterop.value
-import platform.CoreFoundation.CFDataCreate
-import platform.CoreFoundation.CFDataGetBytePtr
-import platform.CoreFoundation.CFDataGetLength
-import platform.CoreFoundation.CFDataRef
-import platform.CoreFoundation.CFDictionaryCreate
-import platform.CoreFoundation.CFDictionaryRef
-import platform.CoreFoundation.CFErrorRefVar
-import platform.CoreFoundation.CFRelease
-import platform.CoreFoundation.CFTypeRefVar
-import platform.CoreFoundation.kCFAllocatorDefault
-import platform.CoreFoundation.kCFBooleanTrue
-import platform.CoreFoundation.kCFNumberIntType
-import platform.CoreFoundation.CFNumberCreate
-import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
-import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import kotlinx.cinterop.*
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import platform.CoreFoundation.*
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
-import platform.Foundation.NSData
-import platform.Foundation.NSError
 import platform.Foundation.NSNumber
-import platform.Security.SecAccessControlCreateWithFlags
-import platform.Security.SecItemCopyMatching
-import platform.Security.SecKeyCopyExternalRepresentation
-import platform.Security.SecKeyCopyPublicKey
-import platform.Security.SecKeyCreateRandomKey
-import platform.Security.SecKeyCreateSignature
-import platform.Security.SecKeyCreateWithData
-import platform.Security.SecKeyRef
-import platform.Security.SecKeyVerifySignature
-import platform.Security.errSecItemNotFound
-import platform.Security.errSecSuccess
-import platform.Security.kSecAccessControlPrivateKeyUsage
-import platform.Security.kSecAttrAccessControl
-import platform.Security.kSecAttrAccessible
-import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-import platform.Security.kSecAttrApplicationTag
-import platform.Security.kSecAttrIsPermanent
-import platform.Security.kSecAttrKeySizeInBits
-import platform.Security.kSecAttrKeyType
-import platform.Security.kSecAttrKeyTypeECSECPrimeRandom
-import platform.Security.kSecAttrTokenID
-import platform.Security.kSecAttrTokenIDSecureEnclave
-import platform.Security.kSecClass
-import platform.Security.kSecClassKey
-import platform.Security.kSecKeyAlgorithmECDSASignatureMessageX962SHA256
-import platform.Security.kSecMatchLimit
-import platform.Security.kSecMatchLimitOne
-import platform.Security.kSecPrivateKeyAttrs
-import platform.Security.kSecReturnRef
-import platform.posix.int32_tVar
-import platform.posix.memcpy
+import platform.Foundation.NSUUID
+import platform.Security.*
+import kotlin.native.ref.createCleaner
 
-// Keychain installation key: Secure Enclave when the device offers it,
-// software keychain otherwise (validation-only, labeled as such). The
-// private key never leaves the store; only raw R||S signatures cross.
-actual fun platformSigner(filesDir: String): InstallationSigner = IosInstallationSigner()
+private val installationLock = blockingLock()
+
+actual fun platformSigner(filesDir: String): InstallationSigner =
+    installationLock.hold { IosInstallationSigner(installationTag(filesDir)) }
 
 private const val KEY_TAG = "vault-seal-1"
 
-@OptIn(ExperimentalForeignApi::class)
-class IosInstallationSigner : InstallationSigner {
-    private var enclave = false
-    private val privateKey: SecKeyRef = findKey() ?: createKey()
+// A Keychain item can survive an uninstall. Keep only its non-secret
+// lookup tag in the backup-excluded app root, outside the erasable vault.
+private fun installationTag(filesDir: String): String {
+    val fs = FileSystem.SYSTEM
+    val root = filesDir.toPath()
+    val marker = root / "seal-installation"
+    if (fs.exists(marker)) {
+        require(fs.metadata(marker).size in 1L..64L) { "invalid seal installation" }
+        return fs.read(marker) { readUtf8() }.also {
+            require(it == KEY_TAG || it.matches(Regex("$KEY_TAG-[A-Fa-f0-9-]{36}"))) { "invalid seal installation" }
+        }
+    }
+    fs.createDirectories(root)
+    // Earlier builds kept a fixed tag. Preserve it only with local keys.
+    val legacy = fs.listOrNull(root / "vault" / "public_keys").orEmpty().any { it.name.endsWith(".hex") }
+    val tag = if (legacy) KEY_TAG else "$KEY_TAG-${NSUUID.UUID().UUIDString}"
+    val tmp = root / "seal-installation.tmp"
+    fs.write(tmp) { writeUtf8(tag) }
+    fs.atomicMove(tmp, marker)
+    return tag
+}
 
-    override val hardwareBacked: Boolean get() = enclave
+private class IosInstallationSigner(private val keyTag: String) : InstallationSigner {
+    private val privateKey = findKey() ?: createKey(enclave = true) ?: createKey(enclave = false)
+        ?: throw LocalStoreException("installation key creation failed")
+
+    @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+    private val cleanup = createCleaner(privateKey) { CFRelease(it) }
+
+    // Inspect the stored key too. A restart must not turn a hardware key
+    // into a validation-only one in the next Report.
+    override val hardwareBacked: Boolean = isEnclaveKey(privateKey)
     override val validationOnly: Boolean get() = !hardwareBacked
-
-    override val keyId: String get() = keyFingerprint(publicKeyUncompressed())
+    override val keyId: String by lazy { keyFingerprint(publicKeyUncompressed()) }
 
     override fun publicKeyUncompressed(): ByteArray {
         val public = SecKeyCopyPublicKey(privateKey) ?: throw LocalStoreException("no public key")
@@ -87,212 +61,112 @@ class IosInstallationSigner : InstallationSigner {
             val exported = SecKeyCopyExternalRepresentation(public, null)
                 ?: throw LocalStoreException("public export failed")
             try {
-                val bytes = (CFBridgingRelease(exported) as NSData).toByteArray()
-                require(bytes.size == 65 && bytes[0] == 0x04.toByte()) { "unexpected key encoding" }
-                return bytes
-            } finally {
-                CFRelease(public)
-            }
-        } finally {
-            CFRelease(public)
-        }
+                return exported.toByteArray().also {
+                    require(it.size == 65 && it[0] == 0x04.toByte()) { "unexpected key encoding" }
+                }
+            } finally { CFRelease(exported) }
+        } finally { CFRelease(public) }
     }
 
-    override fun sign(bytes: ByteArray): ByteArray = memScoped {
-        val data = bytes.toCFData() ?: throw LocalStoreException("encode failed")
+    // Security returns X9.62 DER. The Manifest and receipt always carry
+    // the same fixed-width R||S representation as Android and the verifier.
+    override fun sign(bytes: ByteArray): ByteArray {
+        val data = bytes.toCFData()
         try {
-            val error = alloc<CFErrorRefVar>()
-            val signed = SecKeyCreateSignature(
-                privateKey,
-                kSecKeyAlgorithmECDSASignatureMessageX962SHA256,
-                data,
-                error.ptr,
-            ) ?: throw LocalStoreException("sign failed")
-            try {
-                val raw = signed.toByteArray()
-                require(raw.size == 64) { "unexpected signature size" }
-                raw
-            } finally {
-                CFRelease(signed)
-            }
-        } finally {
-            CFRelease(data)
-        }
+            val signed = SecKeyCreateSignature(privateKey, kSecKeyAlgorithmECDSASignatureMessageX962SHA256, data, null)
+                ?: throw LocalStoreException("sign failed")
+            try { return derToRaw(signed.toByteArray()) } finally { CFRelease(signed) }
+        } finally { CFRelease(data) }
     }
 
     override fun verify(publicKeyUncompressed: ByteArray, bytes: ByteArray, signature: ByteArray): Boolean {
-        if (signature.size != 64) return false
+        if (signature.size != 64 || bytes.isEmpty()) return false
         return try {
             keyFingerprint(publicKeyUncompressed)
-            memScoped {
-                val error = alloc<CFErrorRefVar>()
-                val public = importPublic(publicKeyUncompressed)
-                val data = bytes.toCFData() ?: return false
+            val public = importPublic(publicKeyUncompressed) ?: return false
+            try {
+                val data = bytes.toCFData()
                 try {
-                    val sig = signature.toCFData() ?: return false
+                    val sig = rawToDer(signature).toCFData()
                     try {
-                        SecKeyVerifySignature(public, kSecKeyAlgorithmECDSASignatureMessageX962SHA256, data, sig, error.ptr)
-                    } finally {
-                        CFRelease(sig)
-                    }
-                } finally {
-                    CFRelease(data)
-                }
-            }
-        } catch (_: Exception) {
+                        SecKeyVerifySignature(public, kSecKeyAlgorithmECDSASignatureMessageX962SHA256, data, sig, null)
+                    } finally { CFRelease(sig) }
+                } finally { CFRelease(data) }
+            } finally { CFRelease(public) }
+        } catch (_: IllegalArgumentException) {
             false
         }
     }
 
     private fun findKey(): SecKeyRef? = memScoped {
-        val tag = KEY_TAG.encodeToByteArray().toCFData() ?: return null
+        val tag = keyTag.encodeToByteArray().toCFData()
         try {
             val query = cfDictionary(
                 kSecClass to kSecClassKey,
                 kSecAttrApplicationTag to tag,
+                kSecAttrKeyClass to kSecAttrKeyClassPrivate,
                 kSecAttrKeyType to kSecAttrKeyTypeECSECPrimeRandom,
                 kSecReturnRef to kCFBooleanTrue,
                 kSecMatchLimit to kSecMatchLimitOne,
             )
             try {
                 val result = alloc<CFTypeRefVar>()
-                when (SecItemCopyMatching(query, result.ptr)) {
-                    errSecSuccess -> result.value?.reinterpret()
+                when (val status = SecItemCopyMatching(query, result.ptr)) {
+                    errSecSuccess -> requireNotNull(result.value).reinterpret()
                     errSecItemNotFound -> null
-                    else -> null
+                    else -> throw LocalStoreException("installation key unavailable: $status")
                 }
-            } finally {
-                CFRelease(query)
-            }
-        } finally {
-            CFRelease(tag)
-        }
+            } finally { CFRelease(query) }
+        } finally { CFRelease(tag) }
     }
 
-    private fun createKey(): SecKeyRef =
-        createKeyWithEnclave(true) ?: createKeyWithEnclave(false)
-        ?: throw LocalStoreException("key creation failed")
-
-    private fun createKeyWithEnclave(useEnclave: Boolean): SecKeyRef? = memScoped {
-        val error = alloc<CFErrorRefVar>()
-        val tag = KEY_TAG.encodeToByteArray().toCFData() ?: return null
+    private fun isEnclaveKey(key: SecKeyRef): Boolean {
+        val attrs = SecKeyCopyAttributes(key) ?: throw LocalStoreException("cannot inspect installation key")
         try {
-            val privateAttrsPairs = mutableListOf(
+            val token = CFDictionaryGetValue(attrs, kSecAttrTokenID) ?: return false
+            return CFBridgingRelease(CFRetain(token)) == CFBridgingRelease(CFRetain(kSecAttrTokenIDSecureEnclave))
+        } finally { CFRelease(attrs) }
+    }
+
+    private fun createKey(enclave: Boolean): SecKeyRef? {
+        val access = if (enclave) SecAccessControlCreateWithFlags(
+            kCFAllocatorDefault, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+            kSecAccessControlPrivateKeyUsage, null,
+        ) ?: return null else null
+        val tag = keyTag.encodeToByteArray().toCFData()
+        val keySize = requireNotNull(CFBridgingRetain(NSNumber(int = 256)))
+        try {
+            val privateAttrs = cfDictionary(
                 kSecAttrIsPermanent to kCFBooleanTrue,
                 kSecAttrApplicationTag to tag,
+                if (access == null) kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+                else kSecAttrAccessControl to access,
             )
-            if (useEnclave) {
-                val access = SecAccessControlCreateWithFlags(
-                    kCFAllocatorDefault,
-                    kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-                    kSecAccessControlPrivateKeyUsage,
-                    error.ptr,
-                ) ?: return null
-                try {
-                    privateAttrsPairs.add(kSecAttrAccessControl to access)
-                    buildKey(privateAttrsPairs, useEnclave, tag)
-                } finally {
-                    CFRelease(access)
-                }
-            } else {
-                privateAttrsPairs.add(
-                    kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-                )
-                buildKey(privateAttrsPairs, useEnclave, tag)
-            }
-        } finally {
-            CFRelease(tag)
-        }
-    }
-
-    private fun buildKey(
-        privateAttrsPairs: List<Pair<Any?, Any?>>,
-        useEnclave: Boolean,
-        tag: CFDataRef,
-    ): SecKeyRef? = memScoped {
-        val keySize = CFBridgingRetain(NSNumber(int = 256))
-        val privateAttrs = cfDictionary(*privateAttrsPairs.toTypedArray())
-        try {
-            val pairs = mutableListOf(
-                kSecAttrKeyType to kSecAttrKeyTypeECSECPrimeRandom,
-                kSecAttrKeySizeInBits to keySize,
-                kSecPrivateKeyAttrs to privateAttrs,
-            )
-            if (useEnclave) pairs.add(kSecAttrTokenID to kSecAttrTokenIDSecureEnclave)
-            val attrs = cfDictionary(*pairs.toTypedArray())
             try {
-                val error = alloc<CFErrorRefVar>()
-                val created = SecKeyCreateRandomKey(attrs, error.ptr)
-                if (created == null) {
-                    error.value?.let { CFRelease(it) }
-                    return null
-                }
-                if (useEnclave) enclave = true
-                created
-            } finally {
-                CFRelease(attrs)
-            }
+                val pairs = mutableListOf(
+                    kSecAttrKeyType to kSecAttrKeyTypeECSECPrimeRandom,
+                    kSecAttrKeySizeInBits to keySize,
+                    kSecPrivateKeyAttrs to privateAttrs,
+                )
+                if (enclave) pairs.add(kSecAttrTokenID to kSecAttrTokenIDSecureEnclave)
+                val attrs = cfDictionary(*pairs.toTypedArray())
+                try { return SecKeyCreateRandomKey(attrs, null) } finally { CFRelease(attrs) }
+            } finally { CFRelease(privateAttrs) }
         } finally {
-            CFRelease(privateAttrs)
             CFRelease(keySize)
+            CFRelease(tag)
+            access?.let { CFRelease(it) }
         }
     }
 
-    private fun importPublic(uncompressed: ByteArray): SecKeyRef = memScoped {
+    private fun importPublic(uncompressed: ByteArray): SecKeyRef? {
         val attrs = cfDictionary(
             kSecAttrKeyType to kSecAttrKeyTypeECSECPrimeRandom,
-            kSecAttrKeySizeInBits to CFBridgingRetain(NSNumber(int = 256)),
+            kSecAttrKeyClass to kSecAttrKeyClassPublic,
         )
         try {
-            val error = alloc<CFErrorRefVar>()
             val data = uncompressed.toCFData()
-                ?: throw LocalStoreException("public import failed")
-            try {
-                SecKeyCreateWithData(data, attrs, error.ptr)
-                    ?: throw LocalStoreException("public import failed")
-            } finally {
-                CFRelease(data)
-            }
-        } finally {
-            CFRelease(attrs)
-        }
-    }
-
-    private fun cfDictionary(vararg pairs: Pair<Any?, Any?>): CFDictionaryRef = memScoped {
-        val keys = allocArrayOf(*Array(pairs.size) { i -> pairs[i].first as CPointer<*>? })
-        val values = allocArrayOf(*Array(pairs.size) { i -> pairs[i].second as CPointer<*>? })
-        CFDictionaryCreate(
-            null,
-            keys.reinterpret(),
-            values.reinterpret(),
-            pairs.size.convert(),
-            kCFTypeDictionaryKeyCallBacks.ptr,
-            kCFTypeDictionaryValueCallBacks.ptr,
-        ) ?: error("CFDictionaryCreate returned null")
-    }
-
-    private fun ByteArray.toCFData(): CFDataRef? {
-        if (isEmpty()) return null
-        return usePinned {
-            CFDataCreate(kCFAllocatorDefault, it.addressOf(0).reinterpret(), size.convert())
-        }
-    }
-
-    private fun CFDataRef.toByteArray(): ByteArray {
-        val length = CFDataGetLength(this).toInt()
-        val bytes = CFDataGetBytePtr(this) ?: return ByteArray(0)
-        if (length == 0) return ByteArray(0)
-        return ByteArray(length).apply {
-            usePinned { memcpy(it.addressOf(0), bytes, length.convert()) }
-        }
-    }
-
-    private fun NSData.toByteArray(): ByteArray {
-        val length = this.length.toInt()
-        if (length == 0) return ByteArray(0)
-        val ptr = this.bytes?.reinterpret<ByteVar>() ?: return ByteArray(0)
-        return ByteArray(length).apply {
-            usePinned { memcpy(it.addressOf(0), ptr, length.convert()) }
-        }
+            try { return SecKeyCreateWithData(data, attrs, null) } finally { CFRelease(data) }
+        } finally { CFRelease(attrs) }
     }
 }

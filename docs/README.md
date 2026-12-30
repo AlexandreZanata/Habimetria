@@ -61,6 +61,7 @@ All product, architecture, and execution docs. Small files, one topic each.
 - `05-mobile/upload_key.md` — the key that signs what is sent to the store
 - `05-mobile/offline-upload.md` — queue, IndexedDB/DataStore, retry
 - `05-mobile/app-performance.md` — budgets, 2026 stack, size/speed discipline
+- [05-mobile/ios_compatibility.md](05-mobile/ios_compatibility.md) — Android and iOS behavior, files and acceptance
 - `05-mobile/capture-ux.md` — photo-first flow, zero friction rules
 - `05-mobile/pdf-ondevice.md` — sealed local PDF, immutable receipts, QR and budgets
 - `05-mobile/local_pdf_contract.md` — photo orientation, complete layout, per-photo claims and immutable Report integrity

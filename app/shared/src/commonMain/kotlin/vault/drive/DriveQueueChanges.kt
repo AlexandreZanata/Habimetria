@@ -42,13 +42,14 @@ internal fun DriveState.dropped(ticket: String): DriveState = copy(reports = rep
 
 // Another Google account: nothing of the old one is valid there. What was
 // asked for stays visible, and leaves only when the user asks again.
-internal fun DriveState.movedTo(account: String?): DriveState = copy(
+internal fun DriveState.movedTo(user: DriveUser): DriveState = copy(
     connected = true,
-    account = account,
+    account = user.email,
+    permissionId = user.permissionId,
     lostPermission = false,
     folders = emptyMap(),
     reports = reports.filter { it.pending != null }
-        .map { it.copy(saved = null, pending = it.pending?.copy(problem = DriveProblem.RECONNECT)) },
+        .map { it.copy(saved = null, pending = it.pending?.copy(problem = DriveProblem.RECONNECT, needsConfirmation = true)) },
 )
 
 private fun DriveState.change(ticket: String, change: (DriveReport) -> DriveReport): DriveState =

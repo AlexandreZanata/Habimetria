@@ -2,15 +2,11 @@ package vault.ui
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import okio.FileSystem
 import vault.documents.PlatformDocuments
 import vault.drive.DriveExport
 import vault.local.FinishJobs
 import vault.local.LocalSession
 import vault.local.PlanRenderer
-import vault.local.ThemeMode
-import vault.local.ThemePreference
 import vault.local.platformLocationTracker
 import vault.nav.VaultNavigator
 import vault.ui.account.AccountTraces
@@ -36,12 +32,11 @@ class AppContainer(
     val versionName: String,
     // Null until the page is published; the entry in Privacidade is hidden.
     val privacyPolicyUrl: String? = null,
-    // Null on iOS and in builds without the account.
+    // Null in builds without the account.
     val account: OptionalAccount? = null,
-    // Null only on iOS, which never had an account to leave.
+    // Kept even in builds that can no longer sign in.
     val accountTraces: AccountTraces? = null,
-    // Null where it is not offered: iOS, phones without Google services and
-    // builds with the feature off.
+    // Null on unsupported devices or when Drive is disabled.
     val drive: DriveExport? = null,
 ) {
     val navigator = VaultNavigator()
@@ -52,15 +47,5 @@ class AppContainer(
     val finishing = FinishJobs(CoroutineScope(scope.coroutineContext + Dispatchers.Default), session.finisher, renderer)
     val locationPrompt = LocationPrompt(session.filesDir)
     val startup = AppStartup(session, navigator, scope)
-    val theme = ThemeChoice(ThemePreference(FileSystem.SYSTEM, session.filesDir))
-}
-
-// The saved appearance, readable before the database is open.
-class ThemeChoice(private val store: ThemePreference) {
-    val mode = MutableStateFlow(store.load())
-
-    fun select(mode: ThemeMode) {
-        store.save(mode)
-        this.mode.value = mode
-    }
+    val theme = session.theme
 }

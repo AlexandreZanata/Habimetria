@@ -33,9 +33,12 @@ private val FILE_ID = Regex("[A-Za-z0-9_-]{1,128}")
 internal class DriveApi(private val http: DriveHttp) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    // Null when Google does not inform the e-mail.
-    suspend fun account(token: String): String? =
-        ask<AboutAnswer>(token, HttpMethod.Get, "drive/v3/about", "fields" to "user(emailAddress)").user?.emailAddress
+    // A missing e-mail is fine. No upload may rely on an unknown identity.
+    suspend fun account(token: String): DriveUser {
+        val about = ask<AboutAnswer>(token, HttpMethod.Get, "drive/v3/about", "fields" to "user(permissionId,emailAddress)")
+        val id = about.user?.permissionId?.takeIf { it.isNotBlank() } ?: throw DriveException(DriveFault.OTHER_ACCOUNT)
+        return DriveUser(id, about.user.emailAddress?.takeIf { it.isNotBlank() })
+    }
 
     suspend fun newIds(token: String): List<String> {
         val ids = ask<IdsAnswer>(token, HttpMethod.Get, "drive/v3/files/generateIds", "count" to "$IDS_PER_REQUEST").ids
@@ -94,7 +97,7 @@ internal class DriveApi(private val http: DriveHttp) {
 
     @Serializable private class NewItem(val id: String, val name: String, val mimeType: String, val parents: List<String>? = null)
     @Serializable private class AboutAnswer(val user: AboutUser? = null)
-    @Serializable private class AboutUser(val emailAddress: String? = null)
+    @Serializable private class AboutUser(val permissionId: String? = null, val emailAddress: String? = null)
     @Serializable private class IdsAnswer(val ids: List<String> = emptyList())
 }
 

@@ -47,6 +47,10 @@ Normative for the on-device core. Code: `vault.local.db` in `:shared`.
 - Signatures: ECDSA P-256/SHA-256, raw 64-byte R||S wire format,
   uncompressed 65-byte public keys, keyId = SHA-256 hex. Keystore /
   Secure Enclave when present, labeled software keys otherwise.
+  On iOS a random lookup tag in the backup-excluded app root links the
+  Keychain item to this installation. Erasing Inspections keeps that key.
+  A fresh install has no tag and starts with a different key. Earlier
+  installations with retained public keys continue to use their old tag.
 - `sealedAtDevice` is a device claim. Post-seal changes use
   Occurrence/Addendum (later phase), never reopening.
 
@@ -60,8 +64,16 @@ Normative for the on-device core. Code: `vault.local.db` in `:shared`.
   bytes, limited to 10 MiB, immutable after seal; private files are removed
   with their Inspection. Report/receipt files live in `vault/reports` and
   verified export copies in `vault/packages`.
-- Database file: `<filesDir>/vault/vault.db` (Android `filesDir`,
-  iOS `NSDocumentDirectory/vault`, JVM temp `vault`).
+- The database lives at `<filesDir>/vault/vault.db`. The app root is
+  `Context.filesDir/vault` on Android and `NSDocumentDirectory/vault` on iOS.
+  [iOS storage setup](../../app/shared/src/iosMain/kotlin/vault/api/FilesDir.kt)
+  creates the nested directory before Room opens and excludes the entire
+  root from backups on every launch, including background launches.
+  A setup failure leaves the app available for a retry. A completed erase
+  retains the excluded root and the empty database.
+- Both mobile platforms check space before rendering a PDF. On iOS the
+  check uses the free bytes on the volume that holds the database. The
+  estimate and available space stay on the device.
 - Derivatives (`preview.webp`, `thumbnail.webp`) are recreatable;
   only originals plus DB rows are authoritative.
 
@@ -105,7 +117,12 @@ Normative for the on-device core. Code: `vault.local.db` in `:shared`.
 - `LocationTracker` (shared interface; LocationManager on Android,
   Core Location on iOS) reads only the cached fix — capture never waits
   for GPS. Statuses: precise, approximate, denied, disabled, unavailable.
-  Fixes older than 30 s stay labeled stale; absent stays absent.
+  Reduced permission or a reported horizontal radius over 100 m makes
+  the location approximate. Both platforms keep the permission level and
+  measured radius separate. If the radius is absent, the permission level
+  determines the status and the Report says the radius is unknown.
+  Fixes older than 30 s stay labeled stale. A future fix or a nonfinite
+  elapsed time has unknown age.
   iOS retains its Core Location delegate and requests foreground one-shot
   refreshes when authorized; permission/fix acquisition never blocks capture.
 - EXIF GPS is parsed from JPEG bytes in shared code (`ExifClaim`) and

@@ -49,15 +49,14 @@ internal fun DriveSheet(
             close()
         }
     }
-    LaunchedEffect(now) {
-        if (now != flow) onFlow(now)
-        // What to send was chosen before the permission was lost.
-        if (now.step == DriveStep.CONNECTED && now.intent == DriveIntent.RECONNECT) {
-            queue { drive.retry(report.inspectionId, report.id) }
-        }
-    }
-    val resending = now.intent == DriveIntent.RECONNECT
     val choosing = now.step == DriveStep.CONNECTED
+    // The same account resumes automatically. After an account change the
+    // panel shows the files and destination for each Report to confirm.
+    if (choosing && now.intent == DriveIntent.RECONNECT) {
+        LaunchedEffect(now) { close() }
+        return
+    }
+    LaunchedEffect(now) { if (now != flow) onFlow(now) }
     VaultSheet(sheetTitle(now, offered), close, busy = action.busy) {
         if (!choosing) {
             DriveDisclosure(container)
@@ -72,18 +71,13 @@ internal fun DriveSheet(
             )
         } else {
             // Also tells a screen reader why the text around it changed.
-            if (answer == DriveConnection.CONNECTED && !resending) Notice(DriveSettingsStrings.connectedNow, NoticeKind.SUCCESS)
+            if (answer == DriveConnection.CONNECTED) Notice(DriveSettingsStrings.connectedNow, NoticeKind.SUCCESS)
             val selected = selectedContents(offered, DriveContents.entries.firstOrNull { it.name == tapped }, settings.lastContents)
-            if (!resending) DriveChoice(offered, selected, settings.wifiOnly, !action.busy) { tapped = it.name }
+            DriveChoice(offered, selected, settings.wifiOnly, !action.busy) { tapped = it.name }
             ErrorNotice(action.error)
             PrimaryButton(
-                if (resending) Strings.tryAgain else DriveStrings.save, enabled = !action.busy,
-                onClick = {
-                    queue {
-                        if (resending) drive.retry(report.inspectionId, report.id)
-                        else drive.save(report.inspectionId, report.id, selected)
-                    }
-                },
+                DriveStrings.save, enabled = !action.busy,
+                onClick = { queue { drive.save(report.inspectionId, report.id, selected) } },
             )
         }
     }

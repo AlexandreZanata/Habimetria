@@ -15,19 +15,26 @@ is taken, saved and shown.
 
 ## Taking a photo
 
-- `Fotografar` opens the system camera. There is no embedded preview and no
-  camera permission.
+- On Android, `Fotografar` opens the system camera without a camera permission.
+  On iOS the [native camera](../../app/iosApp/CameraViewController.swift)
+  requests camera access on demand and shows a full-screen AVFoundation
+  viewfinder with touch focus, flash where available, shutter and cancel.
+  The camera writes its original JPEG atomically into pending storage.
+  Neither platform puts Evidence in the public photo library.
 - Before the camera opens, the app writes what the photo is for (Inspection,
   Room, category) and gives the camera a private file. If Android closes the
   app meanwhile, the next start files the photo where it belongs and says
   `Foto recuperada`.
 - `CaptureController` runs in the process scope: rotation, a phone call or
   leaving the screen never drop a photo already taken. One capture at a time.
-- Order of saving: original (exact bytes), database row, thumbnails. When the
-  row cannot be saved, the shot stays on disk and `Tentar salvar de novo`
-  files it without another photo.
+- Order of saving: original (exact bytes), database row, thumbnails. If the
+  camera wrote the file but the app cannot read it yet, or the row cannot be
+  saved, keep the pending shot for `Tentar salvar de novo`. Retry and startup
+  recovery both require a complete JPEG. An explicit camera cancellation or
+  permission refusal discards the pending files.
 - Closing the camera without a photo says nothing. Every other failure says
-  what happened and whether the photo is safe.
+  what happened and whether the photo is safe. An unavailable camera gets
+  the same message on both platforms, independent of how capture opens.
 - `Foto salva neste celular` appears only after the row is committed. It stays
   beside the photo until the next one, never over the pinned button. A photo
   can be undone right after it is taken, while it has no Finding, and deleted
@@ -37,7 +44,11 @@ is taken, saved and shown.
 
 - Asked once, before the first photo, with its reason on screen:
   `Permitir localização` or `Agora não`. Never at launch.
-- Refusing never blocks a photo; the status is recorded as denied.
+- Refusing never blocks a photo. The status is recorded as denied, or
+  disabled if device location services are off. On iOS, only the affirmative
+  answer requests foreground authorization from Core Location. After
+  `Agora não`, the user can request it later in `Ajustes > Privacidade`
+  if the OS still has no decision. There is no repeat prompt during capture.
 - A fresh position is requested when the camera opens. Saving never waits for
   it: the last known fix is stored with its age and precision.
 

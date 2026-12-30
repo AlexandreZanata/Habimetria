@@ -17,12 +17,12 @@ app/
       home/, start/, photos/, review/, data/, concluded/, compare/
       drive/, property/, settings/, verify/, account/, capture/, files/
   composeApp/src/androidMain/    # Application, Activity, camera, picker, renderer, Google
-  composeApp/src/iosMain/        # view controller, camera, picker, renderer
-  iosApp/                        # Swift host sources
+  composeApp/src/iosMain/        # view controller, camera, picker, renderer, Google, Drive
+  iosApp/                        # Xcode project, UIKit host, native screens and OS jobs
 ```
 
 Rules: all business rules in `shared`. Platform code only for camera, storage,
-documents and drawing. UI: Compose Multiplatform, one question per screen.
+documents, drawing, system consent and jobs. UI: Compose Multiplatform, one question per screen.
 Local screens call repositories of `LocalSession` through `AppContainer`;
 they never call `VaultApi`. No screen of the local product uses the hosted
 adapters. The network is used only to save a Report in the user's Google Drive
@@ -32,10 +32,11 @@ both has no network permission.
 
 ## Lifetimes
 
-- `AppContainer` is one per process (`HabimetriaApp` on Android). It owns the
+- `AppContainer` is one per process (`HabimetriaApp` on Android,
+  [`IosAppHost`](ios_compatibility.md) on iOS). It owns the
   database session, the navigator, startup, the capture in progress and PDF
   jobs. A recreated Activity only lends it new launchers.
-- `OptionalAccount` belongs to `AppContainer` too, null on iOS and in builds
+- `OptionalAccount` belongs to `AppContainer` too, null in builds
   without the account. An entry, a sign-out or a deletion runs in the process and
   the screen only shows it, so a rotation neither stops nor loses it.
 - `AppStartup` checks stored data, recovers an interrupted photo and restores

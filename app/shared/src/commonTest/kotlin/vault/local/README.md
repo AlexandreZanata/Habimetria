@@ -47,7 +47,7 @@ remain separate. See [C03 execution](../../../../../../../docs/06-roadmap/commer
 - [ReportRemovalTest.kt](ReportRemovalTest.kt): one Report version with its external copies.
 - [OrphanSweepTest.kt](OrphanSweepTest.kt): what a sweep may and may not delete.
 - [EraseEverythingTest.kt](EraseEverythingTest.kt): every table of the real schema, every
-  file, resumed and refused erase.
+  file, resumed and refused erase, and the first appearance after recovery.
 - [DerivativeStoreTest.kt](DerivativeStoreTest.kt): whole or absent derivatives, one decode
   for simultaneous readers.
 - [QueueMigrationTest.kt](QueueMigrationTest.kt): crash at each step without duplicates.
@@ -116,6 +116,7 @@ remain separate. See [C03 execution](../../../../../../../docs/06-roadmap/commer
   [SealSignerTest.kt](SealSignerTest.kt), [TrustIssuerTest.kt](TrustIssuerTest.kt).
 - [PackageFormatTest.kt](PackageFormatTest.kt), [PackageZipTest.kt](PackageZipTest.kt).
 - [ReportDeclarationsTest.kt](ReportDeclarationsTest.kt), [DeclarationRecoveryTest.kt](DeclarationRecoveryTest.kt),
+  [CertificateCompatibilityTest.kt](CertificateCompatibilityTest.kt) (foreign chain and signature),
   [CertificateValidationTest.kt](CertificateValidationTest.kt), [RevocationPolicyTest.kt](RevocationPolicyTest.kt),
   [TimestampRecordTest.kt](TimestampRecordTest.kt), [PadesReadinessTest.kt](PadesReadinessTest.kt),
   [ExternalSigningTest.kt](ExternalSigningTest.kt).

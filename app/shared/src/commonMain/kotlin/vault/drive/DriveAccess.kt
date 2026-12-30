@@ -16,12 +16,18 @@ interface DriveAccess {
     suspend fun discard(token: String)
 
     // Gives the permission back. False when Google could not be told now.
-    suspend fun revoke(account: String?): Boolean
+    suspend fun revoke(account: String?, permissionId: String? = null): Boolean
 }
 
 sealed interface DriveGrant {
     // Kept in memory only and never logged.
-    class Granted(val token: String) : DriveGrant {
+    class Granted internal constructor(
+        val token: String,
+        // A provisional credential belongs to this answer only. Activate it
+        // around the queue write once the caller has confirmed the identity.
+        internal val activate: suspend (String, suspend () -> Unit) -> Unit,
+    ) : DriveGrant {
+        constructor(token: String) : this(token, { _, persist -> persist() })
         override fun toString() = "Granted"
     }
 

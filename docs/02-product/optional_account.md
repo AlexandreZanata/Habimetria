@@ -26,8 +26,10 @@ in the app. Google, however, keeps one permission per app and Google Account: af
 
 `Ajustes` > `Conta do Habimetria`, and only there. No question at the first
 opening, no reminder, no locked feature. The row exists only in builds
-[with the account](../05-mobile/toolchain.md#optional-account), never on iOS. On a
-phone without Google services it appears only while a session is saved, so that
+[with the account](../05-mobile/toolchain.md#optional-account). iOS uses
+[its own client](../../store/google_drive_setup.md#ios) and opens Google's page in
+the system authentication sheet. On an Android phone without Google services
+the row appears only while a session is saved, so that
 leaving and deleting stay possible.
 
 ## States

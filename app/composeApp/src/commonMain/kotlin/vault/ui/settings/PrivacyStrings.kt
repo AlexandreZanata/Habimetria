@@ -42,7 +42,7 @@ object PrivacyStrings {
     const val driveBody =
         "Vão para a sua Conta do Google o PDF e, se você quiser, as fotos originais, que podem ter o lugar gravado. " +
             "As pastas levam o endereço do imóvel no nome. O aplicativo só vê os arquivos que ele mesmo criou lá. " +
-            "Neste celular ficam o e-mail dessa conta e a lista do que foi salvo. " +
+            "Neste aparelho ficam o identificador da conta, o e-mail quando disponível e a lista do que foi salvo. " +
             "Para tirar a permissão, abra Ajustes, toque em Google Drive e em Desconectar."
 
     const val accountTitle = "Se você entrar na Conta do Habimetria"
@@ -58,7 +58,7 @@ object PrivacyStrings {
 
     const val eraseTitle = "Como apagar"
     const val eraseBody =
-        "Você pode excluir uma vistoria de cada vez ou apagar tudo aqui. Desinstalar o aplicativo também apaga tudo. " +
+        "Você pode excluir uma vistoria de cada vez ou apagar tudo aqui. Apagar o aplicativo também remove suas vistorias. " +
             "Não são apagadas as cópias que você já compartilhou nem as fotos que a câmera do celular tenha guardado na galeria."
 
     const val eraseDrive = "O que já está no seu Google Drive também continua lá. Para apagar, use o próprio Google Drive."

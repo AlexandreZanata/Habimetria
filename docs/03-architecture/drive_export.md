@@ -1,7 +1,7 @@
 # Drive Export — One-Way Copy to the User's Google Drive
 
 Behavior: [Google Drive](../02-product/google_drive.md). Code: `vault.drive` in
-`app/shared`, its Android adapters in `app/composeApp`. Facts below were read in
+`app/shared`, its platform adapters in `app/composeApp`. Facts below were read in
 Google's documentation in December 2026.
 
 ## Authority and trust
@@ -22,14 +22,23 @@ Google's documentation in December 2026.
 - Android asks through `AuthorizationClient` of Google Identity Services. The
   OAuth client is matched by application id and signing SHA-1: no client ID,
   secret or key exists in the code or in the repository.
-- Tokens are requested silently before each run, kept only in memory and never
-  logged. A 401 discards the token and asks once more; a second refusal means
-  the user must connect again.
-- The account of every new token is compared with the connected one before it
-  is used, so one Report never spreads over two accounts.
+- The initial connection checks the token returned by consent with
+  `about.get`. It requires Google's [Drive user permission ID](https://developers.google.com/workspace/drive/api/reference/rest/v3/User).
+  The email is optional. A failed lookup leaves the previous queue untouched.
+- Each run requests an access token silently, keeps it only in memory and
+  never logs it. A 401 during delivery discards the token and asks once more.
+  A second refusal requires a new connection.
+- Every new token must match the stored permission ID before any Report data
+  leaves the phone. This also applies after a crash between a credential
+  change and a state write. An older queue without an ID can adopt one only
+  when Google confirms the same known email.
+- Switching accounts clears earlier Drive IDs and links. Pending Reports stay
+  stopped across restarts and reconnects until the user explicitly retries
+  each one. Disconnect and full erase cancel outstanding consent requests
+  and wait for their cleanup. Late answers cannot restore the connection.
 - That the permission stopped working is stored with the state, and only a
   sending finds it out.
-- Refresh tokens are never requested. `Desconectar` revokes the grant: by
+- Android never requests a refresh token. `Desconectar` revokes the grant: by
   account when Google informed the e-mail, by token when it did not. Without the
   e-mail only a revoked token counts as told: Google asking for the person may
   only mean that the phone has more than one account.
@@ -59,8 +68,9 @@ the rest of `vault/`.
    is answered by reading the file and comparing its digest.
 3. Folders are created before files and found again by stored ID. A folder in
    the trash or gone gets a new ID; an item inside it is sent again. A file
-   saved by an earlier tap is looked up again by ID, and sent again when it is
-   gone, trashed or changed.
+   saved by an earlier tap is checked again by ID, size and digest. It is sent
+   again when gone, trashed or changed. Missing verification metadata waits
+   for another run.
 4. Every file uses a resumable session. An interrupted one restarts from the
    first byte with the same ID: files are small and this needs no extra state.
 5. Progress is saved after each file, so a run may stop at any point.
@@ -87,8 +97,24 @@ different situations. Rate limits and `5xx` wait with exponential backoff.
 
 ## iOS
 
-No adapter yet: the port has no implementation and the interface hides the
-feature. The PDF can still be shared to the Drive app.
+- A [configured iOS client](../../store/google_drive_setup.md#ios) enables
+  [Google consent](../../app/composeApp/src/iosMain/kotlin/vault/google/README.md).
+  The system sheet requests only `drive.file`, independently from account entry,
+  using an authorization code with PKCE. No Google client secret is used.
+- The refresh token is provisional until the current request has a confirmed
+  Drive identity. Store it and the permission ID together in a device-only
+  Keychain item, available after first unlock. A failed queue write restores
+  the previous credential. A new installation purges it before use. Disconnect
+  deletes it locally even offline. If a crash left a different permission ID
+  in the queue, do not revoke the other account's grant. Account sign-out
+  and deletion leave the Drive connection alone.
+- [iOS background delivery](../../app/iosApp/Background/README.md) uses
+  `BGProcessingTaskRequest`. iOS chooses whether and when to run it.
+  Foreground activation inspects the queue again and retries with backoff.
+  `NWPathMonitor` requires Wi-Fi without an expensive path when requested.
+  URLSession also disallows expensive and cellular paths for these uploads.
+- An interrupted run resumes from shared per-file progress. Only a tap may
+  request consent. Background renewal never opens the browser.
 
 ## Owner setup
 

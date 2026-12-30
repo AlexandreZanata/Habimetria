@@ -36,6 +36,7 @@ internal class IosPdfText : PdfTextMetrics {
         NSAttributedString.create(
             string = text, attributes = mapOf<Any?, Any?>(
                 NSFontAttributeName to font(kind), NSForegroundColorAttributeName to tone.uiColor,
+                NSLigatureAttributeName to 0,
             ),
         )
 
@@ -76,6 +77,7 @@ internal class IosPdfText : PdfTextMetrics {
         return NSAttributedString.create(
             string = text, attributes = mapOf<Any?, Any?>(
                 NSFontAttributeName to font(TextKind.SMALL),
+                NSLigatureAttributeName to 0,
                 NSForegroundColorAttributeName to UIColor.whiteColor,
                 NSShadowAttributeName to shadow,
             ),

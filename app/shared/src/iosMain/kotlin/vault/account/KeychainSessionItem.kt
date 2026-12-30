@@ -9,7 +9,13 @@ import platform.Security.*
 import platform.posix.memcpy
 
 /** App access-group default, device-only, non-synchronizing generic password. */
-internal class KeychainSessionItem {
+internal class KeychainSessionItem(
+    private val serviceName: String = "habimetria.account.v1",
+    background: Boolean = false,
+) {
+    private val accessibility = if (background) kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        else kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+
     fun read(): ByteArray? = query(listOf(kSecReturnData to kCFBooleanTrue, kSecMatchLimit to kSecMatchLimitOne)) { q ->
         memScoped {
             val result = alloc<CFTypeRefVar>()
@@ -32,11 +38,11 @@ internal class KeychainSessionItem {
         bytes.usePinned { pinned ->
             val data = CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), bytes.size.convert())
                 ?: throw SessionFailure("storage_unavailable")
-            val attrs = dictionary(kSecValueData to data, kSecAttrAccessible to kSecAttrAccessibleWhenUnlockedThisDeviceOnly)
+            val attrs = dictionary(kSecValueData to data, kSecAttrAccessible to accessibility)
             try {
                 val status = query { SecItemUpdate(it, attrs) }
                 if (status == errSecItemNotFound) {
-                    query(listOf(kSecValueData to data, kSecAttrAccessible to kSecAttrAccessibleWhenUnlockedThisDeviceOnly)) {
+                    query(listOf(kSecValueData to data, kSecAttrAccessible to accessibility)) {
                         checked(SecItemAdd(it, null))
                     }
                 } else checked(status)
@@ -48,7 +54,7 @@ internal class KeychainSessionItem {
         if (status != errSecItemNotFound) checked(status)
     }
     private fun <T> query(extra: List<Pair<Any?, Any?>> = emptyList(), action: (CFDictionaryRef) -> T): T {
-        val service = CFBridgingRetain("habimetria.account.v1")
+        val service = CFBridgingRetain(serviceName)
         val account = CFBridgingRetain("native-session")
         try {
             val q = dictionary(*(listOf(kSecClass to kSecClassGenericPassword,

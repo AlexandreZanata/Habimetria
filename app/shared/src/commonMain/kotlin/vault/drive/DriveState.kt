@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 internal data class DriveState(
     val connected: Boolean = false,
     val account: String? = null,
+    val permissionId: String? = null,
     // Google stopped a sending because the permission no longer works.
     val lostPermission: Boolean = false,
     val wifiOnly: Boolean = false,
@@ -17,6 +18,14 @@ internal data class DriveState(
     val folders: Map<String, DriveFolder> = emptyMap(),
     val reports: List<DriveReport> = emptyList(),
 )
+
+internal data class DriveUser(val permissionId: String, val email: String?)
+
+// Older installations stored only the e-mail. An unidentified queue cannot
+// be assigned to whoever happens to return the first silent token.
+internal fun DriveState.belongsTo(user: DriveUser): Boolean =
+    if (permissionId != null) permissionId == user.permissionId
+    else account != null && account.equals(user.email, ignoreCase = true)
 
 // `id` is stored before Google is asked to create the folder.
 @Serializable
@@ -47,7 +56,13 @@ internal data class DriveSaved(val contents: DriveContents, val at: String)
 // Each tap has its own `ticket`: a run that works for an older one stops
 // and can no longer change anything. A `problem` waits for the user.
 @Serializable
-internal data class DrivePending(val ticket: String, val contents: DriveContents, val problem: DriveProblem? = null)
+internal data class DrivePending(
+    val ticket: String,
+    val contents: DriveContents,
+    val problem: DriveProblem? = null,
+    // A later reconnect to the new account cannot authorize earlier taps.
+    val needsConfirmation: Boolean = false,
+)
 
 internal val DriveReport.waiting: Boolean get() = pending != null && pending.problem == null
 

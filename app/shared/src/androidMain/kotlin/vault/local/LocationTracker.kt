@@ -37,26 +37,22 @@ class AndroidLocationTracker(private val context: Context) : LocationTracker {
             }
         if (fixes.isEmpty()) return LocationClaim(null, null, null, null, null, null, LocationStatus.UNAVAILABLE)
         val fix = fixes.maxByOrNull { it.time }!!
-        val ageMs = (android.os.SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos) / 1_000_000
+        val elapsedNanos = android.os.SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos
         val mocked = if (Build.VERSION.SDK_INT >= 31) {
             fix.isMock
         } else {
             @Suppress("DEPRECATION")
             fix.isFromMockProvider
         }
-        val status = if (!fine || (fix.hasAccuracy() && fix.accuracy > 100f)) {
-            LocationStatus.APPROXIMATE
-        } else {
-            LocationStatus.PRECISE
-        }
+        val accuracy = fix.accuracy.takeIf { fix.hasAccuracy() }
         return LocationClaim(
             latitude = fix.latitude,
             longitude = fix.longitude,
-            accuracyM = fix.accuracy.takeIf { fix.hasAccuracy() },
-            fixAgeMs = ageMs.coerceAtLeast(0),
+            accuracyM = accuracy,
+            fixAgeMs = fixAgeMillis(elapsedNanos / 1_000_000.0),
             provider = fix.provider,
             accuracyLevel = if (fine) "fine" else "coarse",
-            status = status,
+            status = fixStatus(fine, accuracy),
             isMocked = mocked,
             mockSignal = if (mocked) "MOCKED" else "NOT_INDICATED",
             fixTimeDevice = java.time.Instant.ofEpochMilli(fix.time).toString(),

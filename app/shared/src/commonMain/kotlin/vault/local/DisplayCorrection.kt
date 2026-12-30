@@ -31,5 +31,5 @@ fun correctedPhotoDisplay(base: PhotoDisplay, rotation: Int): PhotoDisplay {
 
 // Rotates EXIF-normalized JPEG bytes for display/PDF drawing. Originals
 // never change; this applies only to derivatives. Platform actuals decode,
-// rotate and re-encode; iOS returns input pending manual validation.
+// rotate and re-encode the derivative.
 expect fun rotateDisplayBytes(bytes: ByteArray, degrees: Int): ByteArray

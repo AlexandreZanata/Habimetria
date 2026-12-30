@@ -155,8 +155,11 @@ class EraseEverythingTest {
     @Test
     fun startupFinishesAnEraseCutShortAfterItsRows() = runTest {
         val session = eraseSession()
+        ThemePreference(FileSystem.SYSTEM, session.filesDir).save(ThemeMode.DARK)
         val left = listOf("vault/erase-started", "vault/originals/ev.bin", "vault/author_profile.json").map(session::put)
+        assertEquals(ThemeMode.LIGHT, session.theme.mode.value)
         session.startup()
+        assertEquals(ThemeMode.LIGHT, session.theme.mode.value)
         assertEquals(emptyList(), left.filter { FileSystem.SYSTEM.exists(it) })
         session.close()
     }
@@ -180,8 +183,11 @@ class EraseEverythingTest {
         val session = eraseSession()
         session.fillEveryTable()
         val before = session.db.rowsPerTable()
+        ThemePreference(FileSystem.SYSTEM, session.filesDir).save(ThemeMode.SYSTEM)
         val marker = session.put("vault/erase-started")
+        assertEquals(ThemeMode.LIGHT, session.theme.mode.value)
         session.startup()
+        assertEquals(ThemeMode.SYSTEM, session.theme.mode.value)
         assertEquals(before, session.db.rowsPerTable())
         assertTrue(FileSystem.SYSTEM.exists(session.originals.originalPath("ev_erase").toPath()))
         assertFalse(FileSystem.SYSTEM.exists(marker))

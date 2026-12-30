@@ -64,8 +64,13 @@ gradle.taskGraph.whenReady {
 
 kotlin {
     androidTarget()
-    iosArm64()
-    iosSimulatorArm64()
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "HabimetriaKit"
+            isStatic = true
+            binaryOption("bundleId", "br.app.comerc.habimetria.kit")
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {

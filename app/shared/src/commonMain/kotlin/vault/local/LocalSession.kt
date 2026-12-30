@@ -66,6 +66,7 @@ class LocalSession(
     val propertyRemoval = PropertyRemovalRepository(db, propertyCovers)
     val orphanSweep = OrphanSweep(db, fs, filesDir)
     val eraseEverything = EraseEverything(db, fs, filesDir)
+    val theme by lazy { ThemeChoice(ThemePreference(fs, filesDir), eraseEverything.interrupted()) }
     val occurrences = LocalOccurrenceRepository(db)
     val occurrenceRows = OccurrenceRowRepository(db, originals)
     val occurrenceRemoval = OccurrenceRemovalRepository(db, originals, derivatives)
@@ -88,6 +89,7 @@ class LocalSession(
     // reported, never thrown and never hidden.
     suspend fun startup(): SessionStartup =
         StartupChecks(db, fs, filesDir, originals, derivatives, eraseEverything).run()
+            .also { theme.afterStartup() }
 
     // Call once per start, after pending captures were recovered. A failed
     // queue import means some photos have no row yet: nothing is swept.

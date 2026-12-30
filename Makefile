@@ -1,4 +1,4 @@
-.PHONY: verify verify-infra verify-commerce-config verify-mobile verify-release verify-store site site-publish verify-ios-macos verify-all bench bench-apk release-apk release-aab audit up down test test-integration vet fmt-check cover secrets
+.PHONY: verify verify-infra verify-commerce-config verify-mobile verify-release verify-store site site-publish verify-ios-contract verify-ios-macos build-ios-device archive-ios verify-all bench bench-apk release-apk release-aab audit up down test test-integration vet fmt-check cover secrets
 
 verify: vet fmt-check test
 
@@ -11,8 +11,8 @@ verify-commerce-config:
 	python3 infra/verify_commerce_config.py
 	python3 infra/verify_account_mail_config.py
 
-verify-mobile:
-	cd app && ./gradlew :shared:jvmTest :composeApp:testDebugUnitTest :composeApp:compileKotlinIosSimulatorArm64 :composeApp:assembleDebug
+verify-mobile: verify-ios-contract
+	cd app && ./gradlew :shared:jvmTest :composeApp:testDebugUnitTest :composeApp:compileTestKotlinIosSimulatorArm64 :composeApp:compileKotlinIosArm64 :composeApp:assembleDebug
 
 # What the store build needs to pass: R8, lint and unit tests. Needs no key; with
 # one configured, ARGS must carry what a signed bundle needs.
@@ -51,9 +51,17 @@ bench-apk:
 	ls -lh app/composeApp/build/outputs/apk/release/*.apk
 	du -h app/composeApp/build/outputs/apk/release/*.apk
 
-verify-ios-macos:
-	cd app && ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
-	xcodebuild -scheme iosApp -sdk iphonesimulator build
+verify-ios-contract:
+	python3 app/iosApp/check_contract.py
+
+verify-ios-macos: verify-ios-contract
+	app/iosApp/build_ios.sh simulator
+
+build-ios-device: verify-ios-contract
+	app/iosApp/build_ios.sh device
+
+archive-ios: verify-ios-contract
+	app/iosApp/build_ios.sh archive $(ARGS)
 
 verify-all: verify verify-mobile
 

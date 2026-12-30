@@ -19,7 +19,7 @@ repository once. [Platform.kt](Platform.kt) supplies IDs and device time.
 - [ReportIssues.kt](ReportIssues.kt): every missing or invalid report field, in form order, in parity with sealing validation.
 - [AuthorProfile.kt](AuthorProfile.kt): device-local author defaults, copied into blank fields of a new draft.
 - [ReportAcknowledgements.kt](ReportAcknowledgements.kt): declarations that fall when the data they declare changes.
-- [ThemePreference.kt](ThemePreference.kt): light, dark or system appearance, readable before the database opens.
+- [ThemePreference.kt](ThemePreference.kt): the session's appearance and saved choice, including interrupted erase recovery.
 - [SealEligibility.kt](SealEligibility.kt): every reason that stops sealing, from rows only or with all originals opened.
 - [SealLimits.kt](SealLimits.kt): photo count and package size limits checked before the terminal seal.
 - [InspectionFinisher.kt](InspectionFinisher.kt): seal, then PDF, as two results that can be retried.
@@ -54,6 +54,7 @@ repository once. [Platform.kt](Platform.kt) supplies IDs and device time.
 - [ManifestEncoding.kt](ManifestEncoding.kt): canonical numbers and JSON quoting.
 - [ManifestCodec.kt](ManifestCodec.kt), [ManifestSnapshot.kt](ManifestSnapshot.kt): the signed payload, written and read back.
 - [LocalSeal.kt](LocalSeal.kt): freezes and signs the snapshot of an Inspection.
+- [CertificateFields.kt](CertificateFields.kt) reads bounded X.509 fields for the iOS signing adapter.
 - [SealSigner.kt](SealSigner.kt), [SignerMaterial.kt](SignerMaterial.kt), [TrustIssuer.kt](TrustIssuer.kt): installation key, its public material and publisher trust.
 - [LocalOverviews.kt](LocalOverviews.kt): aggregated rows for Properties.
 - [NavigationStore.kt](NavigationStore.kt): the place in the app, kept across process death.

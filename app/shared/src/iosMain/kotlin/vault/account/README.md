@@ -2,12 +2,17 @@
 
 - `KeychainSessionItem.kt`: bounded generic-password reads/atomic updates/deletes,
   default application access group, non-synchronizing,
-  WhenUnlockedThisDeviceOnly. No file/preferences secret fallback.
+  WhenUnlockedThisDeviceOnly for the account. No file/preferences secret fallback.
+- [DriveKeychain.kt](DriveKeychain.kt) keeps the Google Drive refresh token
+  and its verified permission ID together in a separate item available
+  after the first unlock for background uploads.
+- [IosGoogleConsent.kt](IosGoogleConsent.kt) supplies the
+  [OAuth protocol](../../../../commonMain/kotlin/vault/google/README.md)
+  with secure random bytes, Keychain and Darwin HTTPS.
 - `IosSessionVault.kt`: process-wide compare-and-set, background operations,
   readback before authority is exposed and explicit credential-only recovery.
 - `IosAccountFolder.kt`: the folder of the non-secret files, excluded from backup.
-- `IosDeviceIdentity.kt`: random id of the phone in that folder. The account is not
-  offered on iOS yet, so nothing calls it.
+- `IosDeviceIdentity.kt`: random id of the phone in that folder.
 
 The shared `SessionInstallation.kt` manages a one-byte non-secret marker in an
 excluded-from-backup directory. On a missing marker, any surviving Keychain

@@ -63,6 +63,11 @@ in the list) or `Conferir este relatório` (only the PDF). `Cancelar envio`
 gives up what was not sent, so a problem nobody will solve does not stay on
 the page; what Google already confirmed is then shown as saved.
 
+After reconnecting with a different Google Account, each pending Report
+requires its own `Confirmar envio` tap. Its panel names the files and the new
+account email when available. The user can also cancel. Confirming another
+Report on that account does not ask for permission again.
+
 The state belongs to one PDF version. A new version starts as never saved, and
 the panel says so when other files of the Inspection are already there.
 
@@ -97,8 +102,10 @@ learns it from a sending that failed: showing the page asks nothing of Google.
   not sent and does not touch the Drive. The confirmation says so when a copy
   exists.
 - The app never shares a Drive folder with anyone.
-- Phones without Google services do not show the feature. Sharing the PDF to
-  the Drive app keeps working everywhere.
+- Android phones without Google services and iOS builds without a registered
+  Google client hide the feature. Sharing the PDF to the Drive app stays
+  available. iOS decides when background sending may run. Opening the app
+  also resumes waiting deliveries.
 - The name is always written in full: `Google Drive`. The account it uses is the
   `Conta do Google`, never `sua conta` alone: the
   [optional account](optional_account.md) is another thing.

@@ -56,7 +56,7 @@ class EraseEverything(
     // names, trusted issuers or free pages may have survived the cut. Files
     // go first here: on a full disk the rows need the space they free.
     internal suspend fun resumeInterrupted() {
-        if (!fs.exists(marker)) return
+        if (!interrupted()) return
         exclusively {
             if (db.eraseDao().propertyCount() == 0) {
                 eraseFiles()
@@ -65,6 +65,8 @@ class EraseEverything(
             fs.delete(marker, mustExist = false)
         }
     }
+
+    internal fun interrupted(): Boolean = fs.exists(marker)
 
     private suspend fun exclusively(block: suspend () -> Unit) = reportArtifactLock.withLock {
         localWrite { withContext(NonCancellable + Dispatchers.Default) { block() } }

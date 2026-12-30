@@ -70,5 +70,5 @@ Report drawing, from the platform-neutral plan in `:shared`
 - [pdf/AndroidPlanRenderer.kt](pdf/AndroidPlanRenderer.kt): draws the plan.
 - [pdf/AndroidPdfDrawing.kt](pdf/AndroidPdfDrawing.kt): shapes, photos and QR.
 - [pdf/AndroidPdfFonts.kt](pdf/AndroidPdfFonts.kt): typefaces and measurement.
-- [pdf/AndroidPdfBudget.kt](pdf/AndroidPdfBudget.kt): photo quality that keeps
+- [PdfPhotoBudget.kt](../../../commonMain/kotlin/vault/pdf/PdfPhotoBudget.kt): photo quality that keeps
   the file under the size limit.
