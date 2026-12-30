@@ -36,7 +36,7 @@ internal suspend fun AppContainer.eraseAllData(onErased: (Erased) -> Unit) = sco
     }
     if (erased.complete) {
         // Only in memory: the saved choice went with the files.
-        theme.mode.value = ThemeMode.SYSTEM
+        theme.mode.value = ThemeMode.default
         capture.acknowledge()
         startup.dismissNews()
         navigator.restore(listOf(Route.Home))

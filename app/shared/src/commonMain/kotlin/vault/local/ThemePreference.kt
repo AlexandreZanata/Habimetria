@@ -9,7 +9,8 @@ enum class ThemeMode(val code: String) {
     SYSTEM("system"), LIGHT("light"), DARK("dark");
 
     companion object {
-        fun parse(code: String?): ThemeMode = entries.firstOrNull { it.code == code } ?: SYSTEM
+        val default = LIGHT
+        fun parse(code: String?): ThemeMode = entries.firstOrNull { it.code == code } ?: default
     }
 }
 
@@ -17,7 +18,7 @@ enum class ThemeMode(val code: String) {
 private data class ThemeFile(val mode: String = "")
 
 // A small file instead of a table: the first frame needs the answer before
-// the database is open. Anything unreadable follows the system.
+// the database is open. Only an explicit "system" follows the OS.
 class ThemePreference(
     private val fs: FileSystem,
     private val filesDir: String,
@@ -26,11 +27,11 @@ class ThemePreference(
     private fun file() = "$filesDir/vault/theme.json".toPath()
 
     fun load(): ThemeMode {
-        if (!fs.exists(file())) return ThemeMode.SYSTEM
         return try {
+            if (!fs.exists(file())) return ThemeMode.default
             ThemeMode.parse(json.decodeFromString<ThemeFile>(fs.read(file()) { readUtf8() }).mode)
         } catch (_: Exception) {
-            ThemeMode.SYSTEM
+            ThemeMode.default
         }
     }
 
