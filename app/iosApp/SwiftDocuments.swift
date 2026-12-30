@@ -1,28 +1,60 @@
+import HabimetriaKit
 import QuickLook
 import UIKit
-import shared
 
-// Opens and shares finished files for the shared interface. Other apps
-// receive a temporary copy named for people; the stored file never moves.
-// Compiled on macOS only: the Linux build checks just the Kotlin side.
-final class SwiftDocuments: NSObject, PlatformDocuments, QLPreviewControllerDataSource {
+@MainActor
+func foregroundPresenter() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    var top = scenes.filter { $0.activationState == .foregroundActive || $0.activationState == .foregroundInactive }
+        .flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
+    while let next = top?.presentedViewController { top = next }
+    guard let top, top.viewIfLoaded?.window != nil, !top.isBeingDismissed else { return nil }
+    return top
+}
+
+// Each handoff owns a unique, named copy. Quick Look and the share sheet
+// never remove one another's files, even for two versions with the same name.
+@MainActor
+final class SwiftDocuments: NSObject, @preconcurrency PlatformDocuments, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
+    private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("shared", isDirectory: true)
     private var previewed: URL?
 
+    override init() {
+        super.init()
+        // A previous process might have stopped with a sheet on screen.
+        try? FileManager.default.removeItem(at: folder)
+    }
+
     func share(path: String, mime: String, fileName: String) {
-        guard let url = namedCopy(of: path, as: fileName), let host = topController() else { return }
-        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        sheet.popoverPresentationController?.sourceView = host.view
-        sheet.popoverPresentationController?.sourceRect =
-            CGRect(x: host.view.bounds.midX, y: host.view.bounds.maxY - 1, width: 1, height: 1)
-        host.present(sheet, animated: true)
+        DispatchQueue.main.async {
+            guard let host = foregroundPresenter() else { return }
+            guard let url = self.namedCopy(of: path, as: fileName) else {
+                let alert = UIAlertController(title: "Não foi possível compartilhar o arquivo.",
+                                              message: "Confira o espaço livre e tente de novo.", preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "Fechar", style: .default))
+                host.present(alert, animated: true)
+                return
+            }
+            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            sheet.popoverPresentationController?.sourceView = host.view
+            sheet.popoverPresentationController?.sourceRect =
+                CGRect(x: host.view.bounds.midX, y: host.view.bounds.maxY - 1, width: 1, height: 1)
+            sheet.completionWithItemsHandler = { _, _, _, _ in self.removeCopy(url) }
+            host.present(sheet, animated: true)
+        }
     }
 
     func open(path: String, mime: String, fileName: String) -> Bool {
-        guard let url = namedCopy(of: path, as: fileName), QLPreviewController.canPreview(url as NSURL),
-              let host = topController() else { return false }
+        guard previewed == nil, let host = foregroundPresenter(),
+              let url = namedCopy(of: path, as: fileName) else { return false }
+        guard QLPreviewController.canPreview(url as NSURL) else {
+            removeCopy(url)
+            return false
+        }
         previewed = url
         let preview = QLPreviewController()
         preview.dataSource = self
+        preview.delegate = self
         host.present(preview, animated: true)
         return true
     }
@@ -33,23 +65,26 @@ final class SwiftDocuments: NSObject, PlatformDocuments, QLPreviewControllerData
         previewed! as NSURL
     }
 
+    func previewControllerDidDismiss(_ controller: QLPreviewController) {
+        if let url = previewed { removeCopy(url) }
+        previewed = nil
+    }
+
     private func namedCopy(of path: String, as fileName: String) -> URL? {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("shared", isDirectory: true)
-        let target = folder.appendingPathComponent(fileName)
+        guard !fileName.isEmpty, !fileName.contains("/"), fileName != ".", fileName != ".." else { return nil }
+        let parent = folder.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let target = parent.appendingPathComponent(fileName)
         do {
-            try? FileManager.default.removeItem(at: folder)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: target)
             return target
         } catch {
+            removeCopy(target)
             return nil
         }
     }
 
-    private func topController() -> UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        var top = scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
-        while let next = top?.presentedViewController { top = next }
-        return top
+    private func removeCopy(_ target: URL) {
+        try? FileManager.default.removeItem(at: target.deletingLastPathComponent())
     }
 }

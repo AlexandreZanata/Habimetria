@@ -1,0 +1,36 @@
+name: iOS build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'app/**'
+      - '.github/workflows/ios.yml'
+      - 'Makefile'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: xcodebuild -version && make verify-ios-macos
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Habimetria-Simulator-arm64
+          path: app/iosApp/build/Habimetria-Simulator-arm64.zip
+          if-no-files-found: error
+          retention-days: 14
+      - run: make build-ios-device
