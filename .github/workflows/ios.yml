@@ -16,8 +16,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  simulator:
-    runs-on: macos-15
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [simulator, device]
+    name: ios-${{ matrix.target }}
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -26,11 +33,12 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - run: xcodebuild -version && make verify-ios-macos
+      - run: xcodebuild -version && make verify-ios-contract
+      - run: app/iosApp/build_ios.sh ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
+        if: matrix.target == 'simulator'
         with:
           name: Habimetria-Simulator-arm64
           path: app/iosApp/build/Habimetria-Simulator-arm64.zip
           if-no-files-found: error
           retention-days: 14
-      - run: make build-ios-device

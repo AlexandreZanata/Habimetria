@@ -20,7 +20,7 @@ Host: Linux, JDK 21 Temurin, Gradle 8.14.3. Audits: 2026-09-30 (L0),
 ## iPhone and iPad
 
 The [iOS 16+ host](../../app/iosApp/README.md) uses Swift 5 language mode,
-Xcode 16 or later on Apple silicon and a static Kotlin/Native framework.
+Xcode 26.2 on Apple silicon and a static Kotlin/Native framework.
 Ktor Darwin 3.0.3, AuthenticationServices, Security, BackgroundTasks and
 URLSession supply the native side of Drive and account access.
 See the [compatibility contract](ios_compatibility.md) for manual checks.

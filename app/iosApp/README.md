@@ -9,7 +9,7 @@ adapters. No Android runtime, WebView, server or account is needed to inspect.
 
 ## Build and run
 
-1. On a Mac install Xcode 16 or later, the iOS SDK and an ARM64 simulator,
+1. On a Mac install Xcode 26.2, the iOS SDK and an ARM64 simulator,
    and use JDK 21. Open `app/iosApp/Habimetria.xcodeproj`. Select the
    `Habimetria` scheme and an iPhone or iPad simulator. Run from Xcode.
 2. [Config.xcconfig](Config.xcconfig) sets the bundle ID, deployment target
@@ -17,7 +17,9 @@ adapters. No Android runtime, WebView, server or account is needed to inspect.
    [build_framework.sh](build_framework.sh) before Swift. It uses the
    [Kotlin direct integration](https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html)
    task to compile the right architecture and bundle Compose resources.
-   A first build needs network access to download dependencies.
+   A first build needs network access to download dependencies. The Compose
+   framework references `UIViewLayoutRegion`, which the Xcode 16 SDK cannot
+   link. The SDK used to build the app is separate from the deployment target.
 3. On a physical device choose a team in Signing & Capabilities or set
    `DEVELOPMENT_TEAM` in the ignored `app/iosApp/Local.xcconfig`. Keep
    credentials, certificates and provisioning profiles outside Git.

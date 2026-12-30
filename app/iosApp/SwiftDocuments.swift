@@ -15,7 +15,8 @@ func foregroundPresenter() -> UIViewController? {
 // Each handoff owns a unique, named copy. Quick Look and the share sheet
 // never remove one another's files, even for two versions with the same name.
 @MainActor
-final class SwiftDocuments: NSObject, @preconcurrency PlatformDocuments, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
+final class SwiftDocuments: NSObject, @preconcurrency PlatformDocuments,
+                            QLPreviewControllerDataSource, @preconcurrency QLPreviewControllerDelegate {
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("shared", isDirectory: true)
     private var previewed: URL?
 
