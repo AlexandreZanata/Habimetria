@@ -2,7 +2,7 @@ import AppKit
 
 // Sample reading surfaces, allowing for color profiles, text and the
 // persistent green header and footer. A blank launch screen must fail.
-func check(_ file: URL, light: Bool) throws {
+func matches(_ file: URL, light: Bool) throws -> Bool {
     let data = try Data(contentsOf: file)
     guard let image = NSBitmapImageRep(data: data) else { fatalError("Unreadable screenshot") }
     var samples = 0
@@ -18,14 +18,12 @@ func check(_ file: URL, light: Bool) throws {
         }
     }
     print(file.lastPathComponent, "green", green, "light", paper, "of", samples)
-    guard green * 20 > samples, (paper * 5 > samples) == light else {
-        fatalError("Unexpected home screen appearance for \(file.lastPathComponent)")
-    }
+    return green * 20 > samples && (paper * 5 > samples) == light
 }
 
-let frames = URL(fileURLWithPath: CommandLine.arguments[1])
-for family in ["iPhone", "iPad"] {
-    for mode in ["first", "system-dark", "system-light", "dark"] {
-        try check(frames.appendingPathComponent("\(family)-\(mode).png"), light: mode == "first" || mode == "system-light")
-    }
+let file = URL(fileURLWithPath: CommandLine.arguments[1])
+let expected = CommandLine.arguments[2]
+precondition(expected == "light" || expected == "dark")
+if try !matches(file, light: expected == "light") {
+    exit(1)
 }

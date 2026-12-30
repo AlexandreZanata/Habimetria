@@ -11,6 +11,7 @@ TESTS = Path(__file__).resolve().parent
 BUILD = TESTS.parent / 'build'
 APP = BUILD / 'DerivedData/Build/Products/Debug-iphonesimulator/Habimetria.app'
 FRAMES = BUILD / 'launch'
+CHECK = BUILD / 'check-appearance'
 
 
 def sim(*args):
@@ -41,35 +42,45 @@ def exercise(family, udid):
         result = sim('launch', udid, bundle)
         return int(result.rsplit(':', 1)[1])
 
-    def screen(name, pid):
+    def screen(name, pid, expected):
         path = FRAMES / f'{family}-{name}.png'
+        deadline = time.monotonic() + 30
         time.sleep(6)
-        sim('io', udid, 'screenshot', path)
-        os.kill(pid, 0)  # The original process must still be alive.
-        if (root / 'vault.db').stat().st_size == 0:
-            raise RuntimeError('Local database did not open')
+        while True:
+            sim('io', udid, 'screenshot', path)
+            os.kill(pid, 0)  # The original process must still be alive.
+            if (root / 'vault.db').stat().st_size == 0:
+                raise RuntimeError('Local database did not open')
+            result = subprocess.run([CHECK, path, expected], timeout=15)
+            if result.returncode == 0:
+                return
+            # simctl may return before the running app receives the style change.
+            # Only wait for that transition. Never relaunch or reapply the style.
+            if result.returncode != 1 or name != 'system-light' or time.monotonic() >= deadline:
+                raise RuntimeError(f'Expected {expected} home screen in {path.name}')
+            time.sleep(2)
 
     sim('ui', udid, 'appearance', 'dark')
-    screen('first', launch())
+    screen('first', launch(), 'light')
     sim('terminate', udid, bundle)
     # Supply the exact preference file written by ThemePreference.save on
     # this disposable installation. Keep the UI interaction gate manual.
     preference.write_text(json.dumps({'mode': 'system'}))
     pid = launch()
-    screen('system-dark', pid)
+    screen('system-dark', pid, 'dark')
     sim('ui', udid, 'appearance', 'light')
-    screen('system-light', pid)
+    screen('system-light', pid, 'light')
     sim('terminate', udid, bundle)
     preference.write_text(json.dumps({'mode': 'dark'}))
-    screen('dark', launch())
+    screen('dark', launch(), 'dark')
 
 
 if __name__ == '__main__':
     FRAMES.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['xcrun', 'swiftc', TESTS / 'Appearance.swift', '-o', CHECK], check=True)
     for family in ('iPhone', 'iPad'):
         device = new_device(family)
         try:
             exercise(family, device)
         finally:
             sim('delete', device)
-    subprocess.run(['xcrun', 'swift', TESTS / 'Appearance.swift', FRAMES], check=True)

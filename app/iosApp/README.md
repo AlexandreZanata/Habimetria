@@ -41,6 +41,8 @@ disposable iPhone and iPad simulators. It checks process survival, the
 database and a live system appearance change. [Appearance.swift](tests/Appearance.swift)
 checks screenshots of the first launch and the saved System and Dark
 settings. The test writes preferences while the process is stopped.
+For the live switch from dark to light, it allows up to 30 seconds
+for the same process to draw the new colors after a single system change.
 It does not operate the Settings UI. The workflow preserves the eight
 frames separately for seven days. Reproduce it on a Mac by running
 `python3 app/iosApp/tests/launch.py` after `make verify-ios-macos`.
