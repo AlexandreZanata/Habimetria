@@ -71,8 +71,11 @@ class GoogleConsentTest {
     @Test fun driveRenewsSilentlyAndForgetsEvenWhenRevocationIsOffline() = runTest {
         val f = Consent()
         f.reply = """{"scope":"$DRIVE_FILE_SCOPE","access_token":"access","refresh_token":"secret"}"""
-        assertEquals("access", assertIs<DriveGrant.Granted>(f.drive.connect()).token)
-        assertEquals("secret", f.secret)
+        val answer = assertIs<DriveGrant.Granted>(f.drive.connect())
+        assertEquals("access", answer.token)
+        assertNull(f.secret)
+        answer.activate("user-1") {}
+        assertEquals("secret", f.secret?.refreshToken)
         assertEquals(DRIVE_FILE_SCOPE, f.auth["scope"])
         assertEquals("offline", f.auth["access_type"])
         assertNull(f.auth["audience"])
@@ -82,9 +85,10 @@ class GoogleConsentTest {
         f.reply = """{"access_token":"other","refresh_token":"new"}"""
         assertEquals("other", assertIs<DriveGrant.Granted>(f.drive.token(null)).token)
         assertEquals("secret", f.form["refresh_token"])
-        assertEquals("new", f.secret)
+        assertEquals("new", f.secret?.refreshToken)
+        assertEquals("user-1", f.secret?.permissionId)
         f.status = HttpStatusCode.ServiceUnavailable
-        assertFalse(f.drive.revoke(null))
+        assertFalse(f.drive.revoke(null, "user-1"))
         assertEquals("new", f.form["token"])
         assertEquals("/revoke", f.lastPath)
         assertNull(f.secret)
@@ -92,12 +96,36 @@ class GoogleConsentTest {
         assertEquals(1, f.browsers)
     }
 
+    @Test fun aNewGrantStaysProvisionalUntilTheQueueCanBeWritten() = runTest {
+        val f = Consent()
+        f.reply = """{"scope":"$DRIVE_FILE_SCOPE","access_token":"second","refresh_token":"second-secret"}"""
+        val first = DriveCredential("user-1", "first-secret")
+        f.secret = first
+        val answer = assertIs<DriveGrant.Granted>(f.drive.connect())
+        assertSame(first, f.secret)
+        assertFailsWith<IllegalStateException> {
+            answer.activate("user-2") { error("queue unavailable") }
+        }
+        assertSame(first, f.secret)
+        assertTrue(f.drive.revoke(null, "user-1"))
+        assertEquals("first-secret", f.form["token"])
+        assertNull(f.secret)
+    }
+
+    @Test fun disconnectDoesNotRevokeADifferentOwnerAfterInterruptedActivation() = runTest {
+        val f = Consent()
+        f.secret = DriveCredential("user-2", "other-account")
+        assertFalse(f.drive.revoke(null, "user-1"))
+        assertNull(f.secret)
+        assertEquals(0, f.requests)
+    }
+
     @Test fun missingScopeAndInvalidOrUnavailableGrantsAreDifferent() = runTest {
         val f = Consent()
         f.reply = """{"scope":"email","access_token":"access","refresh_token":"secret"}"""
         assertEquals(DriveGrant.Refused, f.drive.connect())
         assertNull(f.secret)
-        f.secret = "saved"
+        f.secret = DriveCredential("user-1", "saved")
         f.status = HttpStatusCode.BadRequest
         f.reply = """{"error":"invalid_grant"}"""
         assertEquals(DriveGrant.NeedsUser, f.drive.token(null))
@@ -117,9 +145,9 @@ class GoogleConsentTest {
 
 private class Consent : DriveSecret {
     var callback: (String) -> String? = { "$REDIRECT?state=$it&code=abc%2Fdef" }
-    var secret: String? = null
+    var secret: DriveCredential? = null
     override fun read() = secret
-    override fun write(value: String) { secret = value }
+    override fun write(value: DriveCredential) { secret = value }
     override fun erase() { secret = null }
 
     lateinit var auth: Parameters

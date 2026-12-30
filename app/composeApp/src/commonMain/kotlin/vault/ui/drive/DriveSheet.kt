@@ -7,10 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.flow.first
 import vault.drive.DriveConnection
 import vault.drive.DriveContents
-import vault.drive.DriveCopy
 import vault.drive.DriveExport
 import vault.local.db.LocalReport
 import vault.ui.AppContainer
@@ -51,16 +49,14 @@ internal fun DriveSheet(
             close()
         }
     }
-    LaunchedEffect(now) {
-        if (now != flow) onFlow(now)
-        // The same account resumes automatically. A changed account needs
-        // an explicit tap on this Report before it can receive anything.
-        if (now.step == DriveStep.CONNECTED && now.intent == DriveIntent.RECONNECT) {
-            if (drive.copy(report.inspectionId, report.id).first() !is DriveCopy.Stopped) close()
-        }
-    }
-    val resending = now.intent == DriveIntent.RECONNECT
     val choosing = now.step == DriveStep.CONNECTED
+    // The same account resumes automatically. After an account change the
+    // panel shows the files and destination for each Report to confirm.
+    if (choosing && now.intent == DriveIntent.RECONNECT) {
+        LaunchedEffect(now) { close() }
+        return
+    }
+    LaunchedEffect(now) { if (now != flow) onFlow(now) }
     VaultSheet(sheetTitle(now, offered), close, busy = action.busy) {
         if (!choosing) {
             DriveDisclosure(container)
@@ -75,18 +71,13 @@ internal fun DriveSheet(
             )
         } else {
             // Also tells a screen reader why the text around it changed.
-            if (answer == DriveConnection.CONNECTED && !resending) Notice(DriveSettingsStrings.connectedNow, NoticeKind.SUCCESS)
+            if (answer == DriveConnection.CONNECTED) Notice(DriveSettingsStrings.connectedNow, NoticeKind.SUCCESS)
             val selected = selectedContents(offered, DriveContents.entries.firstOrNull { it.name == tapped }, settings.lastContents)
-            if (!resending) DriveChoice(offered, selected, settings.wifiOnly, !action.busy) { tapped = it.name }
+            DriveChoice(offered, selected, settings.wifiOnly, !action.busy) { tapped = it.name }
             ErrorNotice(action.error)
             PrimaryButton(
-                if (resending) Strings.tryAgain else DriveStrings.save, enabled = !action.busy,
-                onClick = {
-                    queue {
-                        if (resending) drive.retry(report.inspectionId, report.id)
-                        else drive.save(report.inspectionId, report.id, selected)
-                    }
-                },
+                DriveStrings.save, enabled = !action.busy,
+                onClick = { queue { drive.save(report.inspectionId, report.id, selected) } },
             )
         }
     }

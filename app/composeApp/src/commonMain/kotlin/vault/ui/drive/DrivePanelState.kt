@@ -25,7 +25,9 @@ internal data class DrivePanelState(
 
 // `otherFiles`: something of this Inspection is in the Drive, which says
 // nothing about the Report on screen. `photos` counts the originals.
-internal fun drivePanelState(copy: DriveCopy, otherFiles: Boolean, photos: Int, offsetMinutes: Int): DrivePanelState = when (copy) {
+internal fun drivePanelState(
+    copy: DriveCopy, otherFiles: Boolean, photos: Int, offsetMinutes: Int, account: String? = null,
+): DrivePanelState = when (copy) {
     DriveCopy.None -> DrivePanelState(
         DriveMood.OFFER, DriveStrings.offer,
         detail = if (otherFiles) DriveStrings.otherFiles else DriveStrings.offerWhy, action = DriveAction.SAVE,
@@ -43,8 +45,9 @@ internal fun drivePanelState(copy: DriveCopy, otherFiles: Boolean, photos: Int, 
         action = if (copy.link == null) null else DriveAction.OPEN,
         offersPhotos = copy.contents == DriveContents.PDF && photos > 0,
     )
-    is DriveCopy.Stopped -> problemAdvice(copy.problem, copy.contents).let {
-        DrivePanelState(DriveMood.STOPPED, DriveStrings.stopped, detail = it.text, action = it.action, offersCancel = true)
+    is DriveCopy.Stopped -> {
+        val advice = if (copy.needsConfirmation) accountChangeAdvice(copy.contents, account) else problemAdvice(copy.problem, copy.contents)
+        DrivePanelState(DriveMood.STOPPED, DriveStrings.stopped, detail = advice.text, action = advice.action, offersCancel = true)
     }
 }
 
@@ -54,6 +57,7 @@ internal fun driveActionLabel(action: DriveAction): String = when (action) {
     DriveAction.OPEN -> DriveStrings.open
     DriveAction.RETRY -> Strings.tryAgain
     DriveAction.RECONNECT -> DriveStrings.reconnect
+    DriveAction.CONFIRM -> "Confirmar envio"
     DriveAction.SAVE_PDF_ONLY -> DriveStrings.savePdfOnly
     DriveAction.VERIFY -> AdvancedStrings.verify
 }

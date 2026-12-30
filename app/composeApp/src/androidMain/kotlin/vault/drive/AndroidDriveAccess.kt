@@ -71,7 +71,7 @@ class AndroidDriveAccess internal constructor(
     }
 
     // One limit for all its steps: the user waits for the end of it.
-    override suspend fun revoke(account: String?): Boolean = asking({ false }) {
+    override suspend fun revoke(account: String?, permissionId: String?): Boolean = asking({ false }) {
         withTimeoutOrNull(ANSWER_TIMEOUT_MS) { if (account == null) revokeByToken() else revokeAccount(account) } ?: false
     }
 

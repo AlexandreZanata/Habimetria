@@ -92,6 +92,21 @@ class DrivePanelStateTest {
         assertEquals(Strings.tryAgain, stop(DriveProblem.DRIVE_FULL))
     }
 
+    @Test
+    fun aChangedAccountNeedsASeparateConfirmationForEachReportWithoutAnotherLogin() {
+        val pdf = DriveCopy.Stopped(DriveContents.PDF, DriveProblem.RECONNECT, needsConfirmation = true)
+        val first = panel(pdf)
+        assertEquals(DriveAction.CONFIRM, first.action)
+        assertTrue(first.offersCancel)
+        assertEquals("A Conta do Google mudou. Confirme o envio do PDF para a nova conta.", first.detail)
+        val second = drivePanelState(pdf.copy(contents = DriveContents.PDF_AND_PHOTOS), false, 3, -180, "bia@example.test")
+        assertEquals(DriveAction.CONFIRM, second.action)
+        assertEquals("Confirmar envio", driveActionLabel(second.action!!))
+        assertEquals("A Conta do Google mudou. Confirme o envio do PDF e das fotos originais para bia@example.test.", second.detail)
+        assertTrue(second.offersCancel)
+        assertEquals(DriveAction.RECONNECT, panel(pdf.copy(needsConfirmation = false)).action)
+    }
+
     // A problem nobody will solve, such as a full Drive, must not stay on
     // the page for good.
     @Test

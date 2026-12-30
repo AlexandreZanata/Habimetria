@@ -57,7 +57,7 @@ class GoogleDriveExport internal constructor(
     override suspend fun connect(): DriveConnection {
         val request = telling.withLock { ++connectionRequest }
         return when (val grant = access.connect()) {
-            is DriveGrant.Granted -> withContext(Dispatchers.Default) { connected(grant.token, request) }
+            is DriveGrant.Granted -> withContext(Dispatchers.Default) { connected(grant, request) }
             DriveGrant.NeedsUser, DriveGrant.Refused -> DriveConnection.REFUSED
             DriveGrant.NotEnabled -> DriveConnection.NOT_ENABLED
             DriveGrant.Unreachable -> DriveConnection.UNREACHABLE
@@ -94,7 +94,7 @@ class GoogleDriveExport internal constructor(
             schedule.cancel()
             current
         }
-        !before.connected || access.revoke(before.account)
+        !before.connected || access.revoke(before.account, before.permissionId)
     }
 
     override suspend fun forget(inspectionId: String) = unqueue { it.forgotten(inspectionId) }
@@ -106,26 +106,32 @@ class GoogleDriveExport internal constructor(
 
     // Check the exact token selected on Google's screen. A silent fallback
     // here could identify a different account on a multi-account phone.
-    private suspend fun connected(token: String, request: Long): DriveConnection {
+    private suspend fun connected(grant: DriveGrant.Granted, request: Long): DriveConnection {
         val user = try {
-            api.account(token)
+            api.account(grant.token)
         } catch (e: DriveException) {
-            if (e.fault == DriveFault.UNAUTHORIZED) access.discard(token)
+            if (e.fault == DriveFault.UNAUTHORIZED) access.discard(grant.token)
             return when (e.fault.problem()) {
                 DriveProblem.RECONNECT -> DriveConnection.REFUSED
                 DriveProblem.REFUSED_BY_GOOGLE -> DriveConnection.NOT_ENABLED
                 else -> DriveConnection.UNREACHABLE
             }
         }
-        var answer = DriveConnection.REFUSED
-        queue { state ->
-            if (request != connectionRequest) return@queue state
-            answer = DriveConnection.CONNECTED
-            if (state.connected && !state.belongsTo(user)) state.movedTo(user)
-            else state.copy(connected = true, account = user.email ?: state.account, permissionId = user.permissionId, lostPermission = false)
-                .triedAgain(::newTicket) { it.pending?.problem == DriveProblem.RECONNECT && !it.pending.needsConfirmation }
+        return telling.withLock {
+            if (request != connectionRequest) return@withLock DriveConnection.REFUSED
+            val before = store.state.value
+            grant.activate(user.permissionId) {
+                store.update { state ->
+                    if (state.connected && !state.belongsTo(user)) state.movedTo(user)
+                    else state.copy(
+                        connected = true, account = user.email ?: state.account,
+                        permissionId = user.permissionId, lostPermission = false,
+                    ).triedAgain(::newTicket) { it.pending?.problem == DriveProblem.RECONNECT && !it.pending.needsConfirmation }
+                }
+            }
+            scheduleWaiting(before, store.state.value)
+            DriveConnection.CONNECTED
         }
-        return answer
     }
 
     // A new request makes the system start the file on its way over, so a
@@ -133,9 +139,12 @@ class GoogleDriveExport internal constructor(
     private suspend fun queue(change: (DriveState) -> DriveState) = withContext(Dispatchers.Default) {
         telling.withLock {
             val before = store.state.value
-            val after = store.update(change)
-            if (after.anyWaiting && (after != before || runner.progress.value == null)) schedule.request(after.wifiOnly)
+            scheduleWaiting(before, store.update(change))
         }
+    }
+
+    private fun scheduleWaiting(before: DriveState, after: DriveState) {
+        if (after.anyWaiting && (after != before || runner.progress.value == null)) schedule.request(after.wifiOnly)
     }
 
     private suspend fun unqueue(change: (DriveState) -> DriveState) = withContext(Dispatchers.Default) {
@@ -157,7 +166,7 @@ private fun DriveState.copyOf(inspectionId: String, reportId: String, progress: 
     val problem = pending?.problem
     return when {
         pending == null -> report.saved?.let { DriveCopy.Saved(it.contents, it.at, folders[inspectionKey(inspectionId)]?.link) } ?: DriveCopy.None
-        problem != null -> DriveCopy.Stopped(pending.contents, problem)
+        problem != null -> DriveCopy.Stopped(pending.contents, problem, pending.needsConfirmation && connected && !lostPermission)
         progress?.ticket == pending.ticket -> DriveCopy.Sending(pending.contents, progress.sent, progress.total)
         else -> DriveCopy.Waiting(pending.contents, wifiOnly)
     }

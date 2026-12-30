@@ -5,9 +5,15 @@ import vault.drive.DriveContents
 import vault.drive.DriveProblem
 
 // One thing the user can do about the copy of a Report.
-internal enum class DriveAction { SAVE, CANCEL, OPEN, RETRY, RECONNECT, SAVE_PDF_ONLY, VERIFY }
+internal enum class DriveAction { SAVE, CANCEL, OPEN, RETRY, RECONNECT, CONFIRM, SAVE_PDF_ONLY, VERIFY }
 
 internal data class DriveAdvice(val text: String, val action: DriveAction)
+
+internal fun accountChangeAdvice(contents: DriveContents, account: String?): DriveAdvice {
+    val files = if (contents == DriveContents.PDF) "do PDF" else "do PDF e das fotos originais"
+    val destination = account?.takeIf { it.isNotBlank() } ?: "a nova conta"
+    return DriveAdvice("A Conta do Google mudou. Confirme o envio $files para $destination.", DriveAction.CONFIRM)
+}
 
 // Why the sending stopped and what helps. The same button is offered again
 // only when pressing it can change the result.

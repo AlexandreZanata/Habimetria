@@ -68,7 +68,12 @@ sealed interface DriveCopy {
     data class Saved(val contents: DriveContents, val savedAt: String, val link: String?) : DriveCopy
 
     // Nothing more is tried until the user acts.
-    data class Stopped(val contents: DriveContents, val problem: DriveProblem) : DriveCopy
+    data class Stopped(
+        val contents: DriveContents,
+        val problem: DriveProblem,
+        // The new Google Account is connected. This Report still needs its own tap.
+        val needsConfirmation: Boolean = false,
+    ) : DriveCopy
 }
 
 enum class DriveProblem {

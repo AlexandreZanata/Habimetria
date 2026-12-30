@@ -72,6 +72,7 @@ class DriveConnectionTest {
     @Test fun aLateAnswerCannotRestoreTheGrantAfterDisconnect() = driveTest { f ->
         val checking = CompletableDeferred<Unit>()
         val resume = CompletableDeferred<Unit>()
+        f.access.screen = { DriveGrant.Granted("late") { _, _ -> error("activated superseded consent") } }
         f.google.onCall = { checking.complete(Unit); resume.await(); null }
         val pending = async { f.drive.connect() }
         checking.await()
@@ -100,19 +101,31 @@ class DriveConnectionTest {
         f.drive.retry(f.inspectionId, next.id)
         assertEquals(DriveRun.STOPPED, f.drive.run())
         assertIs<DriveCopy.Saved>(f.copy(next))
-        assertEquals(DriveCopy.Stopped(DriveContents.PDF, DriveProblem.RECONNECT), f.copy())
+        assertEquals(DriveCopy.Stopped(DriveContents.PDF, DriveProblem.RECONNECT, needsConfirmation = true), f.copy())
         assertEquals(1, f.google.sent().size)
     }
 
     @Test fun aFailedAccountLookupCannotHandAnEarlierQueueToTheNewToken() = driveTest { f ->
         f.save()
         f.google.permissionId = "user-2"
+        f.access.screen = { DriveGrant.Granted("candidate") { _, _ -> error("activated unverified account") } }
         f.google.onCall = { throw IOException("no signal") }
         assertEquals(DriveConnection.UNREACHABLE, f.drive.connect())
         f.google.onCall = { null }
         f.restart()
         assertEquals(DriveRun.STOPPED, f.drive.run())
         assertEquals(emptyList(), f.google.tree())
+    }
+
+    @Test fun aVerifiedAnswerActivatesOnlyTheConfirmedOwner() = driveTest { f ->
+        val owners = mutableListOf<String>()
+        f.access.screen = { DriveGrant.Granted("candidate") { owner, persist -> owners += owner; persist() } }
+        f.google.permissionId = "user-2"
+        f.google.account = "new@example.test"
+        assertEquals(DriveConnection.CONNECTED, f.drive.connect())
+        assertEquals(listOf("user-2"), owners)
+        f.restart()
+        assertEquals("new@example.test", f.drive.settings.value.account)
     }
 
     @Test fun whatWasAskedWithoutAConnectionWaitsForIt() = driveTest { f ->

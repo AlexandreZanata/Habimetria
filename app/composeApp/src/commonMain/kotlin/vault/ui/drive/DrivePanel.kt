@@ -68,14 +68,15 @@ private fun ReportCopy(
     val offset = remember { deviceUtcOffsetMinutes() }
     val action = rememberActionRunner()
     val links = rememberLinkOpener()
-    val state = drivePanelState(copy, otherFiles = other.value == true, photos, offset)
+    val settings by drive.settings.collectAsState()
+    val state = drivePanelState(copy, otherFiles = other.value == true, photos, offset, settings.account)
     fun begin(intent: DriveIntent) = onFlow(startDriveFlow(intent, drive.settings.value.connected))
     fun change(work: suspend () -> Unit) = action.run { container.changeDrive(work) }
     fun act(next: DriveAction) = when (next) {
         DriveAction.SAVE -> begin(DriveIntent.SAVE)
         DriveAction.RECONNECT -> begin(DriveIntent.RECONNECT)
         DriveAction.CANCEL -> change { drive.cancel(inspectionId, report.id) }
-        DriveAction.RETRY -> change { drive.retry(inspectionId, report.id) }
+        DriveAction.RETRY, DriveAction.CONFIRM -> change { drive.retry(inspectionId, report.id) }
         DriveAction.SAVE_PDF_ONLY -> change { drive.save(inspectionId, report.id, DriveContents.PDF) }
         DriveAction.VERIFY -> container.navigator.navigate(Route.VerifyReport(inspectionId))
         DriveAction.OPEN -> (copy as? DriveCopy.Saved)?.link?.let { links.open(it, DriveStrings.noApp(it)) } ?: Unit

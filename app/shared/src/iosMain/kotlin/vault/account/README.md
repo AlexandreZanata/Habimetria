@@ -4,7 +4,8 @@
   default application access group, non-synchronizing,
   WhenUnlockedThisDeviceOnly for the account. No file/preferences secret fallback.
 - [DriveKeychain.kt](DriveKeychain.kt) keeps the Google Drive refresh token
-  separate and available after the first unlock for background uploads.
+  and its verified permission ID together in a separate item available
+  after the first unlock for background uploads.
 - [IosGoogleConsent.kt](IosGoogleConsent.kt) supplies the
   [OAuth protocol](../../../../commonMain/kotlin/vault/google/README.md)
   with secure random bytes, Keychain and Darwin HTTPS.

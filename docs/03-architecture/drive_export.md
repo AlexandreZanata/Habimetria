@@ -101,10 +101,13 @@ different situations. Rate limits and `5xx` wait with exponential backoff.
   [Google consent](../../app/composeApp/src/iosMain/kotlin/vault/google/README.md).
   The system sheet requests only `drive.file`, independently from account entry,
   using an authorization code with PKCE. No Google client secret is used.
-- A separate, non-synchronizing device-only Keychain item stores the refresh
-  token after consent. It is accessible after first unlock. A new installation
-  purges it before use. Disconnect deletes it before asking Google to revoke it,
-  including when offline. Account sign-out and deletion leave it alone.
+- The refresh token is provisional until the current request has a confirmed
+  Drive identity. Store it and the permission ID together in a device-only
+  Keychain item, available after first unlock. A failed queue write restores
+  the previous credential. A new installation purges it before use. Disconnect
+  deletes it locally even offline. If a crash left a different permission ID
+  in the queue, do not revoke the other account's grant. Account sign-out
+  and deletion leave the Drive connection alone.
 - [iOS background delivery](../../app/iosApp/Background/README.md) uses
   `BGProcessingTaskRequest`. iOS chooses whether and when to run it.
   Foreground activation inspects the queue again and retries with backoff.

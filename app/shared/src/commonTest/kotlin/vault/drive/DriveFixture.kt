@@ -28,7 +28,7 @@ internal class FakeAccess : DriveAccess {
     override suspend fun connect(): DriveGrant = screen()
     override suspend fun token(account: String?): DriveGrant { asked += account; return grant() }
     override suspend fun discard(token: String) { discarded += token }
-    override suspend fun revoke(account: String?): Boolean { revoked += account; return revokes }
+    override suspend fun revoke(account: String?, permissionId: String?): Boolean { revoked += account; return revokes }
 }
 
 internal class FakeSchedule : DriveSchedule {

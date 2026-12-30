@@ -109,7 +109,7 @@ class DriveQueueTest {
         assertEquals(emptyList(), f.google.items.keys.toList())
         f.drive.connect()
         assertEquals("bia@example.test", f.drive.settings.value.account)
-        assertEquals(DriveCopy.Stopped(DriveContents.PDF, DriveProblem.RECONNECT), f.copy())
+        assertEquals(DriveCopy.Stopped(DriveContents.PDF, DriveProblem.RECONNECT, needsConfirmation = true), f.copy())
         f.drive.retry(f.inspectionId, f.report.id)
         assertEquals(DriveRun.DONE, f.drive.run())
     }
